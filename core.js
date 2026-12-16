@@ -15,26 +15,31 @@ export const MODULES = {
   erh: { code: 'ERH', name: 'Resource Hub',    icon: 'fa-warehouse',      href: 'erh.html', tone: 'teal'   },
   esh: { code: 'ESH', name: 'Sales Hub',       icon: 'fa-chart-line',     href: 'esh.html', tone: 'green'  },
   emh: { code: 'EMH', name: 'Management Hub',  icon: 'fa-user-tie',       href: 'emh.html', tone: 'purple' },
-  eph: { code: 'EPH', name: 'Procurement Hub', icon: 'fa-cart-shopping',  href: 'eph.html', tone: 'orange' }
+  eph: { code: 'EPH', name: 'Procurement Hub', icon: 'fa-cart-shopping',  href: 'eph.html', tone: 'orange' },
+  prh: { code: 'PRH', name: 'Production Hub',  icon: 'fa-industry',       href: 'prh.html', tone: 'red'    }
 };
 
 export const PATHS = {
-  admins:        'jasiri_portal/admins',
-  roles:         'jasiri_portal/roles',
-  presence:      'jasiri_portal/presence',
-  dashboard:     'jasiri_portal/dashboard',
-  locations:     'jasiri_portal/dashboard/locations',
-  stats:         'jasiri_portal/dashboard/stats',
-  views:         'jasiri_portal/views',
-  transactions:  'jasiri_portal/shared/transactions',
-  invoices:      'jasiri_portal/shared/invoices',
-  purchases:     'jasiri_portal/shared/purchases',
-  shipments:     'jasiri_portal/shared/shipments',
-  inventory:     'jasiri_portal/shared/inventory',
-  orders:        'jasiri_portal/shared/orders',
-  approvals:     'jasiri_portal/shared/approvals',
-  audit:         'jasiri_portal/shared/audit',
-  suppliers:     'jasiri_portal/shared/suppliers'
+  admins:             'jasiri_portal/admins',
+  roles:              'jasiri_portal/roles',
+  presence:           'jasiri_portal/presence',
+  dashboard:          'jasiri_portal/dashboard',
+  locations:          'jasiri_portal/dashboard/locations',
+  stats:              'jasiri_portal/dashboard/stats',
+  views:              'jasiri_portal/views',
+  transactions:       'jasiri_portal/shared/transactions',
+  invoices:           'jasiri_portal/shared/invoices',
+  purchases:          'jasiri_portal/shared/purchases',
+  shipments:          'jasiri_portal/shared/shipments',
+  inventory:          'jasiri_portal/shared/inventory',
+  orders:             'jasiri_portal/shared/orders',
+  approvals:          'jasiri_portal/shared/approvals',
+  audit:              'jasiri_portal/shared/audit',
+  suppliers:          'jasiri_portal/shared/suppliers',
+  bom:                'jasiri_portal/shared/bom',
+  stockMovements:     'jasiri_portal/shared/stockMovements',
+  workOrders:         'jasiri_portal/shared/workOrders',
+  productionRequests: 'jasiri_portal/shared/productionRequests'
 };
 
 /* ---------- guards + lifecycle ---------- */
@@ -264,7 +269,106 @@ export async function addAudit(entry){
   } catch(e){}
 }
 
-/* ---------- APPROVAL WORKFLOW ---------- */
+/* ---------- suppliers ---------- */
+export async function addSupplier(s){
+  const id = push(ref(db, PATHS.suppliers)).key;
+  const payload = Object.assign({
+    status: 'active',
+    createdAt: Date.now(),
+    createdBy: _currentUser ? _currentUser.uid : null,
+    createdByEmail: _currentUser ? _currentUser.email : null
+  }, s);
+  await set(ref(db, PATHS.suppliers + '/' + id), payload);
+  return id;
+}
+export async function updateSupplier(id, s){
+  await update(ref(db, PATHS.suppliers + '/' + id), s);
+}
+export async function removeSupplier(id){
+  await remove(ref(db, PATHS.suppliers + '/' + id));
+}
+
+/* ---------- purchase orders ---------- */
+export async function createPurchaseOrder(po){
+  const id = push(ref(db, PATHS.purchases)).key;
+  const payload = Object.assign({
+    status: 'ordered',
+    paid: false,
+    source: 'eph',
+    createdAt: Date.now(),
+    createdBy: _currentUser ? _currentUser.uid : null,
+    createdByEmail: _currentUser ? _currentUser.email : null
+  }, po);
+  await set(ref(db, PATHS.purchases + '/' + id), payload);
+  return id;
+}
+export async function receivePurchaseOrder(id, po){
+  await update(ref(db, PATHS.purchases + '/' + id), {
+    status: 'received',
+    receivedAt: Date.now()
+  });
+}
+
+/* ---------- inventory ---------- */
+export async function addInventoryItem(item){
+  const id = push(ref(db, PATHS.inventory)).key;
+  const payload = Object.assign({
+    quantity: 0,
+    reorderLevel: 0,
+    source: 'erh',
+    createdAt: Date.now(),
+    createdBy: _currentUser ? _currentUser.uid : null,
+    updatedAt: Date.now()
+  }, item);
+  await set(ref(db, PATHS.inventory + '/' + id), payload);
+  return id;
+}
+export async function updateInventoryItem(id, patch){
+  await update(ref(db, PATHS.inventory + '/' + id), Object.assign({
+    updatedAt: Date.now()
+  }, patch));
+}
+export async function removeInventoryItem(id){
+  await remove(ref(db, PATHS.inventory + '/' + id));
+}
+export async function adjustStock(id, delta){
+  const snap = await get(ref(db, PATHS.inventory + '/' + id));
+  if (!snap || !snap.exists()) return null;
+  const cur = snap.val() || {};
+  const next = Math.max(0, (Number(cur.quantity) || 0) + Number(delta || 0));
+  await update(ref(db, PATHS.inventory + '/' + id), { quantity: next, updatedAt: Date.now() });
+  return next;
+}
+export async function postPurchaseToInventory(po){
+  const lines = Object.values(po.lines || {});
+  for (const line of lines){
+    if (!line || !line.sku) continue;
+    const all = await get(ref(db, PATHS.inventory));
+    const items = all && all.exists() ? all.val() : {};
+    let matchKey = null;
+    for (const k in items){
+      if (items[k] && items[k].sku === line.sku){ matchKey = k; break; }
+    }
+    if (matchKey){
+      const cur = items[matchKey] || {};
+      const next = Math.max(0, (Number(cur.quantity) || 0) + Number(line.qty || 0));
+      await update(ref(db, PATHS.inventory + '/' + matchKey), { quantity: next, updatedAt: Date.now() });
+    } else {
+      await addInventoryItem({
+        sku: line.sku,
+        name: line.name || line.sku,
+        category: 'procurement',
+        unitCost: Number(line.unitCost) || 0,
+        price: Number(line.unitCost) || 0,
+        quantity: Number(line.qty) || 0,
+        location: 'unassigned',
+        source: 'eph'
+      });
+    }
+  }
+}
+
+/* ---------- approvals ---------- */
 export async function requestApproval(payload){
   const id = push(ref(db, PATHS.approvals)).key;
   const data = Object.assign({
@@ -277,7 +381,6 @@ export async function requestApproval(payload){
   return id;
 }
 export async function decideApproval(id, decision){
-  // decision: 'approved' | 'rejected'
   if (decision !== 'approved' && decision !== 'rejected') return;
   await update(ref(db, PATHS.approvals + '/' + id), {
     status: decision,
@@ -287,7 +390,7 @@ export async function decideApproval(id, decision){
   });
 }
 
-/* ---------- audit lookup by reference ---------- */
+/* ---------- audit lookup ---------- */
 export function subscribeAuditForRef(reference, onData){
   if (!reference) return null;
   try {
@@ -330,30 +433,20 @@ export function subscribeRaw(path, onData, onErr){
   } catch(e){ return null; }
 }
 
-/* ---------- DATA-DRIVEN GRID COMPONENT ---------- */
-// Renders into a <thead>/<tbody> pair using a view config:
-// { columns:[{key,label,sortable,align}], defaultSort:{col,dir}, filterFields:[] }
+/* ---------- data-driven grid ---------- */
 export function renderGrid(opts){
   const { head, body, rows, view, sort, onSort, renderCell } = opts;
   if (!head || !body) return;
-
   const cols = (view && view.columns) ? view.columns : [];
   const sortCol = sort ? sort.col : null;
   const sortDir = sort ? sort.dir : 'desc';
-
-  // header
   head.innerHTML = '<tr>' + cols.map(c => {
     const isSort = sortCol === c.key;
     const cls = (c.sortable ? 'sortable ' : 'no-sort ') + (isSort ? ('sort-' + sortDir) : '');
     const align = c.align === 'right' ? ' style="text-align:right"' : '';
     return `<th class="${cls.trim()}" data-sort="${c.key}"${align}>${escapeHtml(c.label)}</th>`;
   }).join('') + '<th class="no-sort" style="text-align:right">Actions</th></tr>';
-
-  // rows
-  if (!rows || !rows.length){
-    body.innerHTML = '';
-    return;
-  }
+  if (!rows || !rows.length){ body.innerHTML = ''; return; }
   body.innerHTML = rows.map(row => {
     const key = escapeHtml(row._key || '');
     let html = `<tr data-key="${key}" style="cursor:pointer">`;
@@ -373,8 +466,6 @@ export function renderGrid(opts){
     html += '</tr>';
     return html;
   }).join('');
-
-  // header click → sort
   addListener(head, 'click', e => {
     const th = e.target.closest('th[data-sort]');
     if (!th) return;
@@ -383,19 +474,13 @@ export function renderGrid(opts){
     if (typeof onSort === 'function') onSort(key, newDir);
   });
 }
-
-/* ---------- view config loader ---------- */
-// Fetches view config from jasiri_portal/views/{module}, falls back to provided default.
 export function loadViewConfig(module, fallback){
   return new Promise(resolve => {
     try {
       get(ref(db, PATHS.views + '/' + module)).then(snap => {
         if (snap && snap.exists()){
           const v = snap.val();
-          if (v && Array.isArray(v.columns) && v.columns.length){
-            resolve(v);
-            return;
-          }
+          if (v && Array.isArray(v.columns) && v.columns.length){ resolve(v); return; }
         }
         resolve(fallback);
       }).catch(() => resolve(fallback));
@@ -542,123 +627,51 @@ export function mountConstellation(canvasId){
   lastTime = 0;
   rafId = requestAnimationFrame(safe(loop));
 }
-/* ---------- ADDITIONS for EPH / ERH / ELH / EMH ---------- */
-/* (append these to the end of core.js, inside the IIFE) */
 
-/* ---------- suppliers ---------- */
-export async function addSupplier(s){
-  const id = push(ref(db, PATHS.suppliers)).key;
+/* ---------- PRH additions ---------- */
+export async function addBOM(bom){
+  const id = push(ref(db, PATHS.bom)).key;
   const payload = Object.assign({
-    status: 'active',
     createdAt: Date.now(),
     createdBy: _currentUser ? _currentUser.uid : null,
     createdByEmail: _currentUser ? _currentUser.email : null
-  }, s);
-  await set(ref(db, PATHS.suppliers + '/' + id), payload);
+  }, bom);
+  await set(ref(db, PATHS.bom + '/' + id), payload);
   return id;
 }
-export async function updateSupplier(id, s){
-  await update(ref(db, PATHS.suppliers + '/' + id), s);
+export async function updateBOM(id, patch){
+  await update(ref(db, PATHS.bom + '/' + id), Object.assign({ updatedAt: Date.now() }, patch));
 }
-export async function removeSupplier(id){
-  await remove(ref(db, PATHS.suppliers + '/' + id));
+export async function removeBOM(id){
+  await remove(ref(db, PATHS.bom + '/' + id));
 }
-
-/* ---------- purchase orders (extended) ---------- */
-export async function createPurchaseOrder(po){
-  const id = push(ref(db, PATHS.purchases)).key;
-  const payload = Object.assign({
-    status: 'ordered',
-    paid: false,
-    source: 'eph',
+export async function addStockMovement(mv){
+  const id = push(ref(db, PATHS.stockMovements)).key;
+  await set(ref(db, PATHS.stockMovements + '/' + id), Object.assign({
     createdAt: Date.now(),
     createdBy: _currentUser ? _currentUser.uid : null,
     createdByEmail: _currentUser ? _currentUser.email : null
-  }, po);
-  await set(ref(db, PATHS.purchases + '/' + id), payload);
+  }, mv));
   return id;
 }
-export async function receivePurchaseOrder(id, po){
-  await update(ref(db, PATHS.purchases + '/' + id), {
-    status: 'received',
-    receivedAt: Date.now()
-  });
-}
-
-/* ---------- inventory / products ---------- */
-export async function addInventoryItem(item){
-  const id = push(ref(db, PATHS.inventory)).key;
+export async function addProductionRequest(req){
+  const id = push(ref(db, PATHS.productionRequests)).key;
   const payload = Object.assign({
-    quantity: 0,
-    reorderLevel: 0,
-    source: 'erh',
     createdAt: Date.now(),
-    createdBy: _currentUser ? _currentUser.uid : null,
-    updatedAt: Date.now()
-  }, item);
-  await set(ref(db, PATHS.inventory + '/' + id), payload);
+    requestedBy: _currentUser ? _currentUser.uid : null,
+    requestedByEmail: _currentUser ? _currentUser.email : null,
+    status: 'pending'
+  }, req);
+  await set(ref(db, PATHS.productionRequests + '/' + id), payload);
   return id;
 }
-export async function updateInventoryItem(id, patch){
-  await update(ref(db, PATHS.inventory + '/' + id), Object.assign({
-    updatedAt: Date.now()
-  }, patch));
-}
-export async function removeInventoryItem(id){
-  await remove(ref(db, PATHS.inventory + '/' + id));
-}
-export async function adjustStock(id, delta){
-  // read current, write new (client-side read-modify-write — OK for small teams)
-  const snap = await get(ref(db, PATHS.inventory + '/' + id));
-  if (!snap || !snap.exists()) return null;
-  const cur = snap.val() || {};
-  const next = Math.max(0, (Number(cur.quantity) || 0) + Number(delta || 0));
-  await update(ref(db, PATHS.inventory + '/' + id), { quantity: next, updatedAt: Date.now() });
-  return next;
-}
 
-/* ---------- cross-hub posting (used by EPH on PO receive) ---------- */
-export async function postPurchaseToInventory(po){
-  // po.lines: array of { sku, name, qty, unitCost, lineTotal }
-  const lines = Object.values(po.lines || {});
-  for (const line of lines){
-    if (!line || !line.sku) continue;
-    // find existing inventory item with same sku (client scan — small catalog)
-    const all = await get(ref(db, PATHS.inventory));
-    const items = all && all.exists() ? all.val() : {};
-    let matchKey = null;
-    for (const k in items){
-      if (items[k] && items[k].sku === line.sku){ matchKey = k; break; }
-    }
-    if (matchKey){
-      const cur = items[matchKey] || {};
-      const next = Math.max(0, (Number(cur.quantity) || 0) + Number(line.qty || 0));
-      await update(ref(db, PATHS.inventory + '/' + matchKey), {
-        quantity: next,
-        updatedAt: Date.now()
-      });
-    } else {
-      await addInventoryItem({
-        sku: line.sku,
-        name: line.name || line.sku,
-        category: 'procurement',
-        unitCost: Number(line.unitCost) || 0,
-        price: Number(line.unitCost) || 0,
-        quantity: Number(line.qty) || 0,
-        location: 'unassigned',
-        source: 'eph'
-      });
-    }
-  }
-}
-/* ---------- ADDITIONS for ESH ---------- */
+/* ---------- ESH fulfill helper ---------- */
 export async function fulfillOrderAndDecrementStock(orderId, order){
-  // 1. Decrement inventory for each line
   const lines = Object.values(order.lines || {});
   if (lines.length){
     const all = await get(ref(db, PATHS.inventory));
     const items = all && all.exists() ? all.val() : {};
-    // map sku → inventory key
     const skuToKey = {};
     for (const k in items){
       const it = items[k];
@@ -676,7 +689,6 @@ export async function fulfillOrderAndDecrementStock(orderId, order){
       });
     }
   }
-  // 2. Mark order fulfilled
   await update(ref(db, PATHS.orders + '/' + orderId), {
     status: 'fulfilled',
     fulfilledAt: Date.now()
