@@ -994,7 +994,7 @@ function openDrawer(item){
 
   let html = '<div class="drawer-kv">';
   html += kv('Date', relTime(item.createdAt));
-  html += kv('Reference', ref || '—');
+  html += kv('Reference', reference || '—');
   html += kv('Customer', item.customer || '—');
   html += kv('Items', item.items || '—');
   html += kv('Total', kesFull(item.total));
@@ -1043,7 +1043,7 @@ function openDrawer(item){
         customer: customer,
         notes: notes
       });
-      await addAudit({ module: 'esh', action: 'order.updated', detail: customer + ' — ' + status, reference: ref });
+      await addAudit({ module: 'esh', action: 'order.updated', detail: customer + ' — ' + status, reference: reference });
       toast('Saved');
       closeDrawer();
     } catch(err){
@@ -1057,7 +1057,7 @@ function openDrawer(item){
     if (!key) return;
     try {
       await fulfillOrderAndDecrementStock(key, item);
-      await addAudit({ module: 'esh', action: 'order.fulfilled', detail: (item.customer || 'Order') + ' fulfilled', reference: ref });
+      await addAudit({ module: 'esh', action: 'order.fulfilled', detail: (item.customer || 'Order') + ' fulfilled', reference: reference });
       toast('Order fulfilled · stock decremented');
       closeDrawer();
     } catch(err){
@@ -1079,8 +1079,8 @@ function openDrawer(item){
   // Timeline
   const timelineEl = document.getElementById('d_timeline');
   if (auditUnsub){ try { auditUnsub(); } catch(e){} auditUnsub = null; }
-  if (ref){
-    auditUnsub = subscribeAuditForRef(ref, items => {
+  if (reference){
+    auditUnsub = subscribeAuditForRef(reference, items => {
       if (!timelineEl) return;
       if (!items || !items.length){
         timelineEl.innerHTML = '<div class="timeline-empty">No activity recorded for this reference yet.</div>';
