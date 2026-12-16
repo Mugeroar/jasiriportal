@@ -651,3 +651,34 @@ export async function postPurchaseToInventory(po){
     }
   }
 }
+/* ---------- ADDITIONS for ESH ---------- */
+export async function fulfillOrderAndDecrementStock(orderId, order){
+  // 1. Decrement inventory for each line
+  const lines = Object.values(order.lines || {});
+  if (lines.length){
+    const all = await get(ref(db, PATHS.inventory));
+    const items = all && all.exists() ? all.val() : {};
+    // map sku → inventory key
+    const skuToKey = {};
+    for (const k in items){
+      const it = items[k];
+      if (it && it.sku) skuToKey[String(it.sku).toLowerCase()] = k;
+    }
+    for (const line of lines){
+      const sku = String(line.sku || '').toLowerCase();
+      const key = skuToKey[sku];
+      if (!key) continue;
+      const cur = items[key] || {};
+      const next = Math.max(0, (Number(cur.quantity) || 0) - (Number(line.qty) || 0));
+      await update(ref(db, PATHS.inventory + '/' + key), {
+        quantity: next,
+        updatedAt: Date.now()
+      });
+    }
+  }
+  // 2. Mark order fulfilled
+  await update(ref(db, PATHS.orders + '/' + orderId), {
+    status: 'fulfilled',
+    fulfilledAt: Date.now()
+  });
+}
