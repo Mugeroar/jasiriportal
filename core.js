@@ -1,11 +1,12 @@
 // core.js — shared toolkit for all Jasiri Portal hubs
+// All paths live under jasiri_portal/ to match the isolated security rules.
 import { auth, db } from './firebase-config.js';
 import {
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import {
-  ref, onValue, get, set, push, update, remove, serverTimestamp, off
+  ref, onValue, get, set, push, update, remove, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
 
 /* ---------- constants ---------- */
@@ -19,18 +20,20 @@ export const MODULES = {
 };
 
 export const PATHS = {
-  roles:         'roles',
-  presence:      'presence',
-  dashboard:     'dashboard',
-  transactions:  'shared/transactions',
-  invoices:      'shared/invoices',
-  purchases:     'shared/purchases',
-  shipments:     'shared/shipments',
-  inventory:     'shared/inventory',
-  orders:        'shared/orders',
-  approvals:     'shared/approvals',
-  audit:         'shared/audit',
-  locations:     'dashboard/locations'
+  admins:        'jasiri_portal/admins',
+  roles:         'jasiri_portal/roles',
+  presence:      'jasiri_portal/presence',
+  dashboard:     'jasiri_portal/dashboard',
+  locations:     'jasiri_portal/dashboard/locations',
+  stats:         'jasiri_portal/dashboard/stats',
+  transactions:  'jasiri_portal/shared/transactions',
+  invoices:      'jasiri_portal/shared/invoices',
+  purchases:     'jasiri_portal/shared/purchases',
+  shipments:     'jasiri_portal/shared/shipments',
+  inventory:     'jasiri_portal/shared/inventory',
+  orders:        'jasiri_portal/shared/orders',
+  approvals:     'jasiri_portal/shared/approvals',
+  audit:         'jasiri_portal/shared/audit'
 };
 
 /* ---------- guards + lifecycle ---------- */
@@ -75,7 +78,7 @@ export function initLifecycle(){
 }
 export function isAlive(){ return _alive; }
 
-/* ---------- global error net + toast ---------- */
+/* ---------- toast + global error net ---------- */
 let _toastEl = null, _toastTimer = null;
 export function toast(msg, ms){
   try {
@@ -162,7 +165,7 @@ export function escapeHtml(s){
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
-/* ---------- auth + presence + user ui ---------- */
+/* ---------- auth + presence ---------- */
 let _currentUser = null;
 export function currentUser(){ return _currentUser; }
 
@@ -175,15 +178,23 @@ export function requireAuth(onReady){
       writePresence(user, true);
       (async () => {
         let role = 'operations';
+        let isAdmin = false;
         try {
+          // role lookup
           const snap = await get(ref(db, PATHS.roles + '/' + user.uid));
           if (snap && snap.exists()){
             const v = snap.val();
             const r = v && (v.role || v);
             if (r === 'admin' || r === 'operations') role = r;
           }
+          // admin lookup
+          const adm = await get(ref(db, PATHS.admins + '/' + user.uid));
+          if (adm && adm.exists() && adm.val() === true){
+            isAdmin = true;
+            if (role !== 'admin') role = 'admin';
+          }
         } catch(e){}
-        try { onReady && onReady(user, role); } catch(e){ console.warn(e); }
+        try { onReady && onReady(user, role, isAdmin); } catch(e){ console.warn(e); }
       })();
     });
     trackUnsub(unsub);
@@ -223,7 +234,7 @@ export async function addTransaction(tx){
   const id = push(ref(db, PATHS.transactions)).key;
   const payload = Object.assign({
     id,
-    createdAt: serverTimestamp(),
+    createdAt: Date.now(),
     createdBy: _currentUser ? _currentUser.uid : null,
     createdByEmail: _currentUser ? _currentUser.email : null
   }, tx);
@@ -234,7 +245,7 @@ export async function addInvoice(inv){
   const id = push(ref(db, PATHS.invoices)).key;
   const payload = Object.assign({
     id,
-    createdAt: serverTimestamp(),
+    createdAt: Date.now(),
     createdBy: _currentUser ? _currentUser.uid : null
   }, inv);
   await set(ref(db, PATHS.invoices + '/' + id), payload);
@@ -244,7 +255,7 @@ export async function addPurchase(p){
   const id = push(ref(db, PATHS.purchases)).key;
   const payload = Object.assign({
     id,
-    createdAt: serverTimestamp(),
+    createdAt: Date.now(),
     createdBy: _currentUser ? _currentUser.uid : null
   }, p);
   await set(ref(db, PATHS.purchases + '/' + id), payload);
@@ -255,7 +266,7 @@ export async function addAudit(entry){
     const id = push(ref(db, PATHS.audit)).key;
     await set(ref(db, PATHS.audit + '/' + id), Object.assign({
       id,
-      at: serverTimestamp(),
+      at: Date.now(),
       by: _currentUser ? _currentUser.uid : null,
       byEmail: _currentUser ? _currentUser.email : null
     }, entry));
@@ -289,7 +300,7 @@ export function subscribeRaw(path, onData, onErr){
   } catch(e){ return null; }
 }
 
-/* ---------- topbar builder (shared chrome) ---------- */
+/* ---------- topbar builder ---------- */
 export function renderTopbar(activeModule, user, role){
   const bar = document.getElementById('topbar');
   if (!bar) return;
@@ -339,7 +350,7 @@ export function renderTopbar(activeModule, user, role){
   if (out) addListener(out, 'click', doSignOut);
 }
 
-/* ---------- reusable background constellation ---------- */
+/* ---------- background constellation ---------- */
 export function mountConstellation(canvasId){
   const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (prefersReduced) return;
