@@ -42,7 +42,6 @@
     animation:gridPan 55s linear infinite;contain:layout paint}
   @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
 
-  /* ============ TOPBAR ============ */
   .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;
     padding:12px 22px;background:rgba(10,10,12,.55);border-bottom:1px solid rgba(61,220,132,.18);
     backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
@@ -76,7 +75,6 @@
   .tb-signout{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:rgba(244,241,234,.6);font-size:12px;cursor:pointer;display:grid;place-items:center;transition:all .25s}
   .tb-signout:hover{background:rgba(255,80,80,.12);border-color:rgba(255,80,80,.4);color:#ff8c8c}
 
-  /* ============ MAIN ============ */
   .main{position:relative;z-index:5;max-width:1440px;margin:0 auto;padding:22px 22px 60px}
   .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;position:relative}
   .page-head::before{content:"";position:absolute;left:-30px;top:-30px;width:340px;height:130px;background:radial-gradient(ellipse at 30% 40%, rgba(61,220,132,.10), transparent 70%);pointer-events:none;z-index:-1}
@@ -151,6 +149,12 @@
   .toolbar .tb-reset{font-size:10px;font-weight:600;letter-spacing:.3px;color:rgba(61,220,132,.85);background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;transition:background .2s}
   .toolbar .tb-reset:hover{background:rgba(61,220,132,.12);color:#fff}
 
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tab{padding:7px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:rgba(244,241,234,.6);font-size:11px;font-weight:600;letter-spacing:.3px;cursor:pointer;transition:all .25s;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+  .tab:hover{background:rgba(61,220,132,.08);border-color:rgba(61,220,132,.35);color:#fff}
+  .tab.active{background:rgba(61,220,132,.14);border-color:rgba(61,220,132,.55);color:var(--green)}
+  .tab .count{font-size:9px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-weight:700}
+
   .table-wrap{position:relative;overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.18)}
   .table-wrap::-webkit-scrollbar{height:8px}
   .table-wrap::-webkit-scrollbar-thumb{background:rgba(61,220,132,.3);border-radius:4px}
@@ -178,14 +182,16 @@
   .status-badge.confirmed{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
   .status-badge.fulfilled{background:rgba(80,220,200,.12);color:#5fd9c2;border:1px solid rgba(80,220,200,.35)}
   .status-badge.cancelled{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+  .status-badge.awaiting-production{background:rgba(255,160,80,.14);color:#ffb066;border:1px solid rgba(255,160,80,.4)}
+  .status-badge.pending{background:rgba(255,160,80,.14);color:#ffb066;border:1px solid rgba(255,160,80,.4)}
+  .status-badge.in-production{background:rgba(100,160,255,.14);color:#8ec0ff;border:1px solid rgba(100,160,255,.4)}
+
   .src-badge{display:inline-block;font-size:8.5px;font-weight:700;letter-spacing:.4px;padding:2px 7px;border-radius:999px;text-transform:uppercase;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:rgba(244,241,234,.6)}
   .src-badge.esh{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.35);color:#3ddc84}
 
   .row-actions{display:flex;gap:5px;justify-content:flex-end}
   .row-btn{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
   .row-btn:hover{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.4);color:var(--green)}
-  .row-btn.ok:hover{background:rgba(61,220,132,.15);border-color:rgba(61,220,132,.5);color:#3ddc84}
-  .row-btn.bad:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.5);color:#ff8c8c}
 
   .empty{padding:30px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6}
   .empty i{display:block;font-size:22px;color:rgba(61,220,132,.35);margin-bottom:8px}
@@ -194,7 +200,7 @@
     backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
     opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
   .drawer-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
-  .drawer{position:fixed;top:0;right:0;bottom:0;z-index:91;width:min(460px,100vw);
+  .drawer{position:fixed;top:0;right:0;bottom:0;z-index:91;width:min(480px,100vw);
     background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
     border-left:1px solid rgba(61,220,132,.3);box-shadow:-20px 0 80px rgba(0,0,0,.75);
     transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.7,.2,1);
@@ -255,7 +261,6 @@
   .m-line-remove:hover{background:rgba(255,107,107,.2)}
   .m-line-head{display:grid;grid-template-columns:minmax(180px, 2fr) 70px 100px 90px 32px;gap:8px;margin-bottom:4px;padding:0 2px}
   .m-line-head span{font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(244,241,234,.45);font-weight:600}
-  .m-line-head span:last-child{}
   .m-line-add{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--green);background:none;border:1px dashed rgba(61,220,132,.4);border-radius:9px;padding:8px 12px;cursor:pointer;transition:all .2s;margin-top:4px}
   .m-line-add:hover{background:rgba(61,220,132,.1);border-style:solid}
 
@@ -272,9 +277,6 @@
   .m-error{font-size:11px;line-height:1.55;color:#ffb3b3;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.35);border-radius:9px;padding:8px 11px;margin-bottom:12px;display:none}
   .m-error.show{display:block}
 
-  .stock-pill{display:inline-block;font-size:9px;font-weight:600;padding:1px 6px;border-radius:6px;background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.35);color:var(--gold);margin-left:6px}
-  .stock-pill.low{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.35);color:#ff8c8c}
-
   @media (max-width:1100px){
     .kpis{grid-template-columns:repeat(2,1fr)}
     .grid-2{grid-template-columns:1fr}
@@ -287,7 +289,6 @@
   }
   @media (max-width:640px){
     .m-line-row, .m-line-head{grid-template-columns:1fr 50px 70px 60px 32px}
-    .m-line-total{font-size:10px}
   }
   @media (max-width:560px){
     .topbar{padding:10px 14px}
@@ -391,8 +392,13 @@
 
   <div class="panel">
     <div class="panel-head">
-      <h4><i class="fas fa-list-ul"></i> Orders</h4>
+      <h4><i class="fas fa-list-ul"></i> Orders &amp; Production Requests</h4>
       <span class="count" id="orderCount">0 orders</span>
+    </div>
+
+    <div class="tabs" id="eshTabs">
+      <button class="tab active" data-tab="orders" type="button">Orders <span class="count" id="tabOrdersCount">0</span></button>
+      <button class="tab" data-tab="requests" type="button">Production Requests <span class="count" id="tabRequestsCount">0</span></button>
     </div>
 
     <div class="toolbar" id="orderToolbar">
@@ -400,6 +406,7 @@
       <select id="filterStatus">
         <option value="">All</option>
         <option value="open">Open</option>
+        <option value="awaiting-production">Awaiting production</option>
         <option value="confirmed">Confirmed</option>
         <option value="fulfilled">Fulfilled</option>
         <option value="cancelled">Cancelled</option>
@@ -417,6 +424,18 @@
       </table>
     </div>
     <div class="empty" id="orderEmpty"><i class="fas fa-list"></i>No orders yet.<br>Click "+ New order" to create one.</div>
+
+    <div class="table-wrap" id="requestsTableWrap" style="display:none">
+      <table class="data" id="requestsTable">
+        <thead>
+          <tr>
+            <th>Date</th><th>Order ref</th><th>Customer</th><th>SKUs</th><th class="right">Qty</th><th>Status</th><th>WO</th>
+          </tr>
+        </thead>
+        <tbody id="requestsBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="requestsEmpty" style="display:none"><i class="fas fa-industry"></i>No production requests yet.<br>They're created automatically when an order's quantity exceeds available stock.</div>
   </div>
 </main>
 
@@ -427,7 +446,6 @@
       <h3 id="modalTitle">New <span>order</span></h3>
       <button class="modal-close" id="modalClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
     </div>
-
     <div class="m-error" id="modalError"></div>
 
     <form id="orderForm" novalidate>
@@ -435,7 +453,6 @@
         <label for="fCustomer">Customer</label>
         <input class="m-input" id="fCustomer" type="text" placeholder="Acme Ltd" required>
       </div>
-
       <div class="m-field">
         <label>Line items (from inventory)</label>
         <div class="m-line-head">
@@ -444,11 +461,11 @@
         <div id="lineRows"></div>
         <button type="button" class="m-line-add" id="lineAdd"><i class="fas fa-plus"></i> Add line</button>
       </div>
-
       <div class="m-total">
         <span>Order total</span>
         <b id="totalDisplay">KES 0</b>
       </div>
+      <div id="stockCheckHint" style="font-size:11px;color:rgba(244,241,234,.55);margin-top:10px;line-height:1.5;display:none"></div>
 
       <div class="m-field" style="margin-top:14px">
         <label for="fRef">Reference (auto if blank)</label>
@@ -473,6 +490,12 @@
         <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(244,241,234,.65);cursor:pointer;text-transform:none;letter-spacing:0">
           <input type="checkbox" id="fAutoTransaction" checked style="width:14px;height:14px;accent-color:#3ddc84">
           Record income transaction in ledger (visible in EFH)
+        </label>
+      </div>
+      <div class="m-field">
+        <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(244,241,234,.65);cursor:pointer;text-transform:none;letter-spacing:0">
+          <input type="checkbox" id="fRequestProd" style="width:14px;height:14px;accent-color:#3ddc84">
+          Request production for shortfalls (PRH builds what's missing)
         </label>
       </div>
 
@@ -502,32 +525,34 @@ import {
   kesFull, fmtDate, relTime, escapeHtml,
   addTransaction, addInvoice, addAudit,
   subscribeAuditForRef,
-  fulfillOrderAndDecrementStock
+  fulfillOrderAndDecrementStock,
+  addProductionRequest
 } from './core.js';
 import { db } from './firebase-config.js';
 import { ref, set, remove, update, push } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
 
-/* ---------- guards ---------- */
 const safeText = (s) => (typeof s === 'string' ? s.trim() : '');
 const safeNum  = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
 
-/* ---------- state ---------- */
 let currentUserObj = null;
 let orders = [];
 let invoices = [];
 let inventory = [];
 let audit = [];
+let productionRequests = [];
 let orderSort = { col: 'createdAt', dir: 'desc' };
 let filters = { status: '', q: '' };
 let openDrawerKey = null;
 let auditUnsub = null;
 let modalOpen = false;
 let lineRows = [{ sku:'', name:'', qty:1, unitPrice:0 }];
+let activeTab = 'orders';
 
 requireAuth((user, role) => {
   currentUserObj = user;
   renderTopbar('esh', user, role);
   mountConstellation('constellation');
+  initTabs();
 });
 
 /* ---------- subscriptions ---------- */
@@ -574,6 +599,67 @@ subscribe(PATHS.audit, items => {
   renderActivity();
 });
 
+subscribe(PATHS.productionRequests, items => {
+  productionRequests = items.map(r => Object.assign({}, r, {
+    createdAt: safeNum(r.createdAt),
+    status: (r.status || 'pending').toString().toLowerCase(),
+    orderRef: r.orderRef || '',
+    customer: r.customer || ''
+  })).sort((a, b) => b.createdAt - a.createdAt);
+  updateTabCounts();
+  if (activeTab === 'requests') renderRequestsTab();
+});
+
+/* ---------- tabs ---------- */
+function initTabs(){
+  const tabs = document.querySelectorAll('#eshTabs .tab');
+  tabs.forEach(t => addListener(t, 'click', () => {
+    activeTab = t.dataset.tab;
+    tabs.forEach(x => x.classList.toggle('active', x === t));
+    document.getElementById('orderTableWrap').style.display = activeTab === 'orders' ? '' : 'none';
+    document.getElementById('orderToolbar').style.display = activeTab === 'orders' ? '' : 'none';
+    document.getElementById('requestsTableWrap').style.display = activeTab === 'requests' ? '' : 'none';
+    if (activeTab === 'requests') renderRequestsTab();
+    else renderOrders();
+  }));
+}
+
+function updateTabCounts(){
+  setText('tabOrdersCount', String(orders.length));
+  const pending = productionRequests.filter(r => r.status === 'pending' || r.status === 'in-production').length;
+  setText('tabRequestsCount', String(pending));
+}
+
+function renderRequestsTab(){
+  const body = document.getElementById('requestsBody');
+  const empty = document.getElementById('requestsEmpty');
+  const wrap = document.getElementById('requestsTableWrap');
+  if (!body) return;
+  if (!productionRequests.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty) empty.style.display = '';
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+  body.innerHTML = productionRequests.map(r => {
+    const lines = Object.values(r.lines || {});
+    const skuSummary = lines.map(l => `${escapeHtml(l.qty)}× ${escapeHtml(l.sku)}`).join(' + ') || '—';
+    const totalQty = lines.reduce((s, l) => s + safeNum(l.qty), 0);
+    return `
+      <tr data-key="${escapeHtml(r._key || '')}" style="cursor:pointer">
+        <td>${escapeHtml(relTime(r.createdAt))}</td>
+        <td><b>${escapeHtml(r.orderRef)}</b></td>
+        <td>${escapeHtml(r.customer || '—')}</td>
+        <td>${skuSummary}</td>
+        <td class="right">${totalQty}</td>
+        <td><span class="status-badge ${escapeHtml(r.status)}">${escapeHtml(r.status)}</span></td>
+        <td>${r.woRef ? '<span class="src-badge esh">' + escapeHtml(r.woRef) + '</span>' : '—'}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
 /* ---------- KPIs ---------- */
 function recompute(){
   const now = new Date();
@@ -602,6 +688,7 @@ function recompute(){
 
   drawSalesChart();
   renderOrders();
+  updateTabCounts();
 }
 
 /* ---------- sales trend chart ---------- */
@@ -888,6 +975,26 @@ function updateTotal(){
   const total = lineRows.reduce((s, l) => s + safeNum(l.qty) * safeNum(l.unitPrice), 0);
   const el = document.getElementById('totalDisplay');
   if (el) el.textContent = kesFull(total);
+  updateStockCheckHint();
+}
+function updateStockCheckHint(){
+  const hint = document.getElementById('stockCheckHint');
+  if (!hint) return;
+  const valid = lineRows.filter(l => l.sku && safeNum(l.qty) > 0);
+  if (!valid.length){ hint.style.display = 'none'; return; }
+  const shortages = [];
+  for (const l of valid){
+    const inv = inventory.find(i => i.sku.toLowerCase() === (l.sku || '').toLowerCase());
+    const have = inv ? safeNum(inv.quantity) : 0;
+    if (l.qty > have) shortages.push({ sku: l.sku, name: l.name || l.sku, qty: l.qty - have });
+  }
+  if (!shortages.length){ hint.style.display = 'none'; return; }
+  hint.style.display = 'block';
+  hint.innerHTML = '⚠ <b style="color:#ff8c8c">Short on stock:</b> ' +
+    shortages.map(s => `${escapeHtml(s.name)} (need ${s.qty} more)`).join(', ') +
+    ' — will raise a <b style="color:#8ec0ff">production request</b> for PRH.';
+  const rp = document.getElementById('fRequestProd');
+  if (rp) rp.checked = true;
 }
 addListener(document.getElementById('lineAdd'), 'click', () => {
   lineRows.push({ sku:'', name:'', qty:1, unitPrice:0 });
@@ -902,6 +1009,7 @@ addListener(document.getElementById('orderForm'), 'submit', async (e) => {
   const dueDays = safeNum(document.getElementById('fDueDays').value) || 14;
   const autoInvoice = document.getElementById('fAutoInvoice').checked;
   const autoTx = document.getElementById('fAutoTransaction').checked;
+  const requestProd = document.getElementById('fRequestProd').checked;
 
   if (!customer){ showModalError('Enter customer name.'); return; }
 
@@ -938,7 +1046,6 @@ addListener(document.getElementById('orderForm'), 'submit', async (e) => {
       createdAt: Date.now(),
       createdBy: currentUserObj ? currentUserObj.uid : null
     };
-    // Only include lines when there are lines — avoids empty-object edge cases
     if (validLines.length){
       orderPayload.lines = validLines.reduce((acc, l, i) => {
         acc[i] = { sku: l.sku, name: l.name, qty: l.qty, unitPrice: l.unitPrice, lineTotal: l.lineTotal };
@@ -949,6 +1056,34 @@ addListener(document.getElementById('orderForm'), 'submit', async (e) => {
 
     await addAudit({ module: 'esh', action: 'order.created', detail: customer + ' — ' + kesFull(total), reference: reference });
 
+    // Check shortages and raise production request
+    const shortages = [];
+    for (const l of validLines){
+      const inv = inventory.find(i => i.sku.toLowerCase() === (l.sku || '').toLowerCase());
+      const have = inv ? safeNum(inv.quantity) : 0;
+      if (l.qty > have) shortages.push({ sku: l.sku, name: l.name || l.sku, qty: l.qty - have });
+    }
+    if (requestProd && shortages.length){
+      await addProductionRequest({
+        orderRef: reference,
+        orderKey: orderId,
+        customer: customer,
+        status: 'pending',
+        lines: shortages.reduce((acc, s, i) => {
+          acc[i] = { sku: s.sku, name: s.name, qty: s.qty, shortBy: s.qty };
+          return acc;
+        }, {}),
+        dueDate: new Date(Date.now() + dueDays * 86400000).toISOString().slice(0,10)
+      });
+      await addAudit({
+        module: 'esh',
+        action: 'production.requested',
+        detail: customer + ' — ' + shortages.length + ' SKU shortfall(s)',
+        reference: reference
+      });
+      await update(ref(db, PATHS.orders + '/' + orderId), { status: 'awaiting-production' });
+    }
+
     if (autoInvoice){
       await addInvoice({ client: customer, amount: total, number: reference, dueDate: Date.now() + dueDays * 86400000, paid: false, source: 'esh' });
       await addAudit({ module: 'esh', action: 'invoice.created', detail: 'Invoice for ' + customer, reference: reference });
@@ -958,7 +1093,7 @@ addListener(document.getElementById('orderForm'), 'submit', async (e) => {
       await addAudit({ module: 'esh', action: 'transaction.created', detail: 'Sale — ' + customer + ' (' + kesFull(total) + ')', reference: reference });
     }
 
-    toast('Order created');
+    toast('Order created' + (requestProd && shortages.length ? ' · production requested' : ''));
     closeModal();
   } catch(err){
     console.warn('[ESH save]', err);
@@ -1013,7 +1148,7 @@ function openDrawer(item){
 
   html += '<div class="drawer-section"><h5>Update</h5>';
   html += '<div class="drawer-field"><label>Status</label><select id="d_status">' +
-    ['open','confirmed','fulfilled','cancelled'].map(s =>
+    ['open','awaiting-production','confirmed','fulfilled','cancelled'].map(s =>
       '<option value="' + s + '"' + (s === (item.status || 'open') ? ' selected' : '') + '>' + s + '</option>'
     ).join('') + '</select></div>';
   html += '<div class="drawer-field"><label>Customer</label><input id="d_customer" type="text" value="' + escapeHtml(item.customer || '') + '"></div>';
@@ -1029,7 +1164,6 @@ function openDrawer(item){
     '<button class="drawer-btn ok" id="d_fulfill"><i class="fas fa-check"></i> Fulfill &amp; decrement stock</button>' +
     '<button class="drawer-btn primary" id="d_save"><i class="fas fa-save"></i> Save</button>';
 
-  // Save — sends ONLY the fields the user edited, never `lines`.
   addListener(document.getElementById('d_save'), 'click', async () => {
     const key = openDrawerKey;
     if (!key) return;
@@ -1076,7 +1210,6 @@ function openDrawer(item){
     } catch(err){ toast('Could not remove: ' + (err && err.code ? err.code : 'unknown')); }
   });
 
-  // Timeline
   const timelineEl = document.getElementById('d_timeline');
   if (auditUnsub){ try { auditUnsub(); } catch(e){} auditUnsub = null; }
   if (reference){
