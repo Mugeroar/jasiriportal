@@ -10,12 +10,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>
   :root{
-    --gold:#F5C451;
-    --gold-2:#C9962E;
-    --gold-3:#8A6A1E;
-    --ink:#060607;
-    --text:#F4F1EA;
-    --muted:rgba(244,241,234,0.55);
+    --gold:#F5C451; --gold-2:#C9962E; --gold-3:#8A6A1E;
+    --ink:#060607; --text:#F4F1EA; --muted:rgba(244,241,234,0.55);
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%}
@@ -51,7 +47,7 @@
     33%{transform:translate3d(40px,-30px,0) scale(1.06)}
     66%{transform:translate3d(-30px,24px,0) scale(.96)}
   }
-  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.7;display:block}
+  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.55;display:block}
   .grid-floor{
     position:absolute;inset:0;pointer-events:none;
     background-image:linear-gradient(rgba(245,196,81,.035) 1px,transparent 1px),
@@ -64,7 +60,27 @@
   }
   @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
 
-  /* ============ FLOATING WIDGETS ============ */
+  /* ============ AFRICA ARTWORK ============ */
+  .africa-stage{
+    position:fixed;
+    top:50%; left:58%;
+    transform:translate(-50%,-50%);
+    width:min(780px, 64vw);
+    height:min(840px, 86vh);
+    z-index:2;
+    pointer-events:none;
+    opacity:.95;
+    animation:africaDrift 24s ease-in-out infinite;
+    will-change:transform;
+  }
+  .africa-stage svg{width:100%;height:100%;display:block;overflow:visible}
+
+  @keyframes africaDrift{
+    0%,100%{transform:translate(-50%,-50%) translateY(0) rotate(0deg)}
+    50%{transform:translate(-50%,-50%) translateY(-8px) rotate(.35deg)}
+  }
+
+  /* floating widget cards behind the art for depth */
   .widget-layer{position:absolute;inset:0;pointer-events:none;contain:layout paint}
   .widget{
     position:absolute;
@@ -76,32 +92,27 @@
     padding:12px 14px;
     box-shadow:0 20px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
     animation:floatY 12s ease-in-out infinite;
-    opacity:.92;contain:layout paint style;
+    opacity:.75;contain:layout paint style;
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
     .widget{background:rgba(14,14,16,.88)}
   }
   .widget .w-title{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.8);font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px}
   .widget .w-title i{font-size:9px}
-  .widget .w-val{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.5px}
+  .widget .w-val{font-size:16px;font-weight:700;color:#fff;letter-spacing:-.5px}
   .widget .w-sub{font-size:9px;color:rgba(255,255,255,.45);margin-top:2px}
 
-  .w-chart  { width:190px; top:clamp(16px,4vh,44px); left:clamp(16px,3vw,44px); animation-duration:13s }
-  .w-bars   { width:170px; top:clamp(16px,4vh,44px); right:clamp(16px,3vw,44px); animation-duration:14s; animation-delay:-5s }
-  .w-ticker { width:210px; bottom:clamp(16px,4vh,44px); right:clamp(16px,3vw,44px); animation-duration:16s; animation-delay:-7s }
-  .w-radial { width:140px; bottom:clamp(16px,4vh,44px); left:clamp(16px,3vw,44px); animation-duration:12s; animation-delay:-2s; text-align:center }
-  .w-gauge  { width:150px; top:50%; right:clamp(16px,3vw,44px); transform:translateY(-50%); animation-duration:15s; animation-delay:-3s; text-align:center; animation-name:floatYCenter }
+  .w-chart  { width:180px; top:clamp(16px,4vh,44px); left:clamp(16px,3vw,44px); animation-duration:13s }
+  .w-bars   { width:160px; top:clamp(16px,4vh,44px); right:clamp(16px,3vw,44px); animation-duration:14s; animation-delay:-5s }
+  .w-ticker { width:200px; bottom:clamp(16px,4vh,44px); right:clamp(16px,3vw,44px); animation-duration:16s; animation-delay:-7s }
+  .w-radial { width:130px; bottom:clamp(16px,4vh,44px); left:clamp(16px,3vw,44px); animation-duration:12s; animation-delay:-2s; text-align:center }
 
   @keyframes floatY{
     0%,100%{transform:translate3d(0,0,0) rotate(-.4deg)}
     50%{transform:translate3d(0,-14px,0) rotate(.5deg)}
   }
-  @keyframes floatYCenter{
-    0%,100%{transform:translateY(-50%) translate3d(0,0,0) rotate(-.4deg)}
-    50%{transform:translateY(-50%) translate3d(0,-14px,0) rotate(.5deg)}
-  }
 
-  .sparkline{width:100%;height:44px;overflow:visible;display:block}
+  .sparkline{width:100%;height:40px;overflow:visible;display:block}
   .sparkline path.line{
     fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
     filter:drop-shadow(0 0 6px rgba(245,196,81,.6));
@@ -113,7 +124,7 @@
   .sparkline .area{fill:url(#goldArea);opacity:.35}
   .sparkline .dot{fill:#F5C451;filter:drop-shadow(0 0 6px #F5C451)}
 
-  .bars{display:flex;align-items:flex-end;gap:5px;height:46px;margin-top:6px}
+  .bars{display:flex;align-items:flex-end;gap:5px;height:42px;margin-top:6px}
   .bars span{flex:1;background:linear-gradient(180deg,var(--gold),rgba(245,196,81,.15));border-radius:3px 3px 2px 2px;height:20%;animation:barGrow 2.4s ease-in-out infinite alternate;transform-origin:bottom;will-change:height}
   .bars span:nth-child(1){animation-delay:0s}
   .bars span:nth-child(2){animation-delay:.2s}
@@ -123,24 +134,12 @@
   .bars span:nth-child(6){animation-delay:1s}
   @keyframes barGrow{0%{height:18%}100%{height:92%}}
 
-  .gauge-svg{width:88px;height:88px;margin:0 auto;display:block}
-  .gauge-bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:8}
-  .gauge-fg{
-    fill:none;stroke:var(--gold);stroke-width:8;stroke-linecap:round;
-    stroke-dasharray:314;stroke-dashoffset:314;
-    transform:rotate(-90deg);transform-origin:center;
-    animation:gaugeFill 3.2s cubic-bezier(.2,.9,.3,1) forwards, gaugePulse 3s ease-in-out 3.2s infinite;
-    filter:drop-shadow(0 0 6px rgba(245,196,81,.7));
-  }
-  @keyframes gaugeFill{to{stroke-dashoffset:66}}
-  @keyframes gaugePulse{50%{filter:drop-shadow(0 0 14px rgba(245,196,81,1))}}
-
   .ticker-line{overflow:hidden;height:16px;margin-top:6px;position:relative}
   .ticker-track{display:flex;gap:24px;white-space:nowrap;animation:tickerMove 14s linear infinite;font-size:9.5px;color:rgba(255,255,255,.6);will-change:transform}
   .ticker-track b{color:var(--gold);font-weight:600}
   @keyframes tickerMove{to{transform:translate3d(-50%,0,0)}}
 
-  .radial-svg{width:96px;height:96px;margin:0 auto;display:block}
+  .radial-svg{width:88px;height:88px;margin:0 auto;display:block}
   .radial-track{fill:none;stroke:rgba(255,255,255,.07);stroke-width:7}
   .radial-fill{
     fill:none;stroke:url(#goldGrad);stroke-width:7;stroke-linecap:round;
@@ -151,11 +150,13 @@
   @keyframes radialFill{to{stroke-dashoffset:88}}
   @keyframes radialPulse{50%{filter:drop-shadow(0 0 12px rgba(245,196,81,.9))}}
 
-  /* ============ BRAND DOCK ============ */
+  /* ============ BRAND DOCK (left) ============ */
   .brand-screen{
-    position:fixed;top:50%;left:clamp(20px, 3vw, 44px);
-    transform:translateY(-50%);z-index:6;width:320px;
-    padding:24px 22px;border-radius:22px;
+    position:fixed;top:50%;left:clamp(20px, 3vw, 48px);
+    transform:translateY(-50%);z-index:8;
+    width:min(360px, 34vw);
+    padding:26px 24px;
+    border-radius:22px;
     background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015) 55%,rgba(245,196,81,.035));
     border:1px solid rgba(245,196,81,.18);
     backdrop-filter:blur(20px) saturate(150%);
@@ -166,7 +167,7 @@
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
     .brand-screen{background:rgba(16,16,18,.92)}
   }
-  .brand-screen .mark{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .brand-screen .mark{display:flex;align-items:center;gap:12px;margin-bottom:14px}
   .mark-badge{
     width:46px;height:46px;border-radius:12px;position:relative;flex-shrink:0;
     background:linear-gradient(145deg,var(--gold),var(--gold-3));
@@ -195,12 +196,75 @@
     display:block;margin-top:4px;
   }
   .brand-tagline{
-    font-size:12.5px;line-height:1.65;color:rgba(244,241,234,.65);
-    font-weight:300;margin-bottom:18px;
+    font-size:12.5px;line-height:1.65;color:rgba(244,241,234,.68);
+    font-weight:300;margin-bottom:14px;
   }
   .brand-tagline em{color:var(--gold);font-style:normal;font-weight:500}
 
-  .features{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+  /* ============ KAZINNI CONNECT BLOCK ============ */
+  .kazinni-block{
+    position:relative;
+    padding:14px 14px 12px;
+    border-radius:14px;
+    background:linear-gradient(150deg,rgba(245,196,81,.09),rgba(245,196,81,.02));
+    border:1px solid rgba(245,196,81,.25);
+    margin-bottom:14px;
+    overflow:hidden;
+  }
+  .kazinni-block::before{
+    content:"";position:absolute;top:-30px;right:-30px;width:110px;height:110px;
+    border-radius:50%;
+    background:radial-gradient(circle,rgba(245,196,81,.30),transparent 70%);
+    pointer-events:none;
+  }
+  .kz-head{
+    display:flex;align-items:center;gap:8px;
+    font-size:9.5px;letter-spacing:1.8px;text-transform:uppercase;
+    color:var(--gold);font-weight:600;
+    margin-bottom:8px;
+  }
+  .kz-head .live-dot{
+    width:7px;height:7px;border-radius:50%;background:#3ddc84;
+    box-shadow:0 0 0 0 rgba(61,220,132,.6);
+    animation:livePulse 2s infinite;flex-shrink:0;
+  }
+  @keyframes livePulse{
+    0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}
+    70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}
+    100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}
+  }
+  .kz-statement{
+    font-family:'Cormorant Garamond',serif;
+    font-size:16px;font-weight:600;line-height:1.35;
+    color:#fff;letter-spacing:.2px;
+    margin-bottom:10px;
+    position:relative;z-index:1;
+  }
+  .kz-statement em{color:var(--gold);font-style:italic;}
+  .kz-counters{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+    position:relative;z-index:1;
+  }
+  .kz-counter{
+    text-align:center;
+    padding:8px 4px;
+    border-radius:9px;
+    background:rgba(0,0,0,.28);
+    border:1px solid rgba(245,196,81,.18);
+  }
+  .kz-counter .kz-num{
+    font-size:17px;font-weight:800;letter-spacing:-.5px;
+    color:var(--gold);line-height:1;
+    font-variant-numeric:tabular-nums;
+    text-shadow:0 0 12px rgba(245,196,81,.45);
+  }
+  .kz-counter .kz-lbl{
+    font-size:8px;letter-spacing:1.2px;text-transform:uppercase;
+    color:rgba(244,241,234,.55);font-weight:600;
+    margin-top:4px;
+  }
+
+  .features{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
   .feature{
     display:flex;align-items:center;gap:10px;
     padding:8px 10px;border-radius:11px;
@@ -233,29 +297,26 @@
     box-shadow:0 0 0 0 rgba(61,220,132,.6);
     animation:livePulse 2s infinite;flex-shrink:0;
   }
-  @keyframes livePulse{
-    0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}
-    70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}
-    100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}
-  }
 
   /* ============ CENTER CTA ============ */
   .cta-zone{
     position:fixed;inset:0;z-index:7;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     pointer-events:none;padding:20px;
+    padding-left:max(20px, 40vw);
   }
   .cta-inner{
     pointer-events:auto;
     display:flex;flex-direction:column;align-items:center;text-align:center;
     transition:opacity .4s ease, transform .4s cubic-bezier(.2,.7,.2,1);
+    max-width:460px;
   }
   .cta-zone.hidden .cta-inner{
     opacity:0;transform:translate3d(0,20px,0) scale(.96);pointer-events:none;
   }
   .cta-eyebrow{
     font-size:9.5px;letter-spacing:3px;text-transform:uppercase;
-    color:rgba(245,196,81,.75);font-weight:600;margin-bottom:14px;
+    color:rgba(245,196,81,.75);font-weight:600;margin-bottom:12px;
     display:inline-flex;align-items:center;gap:10px;
   }
   .cta-eyebrow::before,.cta-eyebrow::after{
@@ -265,28 +326,29 @@
 
   .cta-headline{
     font-family:'Cormorant Garamond',serif;
-    font-size:clamp(28px,4vw,44px);font-weight:600;line-height:1.15;
+    font-size:clamp(26px,3.4vw,40px);font-weight:600;line-height:1.12;
     color:#fff;margin-bottom:10px;letter-spacing:.3px;
-    max-width:520px;
+    text-shadow:0 4px 30px rgba(0,0,0,.85);
   }
   .cta-headline span{
     background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
   .cta-sub{
-    font-size:13px;color:rgba(244,241,234,.55);font-weight:300;
-    line-height:1.6;margin-bottom:28px;max-width:380px;
+    font-size:12.5px;color:rgba(244,241,234,.62);font-weight:300;
+    line-height:1.6;margin-bottom:22px;
+    text-shadow:0 2px 16px rgba(0,0,0,.9);
   }
 
   .launcher{
     position:relative;
     display:inline-flex;align-items:center;gap:12px;
-    padding:16px 30px 16px 24px;
+    padding:15px 28px 15px 22px;
     border-radius:999px;
     background:linear-gradient(135deg,#FFE08A 0%,var(--gold) 45%,var(--gold-2) 100%);
     border:1px solid rgba(255,255,255,.4);
     color:#0a0a0a;
-    font-size:14px;font-weight:700;letter-spacing:.5px;
+    font-size:13.5px;font-weight:700;letter-spacing:.5px;
     cursor:pointer;
     box-shadow:0 18px 50px rgba(245,196,81,.5), 0 0 0 1px rgba(255,255,255,.08) inset, inset 0 1px 0 rgba(255,255,255,.75);
     transition:transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s, opacity .3s;
@@ -301,7 +363,7 @@
     animation:shine 4.5s ease-in-out infinite;
   }
   @keyframes shine{0%,70%{left:-120%}100%{left:160%}}
-  .launcher i{font-size:14px}
+  .launcher i{font-size:13px}
   .launcher:hover{transform:translateY(-3px);box-shadow:0 24px 60px rgba(245,196,81,.65), inset 0 1px 0 rgba(255,255,255,.85)}
   .launcher:active{transform:translateY(-1px) scale(.98)}
   .launcher:focus-visible{outline:2px solid #fff;outline-offset:5px}
@@ -316,8 +378,9 @@
     100%{box-shadow:0 0 0 0 rgba(10,10,10,0)}
   }
   .cta-hint{
-    font-size:10.5px;color:rgba(244,241,234,.35);margin-top:16px;
+    font-size:10.5px;color:rgba(244,241,234,.4);margin-top:14px;
     letter-spacing:.4px;
+    text-shadow:0 1px 8px rgba(0,0,0,.9);
   }
   .cta-hint kbd{
     display:inline-block;padding:2px 6px;border-radius:5px;
@@ -524,26 +587,124 @@
   .card-foot a{color:rgba(245,196,81,.8);text-decoration:none;font-weight:500;transition:color .2s}
   .card-foot a:hover{color:#fff}
 
+  /* ============ SVG DATA ARCS + CITY PULSES ============ */
+  .arc-line{
+    fill:none;
+    stroke:url(#arcGrad);
+    stroke-width:1.4;
+    stroke-linecap:round;
+    stroke-dasharray:340;
+    stroke-dashoffset:340;
+    opacity:0.75;
+    animation:arcDraw 3.5s ease forwards, arcFade 5s ease-in-out 3.5s infinite;
+  }
+  .arc-line.delay1{animation-delay:0.6s, 4.1s}
+  .arc-line.delay2{animation-delay:1.2s, 4.7s}
+  .arc-line.delay3{animation-delay:1.8s, 5.3s}
+  .arc-line.delay4{animation-delay:2.4s, 5.9s}
+  @keyframes arcDraw{to{stroke-dashoffset:0}}
+  @keyframes arcFade{0%,100%{opacity:.75}50%{opacity:.25}}
+
+  .arc-packet{
+    fill:#F5C451;
+    filter:drop-shadow(0 0 6px rgba(245,196,81,1));
+    opacity:0;
+    animation:packetTravel 6s linear infinite;
+  }
+  .arc-packet.p1{animation-delay:1.2s}
+  .arc-packet.p2{animation-delay:2.4s}
+  .arc-packet.p3{animation-delay:3.6s}
+  .arc-packet.p4{animation-delay:4.8s}
+  @keyframes packetTravel{
+    0%{opacity:0}5%{opacity:1}50%{opacity:1}95%{opacity:0}100%{opacity:0}
+  }
+
+  .city-dot{fill:#F5C451;filter:drop-shadow(0 0 8px rgba(245,196,81,.9))}
+  .city-dot.c1{animation:cityPulse 3s ease-in-out infinite}
+  .city-dot.c2{animation:cityPulse 3.4s ease-in-out .3s infinite}
+  .city-dot.c3{animation:cityPulse 3.8s ease-in-out .6s infinite}
+  .city-dot.c4{animation:cityPulse 4.2s ease-in-out .9s infinite}
+  @keyframes cityPulse{
+    0%,100%{r:3;opacity:1}
+    50%{r:5;opacity:.55}
+  }
+
+  .city-ring{
+    fill:none;
+    stroke:#F5C451;
+    stroke-width:1;
+    opacity:.65;
+    animation:cityRing 3s ease-out infinite;
+  }
+  .city-ring.r2{animation-delay:.7s}
+  .city-ring.r3{animation-delay:1.4s}
+  .city-ring.r4{animation-delay:2.1s}
+  @keyframes cityRing{
+    0%{r:3;opacity:.7}
+    100%{r:22;opacity:0}
+  }
+
+  .orbit-ring{
+    fill:none;
+    stroke:#F5C451;
+    stroke-width:1;
+    transform-origin:center;
+    animation:orbitSpin 60s linear infinite;
+  }
+  .orbit-ring.o2{animation-duration:80s; animation-direction:reverse; stroke-opacity:.1}
+  .orbit-ring.o3{animation-duration:100s; stroke-opacity:.08}
+  @keyframes orbitSpin{to{transform:rotate(360deg)}}
+
+  .kenya-highlight{
+    fill:#F5C451;
+    fill-opacity:0.22;
+    stroke:#F5C451;
+    stroke-width:1.2;
+    stroke-opacity:.9;
+    filter:drop-shadow(0 0 6px rgba(245,196,81,.6));
+  }
+
+  /* ============ RESPONSIVE ============ */
   @media (max-width:1180px){
-    .brand-screen{width:290px;padding:20px 18px}
-    .brand-tagline{font-size:12px}
-    .feature-t{font-size:10.5px}
+    .brand-screen{width:min(310px, 40vw);padding:22px 18px}
+    .africa-stage{width:min(640px, 62vw);left:60%}
+    .cta-zone{padding-left:max(16px, 42vw)}
   }
   @media (max-width:980px){
-    .w-chart,.w-bars,.w-gauge,.w-ticker,.w-radial{display:none}
-    .brand-screen{
-      position:static;transform:none;width:100%;max-width:440px;
-      margin:0 auto;pointer-events:auto;
+    .w-chart,.w-bars,.w-ticker,.w-radial{display:none}
+    .africa-stage{
+      left:50%; top:60%;
+      width:min(560px, 88vw); height:min(600px, 68vh);
+      opacity:.55;
     }
-    .features{display:none}
-    .cta-zone{position:relative;min-height:auto;padding:16px}
-    .brand-screen,.cta-zone{padding-top:40px}
+    .brand-screen{
+      position:static;transform:none;width:min(440px, 92vw);
+      margin:18px auto 0;pointer-events:auto;
+      max-height:52vh;overflow-y:auto;
+    }
+    .cta-zone{
+      position:relative;min-height:auto;padding:18px;
+      padding-left:18px;
+      padding-top:22vh;
+      align-items:center;
+      justify-content:flex-start;
+    }
+    .cta-zone .cta-inner{
+      background:rgba(0,0,0,.35);
+      padding:16px 18px;border-radius:16px;
+      backdrop-filter:blur(10px);
+    }
   }
   @media (max-width:560px){
     .card{border-radius:18px;padding:20px 18px 16px}
     h2.title{font-size:20px}
     .launcher{padding:14px 24px 14px 20px;font-size:13px}
-    .cta-headline{font-size:26px}
+    .cta-headline{font-size:24px}
+    .brand-screen{padding:18px 16px}
+    .kz-statement{font-size:15px}
+    .kz-counter .kz-num{font-size:15px}
+    .africa-stage{width:min(440px, 98vw);height:min(480px, 56vh);top:64%}
+    .cta-zone{padding-top:16vh}
   }
 
   @media (prefers-reduced-motion:reduce){
@@ -551,9 +712,11 @@
       animation-duration:.001ms!important;animation-iteration-count:1!important;
       transition-duration:.001ms!important;scroll-behavior:auto!important;
     }
-    .orb,.widget,.mark-badge{animation:none!important}
+    .orb,.widget,.mark-badge,.africa-stage,.orbit-ring,.arc-line,.arc-packet,.city-dot,.city-ring{animation:none!important}
     .ticker-track{animation:none!important}
     .card{transition:none!important}
+    .arc-line{stroke-dashoffset:0!important;opacity:.8!important}
+    .arc-packet{opacity:.6!important}
   }
   .no-js .widget-layer, .no-js #constellation{display:none}
 </style>
@@ -596,16 +759,6 @@
       <div class="bars"><span></span><span></span><span></span><span></span><span></span><span></span></div>
     </div>
 
-    <div class="widget w-gauge" data-depth="14">
-      <div class="w-title" style="justify-content:center"><i class="fas fa-gauge-high"></i> SLA</div>
-      <svg class="gauge-svg" viewBox="0 0 120 120">
-        <circle class="gauge-bg" cx="60" cy="60" r="50"/>
-        <circle class="gauge-fg" cx="60" cy="60" r="50"/>
-      </svg>
-      <div class="w-val" style="font-size:15px">99.2%</div>
-      <div class="w-sub">uptime</div>
-    </div>
-
     <div class="widget w-radial" data-depth="20">
       <div class="w-title" style="justify-content:center"><i class="fas fa-circle-notch"></i> CAPACITY</div>
       <svg class="radial-svg" viewBox="0 0 120 120">
@@ -642,6 +795,153 @@
   </div>
 </div>
 
+<!-- ================= AFRICA ARTWORK ================= -->
+<div class="africa-stage" aria-hidden="true">
+  <svg viewBox="0 0 700 760" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <linearGradient id="africaGold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#F5C451" stop-opacity="0.85"/>
+        <stop offset="55%" stop-color="#C9962E" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#8A6A1E" stop-opacity="0.14"/>
+      </linearGradient>
+      <linearGradient id="africaStroke" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#FFE08A" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="#C9962E" stop-opacity="0.4"/>
+      </linearGradient>
+      <radialGradient id="africaGlow" cx="50%" cy="50%" r="55%">
+        <stop offset="0%" stop-color="#F5C451" stop-opacity="0.16"/>
+        <stop offset="70%" stop-color="#F5C451" stop-opacity="0.02"/>
+        <stop offset="100%" stop-color="#F5C451" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#F5C451" stop-opacity="0.95"/>
+        <stop offset="60%" stop-color="#FFE08A" stop-opacity="0.6"/>
+        <stop offset="100%" stop-color="#F5C451" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="3.5" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+
+    <circle cx="350" cy="390" r="290" fill="url(#africaGlow)"/>
+
+    <!-- orbital rings -->
+    <g style="transform-origin: 350px 390px;">
+      <circle class="orbit-ring" cx="350" cy="390" r="290" stroke-dasharray="3 9"/>
+      <circle class="orbit-ring o2" cx="350" cy="390" r="252"/>
+      <circle class="orbit-ring o3" cx="350" cy="390" r="216" stroke-dasharray="2 7"/>
+    </g>
+
+    <!-- ACCURATE AFRICA OUTLINE — traced from low-poly continent data -->
+    <g>
+      <path
+        d="M 302 132
+           L 322 126 L 344 128 L 366 136 L 386 148 L 404 164
+           L 418 180 L 430 198 L 442 214 L 456 222 L 470 226
+           L 486 232 L 500 242 L 510 254 L 514 268 L 512 284
+           L 506 298 L 498 312 L 486 324 L 474 334 L 464 346
+           L 458 360 L 456 376 L 458 392 L 464 406 L 470 420
+           L 476 436 L 478 452 L 476 468 L 470 484 L 462 500
+           L 452 514 L 442 528 L 432 542 L 422 556 L 412 570
+           L 402 584 L 392 596 L 382 606 L 370 612 L 358 612
+           L 346 606 L 336 596 L 330 582 L 326 566 L 322 550
+           L 316 534 L 306 518 L 294 504 L 280 490 L 266 476
+           L 252 462 L 238 448 L 224 432 L 210 416 L 198 398
+           L 188 380 L 180 360 L 174 340 L 172 320 L 174 302
+           L 180 286 L 190 272 L 202 260 L 216 250 L 230 242
+           L 240 232 L 246 220 L 246 206 L 242 192 L 236 178
+           L 234 164 L 238 152 L 248 142 L 262 134 L 278 130
+           L 290 128 Z"
+        fill="url(#africaGold)"
+        stroke="url(#africaStroke)"
+        stroke-width="1.4"
+        stroke-linejoin="round"/>
+
+      <!-- Madagascar -->
+      <path
+        d="M 528 480 L 538 484 L 544 496 L 546 510 L 542 524
+           L 534 534 L 524 538 L 516 532 L 514 518 L 516 502
+           L 522 488 Z"
+        fill="url(#africaGold)"
+        stroke="url(#africaStroke)"
+        stroke-width="1.2"
+        stroke-linejoin="round"/>
+
+      <!-- Latitude hairlines -->
+      <path d="M 180 320 Q 320 332 506 320" fill="none" stroke="#F5C451" stroke-opacity="0.14" stroke-width="0.7"/>
+      <path d="M 220 420 Q 340 432 480 420" fill="none" stroke="#F5C451" stroke-opacity="0.12" stroke-width="0.7"/>
+      <path d="M 260 520 Q 350 532 448 520" fill="none" stroke="#F5C451" stroke-opacity="0.10" stroke-width="0.7"/>
+      <path d="M 210 240 Q 350 252 510 240" fill="none" stroke="#F5C451" stroke-opacity="0.10" stroke-width="0.7"/>
+
+      <!-- Kenya highlight (approximate shape around East Africa) -->
+      <polygon class="kenya-highlight" points="430,360 452,362 460,380 462,400 454,416 440,424 428,414 424,396 424,378"/>
+    </g>
+
+    <!-- ===== GLOBAL DATA ARCS from Nairobi (Kenya) ===== -->
+    <!-- arc to Europe -->
+    <path class="arc-line" d="M 440 400 Q 320 210 150 130" />
+    <circle class="arc-packet p1" r="3">
+      <animateMotion dur="6s" repeatCount="indefinite" path="M 440 400 Q 320 210 150 130" begin="1.2s"/>
+    </circle>
+    <!-- arc to Middle East -->
+    <path class="arc-line delay1" d="M 440 400 Q 510 310 590 250" />
+    <circle class="arc-packet p2" r="3">
+      <animateMotion dur="6s" repeatCount="indefinite" path="M 440 400 Q 510 310 590 250" begin="2.4s"/>
+    </circle>
+    <!-- arc to Asia -->
+    <path class="arc-line delay2" d="M 440 400 Q 610 290 660 160" />
+    <circle class="arc-packet p3" r="3">
+      <animateMotion dur="6s" repeatCount="indefinite" path="M 440 400 Q 610 290 660 160" begin="3.6s"/>
+    </circle>
+    <!-- arc to Americas -->
+    <path class="arc-line delay3" d="M 440 400 Q 190 330 70 200" />
+    <circle class="arc-packet p4" r="3">
+      <animateMotion dur="6s" repeatCount="indefinite" path="M 440 400 Q 190 330 70 200" begin="4.8s"/>
+    </circle>
+    <!-- arc to Southern Africa -->
+    <path class="arc-line delay4" d="M 440 400 Q 410 520 350 590" />
+
+    <!-- ===== CITY NODES ===== -->
+    <g filter="url(#softGlow)">
+      <circle class="city-ring" cx="440" cy="400" r="6"/>
+      <circle class="city-dot c1" cx="440" cy="400" r="3"/>
+      <circle class="city-ring r2" cx="456" cy="426" r="5"/>
+      <circle class="city-dot c2" cx="456" cy="426" r="2.6"/>
+      <circle class="city-ring r3" cx="416" cy="398" r="5"/>
+      <circle class="city-dot c3" cx="416" cy="398" r="2.4"/>
+      <circle class="city-ring r4" cx="470" cy="320" r="5"/>
+      <circle class="city-dot c4" cx="470" cy="320" r="2.4"/>
+    </g>
+
+    <!-- Sparkle particles -->
+    <g fill="#F5C451">
+      <circle cx="150" cy="210" r="1" opacity="0.5"><animate attributeName="opacity" values="0.5;0.1;0.5" dur="5s" repeatCount="indefinite"/></circle>
+      <circle cx="600" cy="290" r="1.2" opacity="0.45"><animate attributeName="opacity" values="0.45;0.1;0.45" dur="6.5s" repeatCount="indefinite"/></circle>
+      <circle cx="560" cy="600" r="1" opacity="0.4"><animate attributeName="opacity" values="0.4;0.1;0.4" dur="5.5s" repeatCount="indefinite"/></circle>
+      <circle cx="220" cy="600" r="1.1" opacity="0.4"><animate attributeName="opacity" values="0.4;0.1;0.4" dur="7s" repeatCount="indefinite"/></circle>
+      <circle cx="120" cy="420" r="0.9" opacity="0.45"><animate attributeName="opacity" values="0.45;0.15;0.45" dur="4.8s" repeatCount="indefinite"/></circle>
+      <circle cx="640" cy="440" r="1.2" opacity="0.4"><animate attributeName="opacity" values="0.4;0.1;0.4" dur="6s" repeatCount="indefinite"/></circle>
+    </g>
+
+    <!-- City labels -->
+    <g font-family="Inter, sans-serif" font-size="9" fill="#F5C451" opacity="0.75" letter-spacing="1.2">
+      <text x="488" y="320">ADDIS</text>
+      <text x="464" y="404">NAIROBI</text>
+      <text x="460" y="446">MOMBASA</text>
+      <text x="372" y="406" text-anchor="end">KISUMU</text>
+    </g>
+
+    <!-- Bottom caption -->
+    <g font-family="Cormorant Garamond, serif" font-style="italic" font-size="15" fill="#F5C451" opacity="0.85" letter-spacing="0.5">
+      <text x="350" y="726" text-anchor="middle">Rooted in Africa · built for the world</text>
+    </g>
+  </svg>
+</div>
+
 <!-- ================= BRAND DOCK ================= -->
 <aside class="brand-screen" aria-label="About Jasiri Portal">
   <div class="mark">
@@ -655,6 +955,26 @@
   <p class="brand-tagline">
     The central hub for all <em>KazInni</em> operations management.
   </p>
+
+  <!-- KAZINNI GLOBAL BLOCK -->
+  <div class="kazinni-block" aria-label="KazInni global footprint">
+    <div class="kz-head"><span class="live-dot"></span>Connecting Africa</div>
+    <div class="kz-statement">Rooted in <em>Africa</em>, running the world’s operations.</div>
+    <div class="kz-counters">
+      <div class="kz-counter">
+        <div class="kz-num" id="cntHubs">0</div>
+        <div class="kz-lbl">Active hubs</div>
+      </div>
+      <div class="kz-counter">
+        <div class="kz-num" id="cntCountries">0</div>
+        <div class="kz-lbl">Countries</div>
+      </div>
+      <div class="kz-counter">
+        <div class="kz-num" id="cntLanes">0</div>
+        <div class="kz-lbl">Global lanes</div>
+      </div>
+    </div>
+  </div>
 
   <div class="features">
     <div class="feature">
@@ -697,8 +1017,8 @@
 <div class="cta-zone" id="ctaZone">
   <div class="cta-inner">
     <div class="cta-eyebrow">Jasiri Portal</div>
-    <h2 class="cta-headline">Your operations,<br><span>ready when you are.</span></h2>
-    <p class="cta-sub">Sign in to access dashboards, workflows, and the live operational feed for KazInni.</p>
+    <h2 class="cta-headline">Connecting the globe,<br><span>one operation after the other.</span></h2>
+    <p class="cta-sub">KazInni’s live operational backbone — finance, supply chain, production and logistics in one place.</p>
     <button class="launcher" id="launcher" type="button" aria-expanded="false" aria-controls="card">
       <span class="pulse-dot" aria-hidden="true"></span>
       <i class="fas fa-lock" aria-hidden="true"></i>
@@ -796,7 +1116,6 @@ const P = {
 
 (function(){
   "use strict";
-
   var prefersReduced = false;
   try { prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
   var hasCoarse = false;
@@ -821,11 +1140,7 @@ const P = {
     target.addEventListener(type, wrapped, opts);
     listeners.push({ target: target, type: type, handler: wrapped, opts: opts });
   }
-  function setTrackedTimeout(fn, ms){
-    var id = setTimeout(safe(fn), ms);
-    timers.add(id);
-    return id;
-  }
+  function setTrackedTimeout(fn, ms){ var id = setTimeout(safe(fn), ms); timers.add(id); return id; }
   function clearTrackedTimeout(id){ clearTimeout(id); timers.delete(id); }
   function teardown(){
     isAlive = false;
@@ -871,6 +1186,34 @@ const P = {
     } catch(e){}
   };
 
+  /* ============ COUNTER ANIMATION ============ */
+  (function initCounters(){
+    var targets = {
+      cntHubs: 7,
+      cntCountries: 12,
+      cntLanes: 24
+    };
+    function animate(id, target, duration){
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (prefersReduced){ el.textContent = String(target); return; }
+      var dur = duration || 2000;
+      var t0 = performance.now();
+      function step(t){
+        var p = Math.min(1, (t - t0) / dur);
+        var e = 1 - Math.pow(1 - p, 3);
+        el.textContent = String(Math.round(target * e));
+        if (p < 1) requestAnimationFrame(safe(step));
+      }
+      requestAnimationFrame(safe(step));
+    }
+    setTrackedTimeout(function(){
+      animate('cntHubs', targets.cntHubs, 1400);
+      animate('cntCountries', targets.cntCountries, 1800);
+      animate('cntLanes', targets.cntLanes, 2200);
+    }, 300);
+  })();
+
   /* ============ CARD OPEN / CLOSE + CTA SYNC ============ */
   (function initCard(){
     var card = document.getElementById('card');
@@ -894,7 +1237,6 @@ const P = {
         try { sessionStorage.setItem(STORAGE_KEY, isOpen ? '1' : '0'); } catch(e){}
       }
     }
-
     apply(isOpen, false);
 
     addListener(launcher, 'click', function(){
@@ -902,20 +1244,17 @@ const P = {
       var email = document.getElementById('email');
       if (email) setTrackedTimeout(function(){ try{ email.focus(); }catch(e){} }, 450);
     });
-
     if (closeBtn){
       addListener(closeBtn, 'click', function(){
         apply(false, true);
         try { launcher.focus(); } catch(e){}
       });
     }
-
     if (cardStage){
       addListener(cardStage, 'click', function(e){
         if (e.target === cardStage && isOpen) apply(false, true);
       });
     }
-
     addListener(document, 'keydown', function(e){
       if (e.key === 'Escape' && isOpen){
         apply(false, true);
@@ -1035,14 +1374,12 @@ const P = {
       submitting = on;
     }
 
-    /* If already signed in → go to dashboard */
     try {
       var unsub = onAuthStateChanged(auth, function(user){
         if (user){
           try {
             set(ref(db, P.presence + '/' + user.uid), {
-              online: true,
-              lastSeen: Date.now(),
+              online: true, lastSeen: Date.now(),
               email: user.email || null,
               name: user.displayName || (user.email || '').split('@')[0] || 'User'
             }).catch(function(){});
@@ -1077,7 +1414,6 @@ const P = {
       } catch(err){}
 
       setLoading(true);
-
       var safetyId = setTrackedTimeout(function(){
         if (submitting){
           setLoading(false);
@@ -1087,31 +1423,26 @@ const P = {
 
       try {
         var persistence = (rememberMe && rememberMe.checked)
-          ? browserLocalPersistence
-          : browserSessionPersistence;
+          ? browserLocalPersistence : browserSessionPersistence;
         try { await setPersistence(auth, persistence); } catch(perr){}
 
         var cred = await signInWithEmailAndPassword(auth, email, password);
         var user = cred && cred.user;
 
-        // Seed role if not already set (non-fatal)
         try {
           var role = (window.__jasiriCurrentRole && window.__jasiriCurrentRole()) || 'operations';
           if (db && user && user.uid){
             var snap = await get(ref(db, P.roles + '/' + user.uid));
             if (!snap || !snap.exists || !snap.exists()){
-              // Only admins can write roles under our rules; a non-admin write will just fail silently
               set(ref(db, P.roles + '/' + user.uid), { role: role }).catch(function(){});
             }
           }
         } catch(dbErr){}
 
-        // Presence write
         try {
           if (db && user && user.uid){
             set(ref(db, P.presence + '/' + user.uid), {
-              online: true,
-              lastSeen: Date.now(),
+              online: true, lastSeen: Date.now(),
               email: user.email || null,
               name: user.displayName || (user.email || '').split('@')[0] || 'User'
             }).catch(function(){});
@@ -1121,7 +1452,6 @@ const P = {
         clearTrackedTimeout(safetyId);
         setLoading(false);
         clearAuthStatus();
-
         window.location.replace('dashboard.html');
       } catch(err){
         clearTrackedTimeout(safetyId);
@@ -1154,23 +1484,18 @@ const P = {
       particles = [];
       for (var i = 0; i < count; i++){
         particles.push({
-          x: Math.random() * window.innerWidth,
-          y: Math.random() * window.innerHeight,
-          vx: (Math.random() - .5) * 0.02,
-          vy: (Math.random() - .5) * 0.02,
-          r: Math.random() * 1.4 + 0.4,
-          a: Math.random() * 0.5 + 0.15
+          x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+          vx: (Math.random() - .5) * 0.02, vy: (Math.random() - .5) * 0.02,
+          r: Math.random() * 1.4 + 0.4, a: Math.random() * 0.5 + 0.15
         });
       }
     }
     function resize(){
       try {
         W = window.innerWidth; H = window.innerHeight;
-        canvas.width = Math.floor(W * DPR);
-        canvas.height = Math.floor(H * DPR);
+        canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
         canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-        buildParticles();
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0); buildParticles();
       } catch(e){ if (rafId) cancelAnimationFrame(rafId); rafId = null; }
     }
     function step(dt){
@@ -1194,10 +1519,8 @@ const P = {
       ctx.clearRect(0, 0, W, H);
       for (var i = 0; i < particles.length; i++){
         var p = particles[i];
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(245,196,81,' + p.a.toFixed(2) + ')';
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(245,196,81,' + p.a.toFixed(2) + ')'; ctx.fill();
       }
       for (var i = 0; i < particles.length; i++){
         var a = particles[i];
