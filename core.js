@@ -5,7 +5,7 @@ import {
   signOut
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import {
-  ref, onValue, get, set, push, update, remove, serverTimestamp
+  ref, onValue, get, set, push, update, remove, query, orderByChild, equalTo
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
 
 /* ---------- constants ---------- */
@@ -25,6 +25,7 @@ export const PATHS = {
   dashboard:     'jasiri_portal/dashboard',
   locations:     'jasiri_portal/dashboard/locations',
   stats:         'jasiri_portal/dashboard/stats',
+  views:         'jasiri_portal/views',
   transactions:  'jasiri_portal/shared/transactions',
   invoices:      'jasiri_portal/shared/invoices',
   purchases:     'jasiri_portal/shared/purchases',
@@ -109,7 +110,7 @@ export function toast(msg, ms){
   } catch(e){}
 }
 window.addEventListener('error', () => toast('Something went wrong — please retry.'), true);
-window.addEventListener('unhandledrejection', () => toast('Something went wrong — please retry.'));
+window.addEventListener('unhandledrejection', () => toast('Something went wrong — please retry.'), true);
 
 /* ---------- formatting ---------- */
 export function kes(v){
@@ -174,10 +175,7 @@ export function requireAuth(onReady){
     const unsub = onAuthStateChanged(auth, async user => {
       _currentUser = user || null;
       if (!user){ window.location.replace('index.html'); return; }
-
-      // Ensure token is attached before first DB write
       try { await user.getIdToken(true); } catch(e){}
-
       writePresence(user, true);
       (async () => {
         let role = 'operations';
@@ -190,18 +188,13 @@ export function requireAuth(onReady){
             if (r === 'admin' || r === 'operations') role = r;
           }
           const adm = await get(ref(db, PATHS.admins + '/' + user.uid));
-          if (adm && adm.exists() && adm.val() === true){
-            isAdmin = true;
-            if (role !== 'admin') role = 'admin';
-          }
+          if (adm && adm.exists() && adm.val() === true){ isAdmin = true; role = 'admin'; }
         } catch(e){}
         try { onReady && onReady(user, role, isAdmin); } catch(e){ console.warn(e); }
       })();
     });
     trackUnsub(unsub);
-  } catch(e){
-    window.location.replace('index.html');
-  }
+  } catch(e){ window.location.replace('index.html'); }
   addListener(document, 'visibilitychange', () => {
     if (_currentUser) writePresence(_currentUser, !document.hidden);
   });
@@ -230,7 +223,7 @@ export async function doSignOut(){
   } catch(e){ toast('Could not sign out. Please try again.'); }
 }
 
-/* ---------- shared writes (cross-module contract) ---------- */
+/* ---------- shared writes ---------- */
 export async function addTransaction(tx){
   const id = push(ref(db, PATHS.transactions)).key;
   const payload = Object.assign({
@@ -270,6 +263,45 @@ export async function addAudit(entry){
   } catch(e){}
 }
 
+/* ---------- APPROVAL WORKFLOW ---------- */
+export async function requestApproval(payload){
+  const id = push(ref(db, PATHS.approvals)).key;
+  const data = Object.assign({
+    createdAt: Date.now(),
+    requestedBy: _currentUser ? _currentUser.uid : null,
+    requestedByEmail: _currentUser ? _currentUser.email : null,
+    status: 'pending'
+  }, payload);
+  await set(ref(db, PATHS.approvals + '/' + id), data);
+  return id;
+}
+export async function decideApproval(id, decision){
+  // decision: 'approved' | 'rejected'
+  if (decision !== 'approved' && decision !== 'rejected') return;
+  await update(ref(db, PATHS.approvals + '/' + id), {
+    status: decision,
+    decidedBy: _currentUser ? _currentUser.uid : null,
+    decidedByEmail: _currentUser ? _currentUser.email : null,
+    decidedAt: Date.now()
+  });
+}
+
+/* ---------- audit lookup by reference ---------- */
+export function subscribeAuditForRef(reference, onData){
+  if (!reference) return null;
+  try {
+    const q = query(ref(db, PATHS.audit), orderByChild('reference'), equalTo(reference));
+    const unsub = onValue(q, snap => {
+      const v = snap.val() || {};
+      const items = Object.keys(v).map(k => Object.assign({ _key: k }, v[k]))
+        .sort((a, b) => (b.at || 0) - (a.at || 0));
+      try { onData(items); } catch(e){}
+    }, () => { try { onData([]); } catch(e){} });
+    trackUnsub(unsub);
+    return unsub;
+  } catch(e){ return null; }
+}
+
 /* ---------- live readers ---------- */
 export function subscribe(path, onData, onErr){
   try {
@@ -295,6 +327,79 @@ export function subscribeRaw(path, onData, onErr){
     trackUnsub(unsub);
     return unsub;
   } catch(e){ return null; }
+}
+
+/* ---------- DATA-DRIVEN GRID COMPONENT ---------- */
+// Renders into a <thead>/<tbody> pair using a view config:
+// { columns:[{key,label,sortable,align}], defaultSort:{col,dir}, filterFields:[] }
+export function renderGrid(opts){
+  const { head, body, rows, view, sort, onSort, renderCell } = opts;
+  if (!head || !body) return;
+
+  const cols = (view && view.columns) ? view.columns : [];
+  const sortCol = sort ? sort.col : null;
+  const sortDir = sort ? sort.dir : 'desc';
+
+  // header
+  head.innerHTML = '<tr>' + cols.map(c => {
+    const isSort = sortCol === c.key;
+    const cls = (c.sortable ? 'sortable ' : 'no-sort ') + (isSort ? ('sort-' + sortDir) : '');
+    const align = c.align === 'right' ? ' style="text-align:right"' : '';
+    return `<th class="${cls.trim()}" data-sort="${c.key}"${align}>${escapeHtml(c.label)}</th>`;
+  }).join('') + '<th class="no-sort" style="text-align:right">Actions</th></tr>';
+
+  // rows
+  if (!rows || !rows.length){
+    body.innerHTML = '';
+    return;
+  }
+  body.innerHTML = rows.map(row => {
+    const key = escapeHtml(row._key || '');
+    let html = `<tr data-key="${key}" style="cursor:pointer">`;
+    cols.forEach(c => {
+      const raw = row[c.key];
+      let display;
+      if (typeof renderCell === 'function'){
+        const custom = renderCell(row, c);
+        display = custom != null ? custom : escapeHtml(raw == null ? '—' : raw);
+      } else {
+        display = escapeHtml(raw == null ? '—' : raw);
+      }
+      const cls = (c.align === 'right' ? 'right ' : '') + (c.cls || '');
+      html += `<td class="${cls.trim()}">${display}</td>`;
+    });
+    html += '<td><div class="row-actions"><button class="row-btn" data-open="' + key + '" title="Open"><i class="fas fa-up-right-from-square"></i></button></div></td>';
+    html += '</tr>';
+    return html;
+  }).join('');
+
+  // header click → sort
+  addListener(head, 'click', e => {
+    const th = e.target.closest('th[data-sort]');
+    if (!th) return;
+    const key = th.dataset.sort;
+    const newDir = (sortCol === key && sortDir === 'desc') ? 'asc' : 'desc';
+    if (typeof onSort === 'function') onSort(key, newDir);
+  });
+}
+
+/* ---------- view config loader ---------- */
+// Fetches view config from jasiri_portal/views/{module}, falls back to provided default.
+export function loadViewConfig(module, fallback){
+  return new Promise(resolve => {
+    try {
+      get(ref(db, PATHS.views + '/' + module)).then(snap => {
+        if (snap && snap.exists()){
+          const v = snap.val();
+          if (v && Array.isArray(v.columns) && v.columns.length){
+            resolve(v);
+            return;
+          }
+        }
+        resolve(fallback);
+      }).catch(() => resolve(fallback));
+    } catch(e){ resolve(fallback); }
+  });
 }
 
 /* ---------- topbar builder ---------- */
@@ -334,10 +439,7 @@ export function renderTopbar(activeModule, user, role){
   if (clock){
     const tick = () => {
       const d = new Date();
-      const hh = String(d.getHours()).padStart(2,'0');
-      const mm = String(d.getMinutes()).padStart(2,'0');
-      const ss = String(d.getSeconds()).padStart(2,'0');
-      clock.textContent = hh + ':' + mm + ':' + ss;
+      clock.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2,'0')).join(':');
     };
     tick();
     const id = setInterval(tick, 1000);
@@ -347,7 +449,7 @@ export function renderTopbar(activeModule, user, role){
   if (out) addListener(out, 'click', doSignOut);
 }
 
-/* ---------- background constellation ---------- */
+/* ---------- constellation ---------- */
 export function mountConstellation(canvasId){
   const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (prefersReduced) return;
@@ -368,23 +470,18 @@ export function mountConstellation(canvasId){
     particles = [];
     for (let i = 0; i < count; i++){
       particles.push({
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight,
-        vx: (Math.random() - .5) * 0.018,
-        vy: (Math.random() - .5) * 0.018,
-        r: Math.random() * 1.3 + 0.4,
-        a: Math.random() * 0.4 + 0.12
+        x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+        vx: (Math.random() - .5) * 0.018, vy: (Math.random() - .5) * 0.018,
+        r: Math.random() * 1.3 + 0.4, a: Math.random() * 0.4 + 0.12
       });
     }
   }
   function resize(){
     try {
       W = window.innerWidth; H = window.innerHeight;
-      canvas.width = Math.floor(W * DPR);
-      canvas.height = Math.floor(H * DPR);
+      canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
       canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      build();
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); build();
     } catch(e){ if (rafId) cancelAnimationFrame(rafId); rafId = null; }
   }
   function step(dt){
@@ -398,8 +495,7 @@ export function mountConstellation(canvasId){
         const dx = mouse.x - p.x, dy = mouse.y - p.y;
         const d2 = dx*dx + dy*dy;
         if (d2 < 130*130 && d2 > 0.01){
-          const d = Math.sqrt(d2);
-          p.x -= dx / d * 0.3; p.y -= dy / d * 0.3;
+          const d = Math.sqrt(d2); p.x -= dx / d * 0.3; p.y -= dy / d * 0.3;
         }
       }
     }
@@ -408,20 +504,16 @@ export function mountConstellation(canvasId){
     ctx.clearRect(0, 0, W, H);
     for (let i = 0; i < particles.length; i++){
       const p = particles[i];
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(245,196,81,' + p.a.toFixed(2) + ')';
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245,196,81,' + p.a.toFixed(2) + ')'; ctx.fill();
     }
     for (let i = 0; i < particles.length; i++){
       const a = particles[i];
       for (let j = i + 1; j < particles.length; j++){
         const b = particles[j];
-        const dx = a.x - b.x, dy = a.y - b.y;
-        const d2 = dx*dx + dy*dy;
+        const dx = a.x - b.x, dy = a.y - b.y, d2 = dx*dx + dy*dy;
         if (d2 < 110*110){
-          const d = Math.sqrt(d2);
-          const alpha = (1 - d / 110) * 0.22;
+          const d = Math.sqrt(d2), alpha = (1 - d / 110) * 0.22;
           ctx.strokeStyle = 'rgba(245,196,81,' + alpha.toFixed(3) + ')';
           ctx.lineWidth = 0.55;
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
