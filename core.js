@@ -541,3 +541,112 @@ export function mountConstellation(canvasId){
   lastTime = 0;
   rafId = requestAnimationFrame(safe(loop));
 }
+/* ---------- ADDITIONS for EPH / ERH / ELH / EMH ---------- */
+/* (append these to the end of core.js, inside the IIFE) */
+
+/* ---------- suppliers ---------- */
+export async function addSupplier(s){
+  const id = push(ref(db, PATHS.suppliers)).key;
+  const payload = Object.assign({
+    status: 'active',
+    createdAt: Date.now(),
+    createdBy: _currentUser ? _currentUser.uid : null,
+    createdByEmail: _currentUser ? _currentUser.email : null
+  }, s);
+  await set(ref(db, PATHS.suppliers + '/' + id), payload);
+  return id;
+}
+export async function updateSupplier(id, s){
+  await update(ref(db, PATHS.suppliers + '/' + id), s);
+}
+export async function removeSupplier(id){
+  await remove(ref(db, PATHS.suppliers + '/' + id));
+}
+
+/* ---------- purchase orders (extended) ---------- */
+export async function createPurchaseOrder(po){
+  const id = push(ref(db, PATHS.purchases)).key;
+  const payload = Object.assign({
+    status: 'ordered',
+    paid: false,
+    source: 'eph',
+    createdAt: Date.now(),
+    createdBy: _currentUser ? _currentUser.uid : null,
+    createdByEmail: _currentUser ? _currentUser.email : null
+  }, po);
+  await set(ref(db, PATHS.purchases + '/' + id), payload);
+  return id;
+}
+export async function receivePurchaseOrder(id, po){
+  await update(ref(db, PATHS.purchases + '/' + id), {
+    status: 'received',
+    receivedAt: Date.now()
+  });
+}
+
+/* ---------- inventory / products ---------- */
+export async function addInventoryItem(item){
+  const id = push(ref(db, PATHS.inventory)).key;
+  const payload = Object.assign({
+    quantity: 0,
+    reorderLevel: 0,
+    source: 'erh',
+    createdAt: Date.now(),
+    createdBy: _currentUser ? _currentUser.uid : null,
+    updatedAt: Date.now()
+  }, item);
+  await set(ref(db, PATHS.inventory + '/' + id), payload);
+  return id;
+}
+export async function updateInventoryItem(id, patch){
+  await update(ref(db, PATHS.inventory + '/' + id), Object.assign({
+    updatedAt: Date.now()
+  }, patch));
+}
+export async function removeInventoryItem(id){
+  await remove(ref(db, PATHS.inventory + '/' + id));
+}
+export async function adjustStock(id, delta){
+  // read current, write new (client-side read-modify-write — OK for small teams)
+  const snap = await get(ref(db, PATHS.inventory + '/' + id));
+  if (!snap || !snap.exists()) return null;
+  const cur = snap.val() || {};
+  const next = Math.max(0, (Number(cur.quantity) || 0) + Number(delta || 0));
+  await update(ref(db, PATHS.inventory + '/' + id), { quantity: next, updatedAt: Date.now() });
+  return next;
+}
+
+/* ---------- cross-hub posting (used by EPH on PO receive) ---------- */
+export async function postPurchaseToInventory(po){
+  // po.lines: array of { sku, name, qty, unitCost, lineTotal }
+  const lines = Object.values(po.lines || {});
+  for (const line of lines){
+    if (!line || !line.sku) continue;
+    // find existing inventory item with same sku (client scan — small catalog)
+    const all = await get(ref(db, PATHS.inventory));
+    const items = all && all.exists() ? all.val() : {};
+    let matchKey = null;
+    for (const k in items){
+      if (items[k] && items[k].sku === line.sku){ matchKey = k; break; }
+    }
+    if (matchKey){
+      const cur = items[matchKey] || {};
+      const next = Math.max(0, (Number(cur.quantity) || 0) + Number(line.qty || 0));
+      await update(ref(db, PATHS.inventory + '/' + matchKey), {
+        quantity: next,
+        updatedAt: Date.now()
+      });
+    } else {
+      await addInventoryItem({
+        sku: line.sku,
+        name: line.name || line.sku,
+        category: 'procurement',
+        unitCost: Number(line.unitCost) || 0,
+        price: Number(line.unitCost) || 0,
+        quantity: Number(line.qty) || 0,
+        location: 'unassigned',
+        source: 'eph'
+      });
+    }
+  }
+}
