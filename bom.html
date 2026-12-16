@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jasiri Portal — Production Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root{
+    --gold:#F5C451; --gold-2:#C9962E; --gold-3:#8A6A1E;
+    --ink:#060607; --text:#F4F1EA; --muted:rgba(244,241,234,0.55);
+    --ok:#3ddc84; --warn:#f5b942; --bad:#ff6b6b; --red:#ff8c8c;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--ink);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+  input,button,textarea,select{user-select:text;font-family:inherit}
+  button{font-family:inherit}
+
+  .bg{position:fixed;inset:0;z-index:0;overflow:hidden;
+    background:radial-gradient(1200px 700px at 15% 10%, rgba(255,107,107,0.07), transparent 55%),
+               radial-gradient(1000px 800px at 88% 90%, rgba(201,150,46,0.07), transparent 55%),
+               radial-gradient(900px 900px at 50% 50%, #0e0e10, #040405 72%);
+    contain:strict}
+  .bg::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 85% 75% at 50% 50%, transparent 45%, rgba(0,0,0,.55) 100%)}
+  .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;mix-blend-mode:screen;animation:drift 30s ease-in-out infinite;will-change:transform}
+  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(255,107,107,.20),transparent 70%);top:-10%;left:-8%}
+  .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.22),transparent 70%);bottom:-16%;right:-10%;animation-delay:-10s}
+  .orb.o3{width:340px;height:340px;background:radial-gradient(circle,rgba(255,255,255,.07),transparent 70%);top:42%;left:50%;animation-duration:24s;animation-delay:-4s}
+  @keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}33%{transform:translate3d(40px,-30px,0) scale(1.06)}66%{transform:translate3d(-30px,24px,0) scale(.96)}}
+  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.5;display:block}
+  .grid-floor{position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(245,196,81,.03) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(245,196,81,.03) 1px,transparent 1px);
+    background-size:72px 72px;
+    mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
+    -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
+    animation:gridPan 55s linear infinite;contain:layout paint}
+  @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
+
+  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;
+    padding:12px 22px;background:rgba(10,10,12,.55);border-bottom:1px solid rgba(255,107,107,.18);
+    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .topbar{background:rgba(10,10,12,.92)} }
+  .tb-brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .tb-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;box-shadow:0 6px 18px rgba(245,196,81,.4), inset 0 1px 0 rgba(255,255,255,.6)}
+  .tb-mark i{font-size:15px;color:#0a0a0a}
+  .tb-title h1{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:1.5px;line-height:1;background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tb-title span{font-size:7px;letter-spacing:3.5px;color:var(--muted);display:block;margin-top:2px}
+
+  .tb-nav{display:flex;align-items:center;gap:6px;margin-left:14px}
+  .tb-nav-link{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:6px 10px;border-radius:9px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+    color:rgba(244,241,234,.6);font-size:10.5px;font-weight:600;letter-spacing:.3px;
+    text-decoration:none;transition:all .25s;
+  }
+  .tb-nav-link i{font-size:11px;color:rgba(245,196,81,.7)}
+  .tb-nav-link:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.35);color:#fff}
+  .tb-nav-link.active{background:rgba(255,107,107,.14);border-color:rgba(255,107,107,.55);color:var(--red)}
+  .tb-nav-link.active i{color:var(--red)}
+
+  .tb-right{display:flex;align-items:center;gap:10px;flex-shrink:0;margin-left:auto}
+  .tb-clock{font-size:11px;color:rgba(244,241,234,.55);letter-spacing:.4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tb-user{display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  .tb-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;font-size:10px;font-weight:700;color:#0a0a0a}
+  .tb-user-meta{line-height:1.15}
+  .tb-user-meta b{font-size:11px;font-weight:600;color:#fff;display:block}
+  .tb-user-meta span{font-size:9px;color:var(--gold);letter-spacing:.4px}
+  .tb-signout{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:rgba(244,241,234,.6);font-size:12px;cursor:pointer;display:grid;place-items:center;transition:all .25s}
+  .tb-signout:hover{background:rgba(255,80,80,.12);border-color:rgba(255,80,80,.4);color:#ff8c8c}
+
+  .main{position:relative;z-index:5;max-width:1440px;margin:0 auto;padding:22px 22px 60px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;position:relative}
+  .page-head::before{content:"";position:absolute;left:-30px;top:-30px;width:340px;height:130px;background:radial-gradient(ellipse at 30% 40%, rgba(255,107,107,.10), transparent 70%);pointer-events:none;z-index:-1}
+  .page-head h2{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1.1;color:#fff}
+  .page-head h2 span{background:linear-gradient(120deg,#fff 20%,var(--red) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .page-head p{font-size:12px;color:var(--muted);margin-top:4px;font-weight:300}
+  .head-meta{display:flex;align-items:center;gap:10px}
+  .live-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35);color:#b3ffcf;font-size:10.5px;font-weight:600;letter-spacing:.3px}
+  .live-pill .dot{width:6px;height:6px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite}
+  @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+  .btn-add{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 18px;border-radius:11px;border:1px solid rgba(255,255,255,.4);
+    background:linear-gradient(135deg,#ffd0c9 0%,var(--red) 45%,#c95353 100%);
+    color:#0a0a0a;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;
+    box-shadow:0 10px 28px rgba(255,107,107,.35), inset 0 1px 0 rgba(255,255,255,.7);
+    transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
+  }
+  .btn-add:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(255,107,107,.5)}
+  .btn-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+  .tabs{display:flex;gap:6px;margin-bottom:18px}
+  .tab{padding:8px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:rgba(244,241,234,.6);font-size:11.5px;font-weight:600;letter-spacing:.3px;cursor:pointer;transition:all .25s;font-family:inherit}
+  .tab:hover{background:rgba(255,107,107,.08);border-color:rgba(255,107,107,.35);color:#fff}
+  .tab.active{background:rgba(255,107,107,.14);border-color:rgba(255,107,107,.55);color:var(--red)}
+  .tab .cnt{font-size:9px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);margin-left:5px;font-weight:700}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .kpi{position:relative;padding:16px 18px 14px;border-radius:16px;
+    background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 55%,rgba(255,107,107,.03));
+    border:1px solid rgba(255,107,107,.18);
+    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+    box-shadow:0 16px 44px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    overflow:hidden;transition:transform .3s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .3s}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .kpi{background:rgba(16,16,18,.94)} }
+  .kpi:hover{transform:translateY(-3px);border-color:rgba(255,107,107,.4);box-shadow:0 22px 54px rgba(0,0,0,.55), 0 0 30px rgba(255,107,107,.10)}
+  .kpi .k-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .kpi .k-label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,107,107,.85);font-weight:600}
+  .kpi .k-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,107,107,.10);border:1px solid rgba(255,107,107,.25);color:var(--red);font-size:12px}
+  .kpi .k-val{font-size:24px;font-weight:800;color:#fff;letter-spacing:-.7px;line-height:1;font-variant-numeric:tabular-nums}
+  .kpi .k-sub{font-size:10px;color:rgba(244,241,234,.45);margin-top:6px}
+
+  .panel{position:relative;padding:18px 18px 14px;border-radius:20px;
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 55%,rgba(255,107,107,.03));
+    border:1px solid rgba(255,107,107,.18);
+    backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+    box-shadow:0 22px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
+    overflow:hidden;margin-bottom:16px}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .panel{background:rgba(16,16,18,.94)} }
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+  .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:#fff;letter-spacing:.3px;display:flex;align-items:center;gap:9px}
+  .panel-head h4 i{color:var(--red);font-size:14px}
+  .panel-head .count{font-size:10px;padding:3px 9px;border-radius:999px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.35);color:var(--red);font-weight:600;letter-spacing:.3px}
+
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:10px 12px;border-radius:12px;
+    background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);
+    margin-bottom:12px}
+  .toolbar label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,107,107,.75);font-weight:600}
+  .toolbar select, .toolbar input{
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
+    border-radius:8px;padding:7px 10px;font-size:11px;color:#fff;outline:none;
+    transition:border-color .25s, background .25s;
+  }
+  .toolbar select:focus, .toolbar input:focus{border-color:rgba(255,107,107,.6);background:rgba(0,0,0,.55)}
+  .toolbar select{appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23ff8c8c'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:9px}
+  .toolbar select option{background:#16161a;color:#fff}
+  .toolbar .spacer{flex:1}
+  .toolbar .tb-reset{font-size:10px;font-weight:600;letter-spacing:.3px;color:rgba(255,107,107,.85);background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;transition:background .2s}
+  .toolbar .tb-reset:hover{background:rgba(255,107,107,.12);color:#fff}
+
+  .table-wrap{position:relative;overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.18)}
+  .table-wrap::-webkit-scrollbar{height:8px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(255,107,107,.3);border-radius:4px}
+  table.data{width:100%;border-collapse:collapse;font-size:11.5px;color:rgba(244,241,234,.85)}
+  table.data thead th{
+    text-align:left;padding:10px 12px;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;
+    color:rgba(255,107,107,.85);font-weight:700;border-bottom:1px solid rgba(255,107,107,.18);
+    background:rgba(255,255,255,.02);white-space:nowrap;user-select:none;
+    cursor:pointer;transition:color .2s,background .2s;
+  }
+  table.data thead th:hover{color:#fff;background:rgba(255,107,107,.06)}
+  table.data thead th.sortable::after{content:" ⇅";font-size:8px;opacity:.5}
+  table.data thead th.sort-asc::after{content:" ▲";opacity:1;color:var(--red)}
+  table.data thead th.sort-desc::after{content:" ▼";opacity:1;color:var(--red)}
+  table.data thead th.no-sort::after{content:""}
+  table.data tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:background .2s}
+  table.data tbody tr:hover{background:rgba(255,107,107,.06)}
+  table.data tbody tr:last-child{border-bottom:none}
+  table.data tbody td{padding:9px 12px;white-space:nowrap;vertical-align:middle}
+  table.data tbody td.wrap{white-space:normal;max-width:280px;line-height:1.4}
+  table.data tbody td.right{text-align:right;font-variant-numeric:tabular-nums}
+
+  .status-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+  .status-badge.active{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .status-badge.inactive{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+
+  .row-actions{display:flex;gap:5px;justify-content:flex-end}
+  .row-btn{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
+  .row-btn:hover{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.4);color:var(--red)}
+
+  .empty{padding:30px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6}
+  .empty i{display:block;font-size:22px;color:rgba(255,107,107,.35);margin-bottom:8px}
+
+  .drawer-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
+  .drawer-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;bottom:0;z-index:91;width:min(480px,100vw);
+    background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
+    border-left:1px solid rgba(255,107,107,.3);box-shadow:-20px 0 80px rgba(0,0,0,.75);
+    transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.7,.2,1);
+    display:flex;flex-direction:column}
+  .drawer.open{transform:translateX(0)}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;
+    padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
+  .drawer-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--red) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .drawer-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s}
+  .drawer-close:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.5);color:var(--red);transform:rotate(90deg)}
+  .drawer-body{padding:18px 20px;overflow-y:auto;flex:1}
+  .drawer-body::-webkit-scrollbar{width:6px}
+  .drawer-body::-webkit-scrollbar-thumb{background:rgba(255,107,107,.3);border-radius:3px}
+  .drawer-kv{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+  .drawer-kv .kv{display:flex;flex-direction:column;gap:4px}
+  .drawer-kv .kv label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,107,107,.75);font-weight:600}
+  .drawer-kv .kv .v{font-size:13px;color:#fff;word-break:break-word;font-weight:500}
+  .drawer-section{border-top:1px solid rgba(255,255,255,.06);padding-top:16px;margin-top:16px}
+  .drawer-section h5{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,107,107,.75);font-weight:600;margin-bottom:10px}
+  .drawer-foot{padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:8px;flex-wrap:wrap}
+  .drawer-btn{flex:1;min-width:90px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.3px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .drawer-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+  .drawer-btn.primary{background:linear-gradient(135deg,#ffd0c9 0%,var(--red) 45%,#c95353 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 22px rgba(255,107,107,.35)}
+  .drawer-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(255,107,107,.5)}
+  .drawer-btn.danger{border-color:rgba(255,107,107,.4);color:#ff8c8c}
+  .drawer-btn.danger:hover{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.6);color:#fff}
+
+  .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
+  .modal-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+  .modal{width:min(540px,100%);border-radius:20px;background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));border:1px solid rgba(255,107,107,.3);box-shadow:0 30px 90px rgba(0,0,0,.8), 0 0 50px rgba(255,107,107,.15), inset 0 1px 0 rgba(255,255,255,.1);padding:22px 22px 20px;transform:translateY(20px) scale(.97);transition:transform .3s cubic-bezier(.2,.7,.2,1);max-height:calc(100vh - 40px);overflow-y:auto}
+  .modal-backdrop.open .modal{transform:translateY(0) scale(1)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .modal-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
+  .modal-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--red) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .modal-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s}
+  .modal-close:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.5);color:var(--red);transform:rotate(90deg)}
+
+  .m-field{margin-bottom:14px}
+  .m-field label{display:block;font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,107,107,.8);font-weight:600;margin-bottom:6px}
+  .m-input{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:11px 13px;font-size:13px;color:#fff;outline:none;transition:border-color .3s,background .3s,box-shadow .3s}
+  .m-input:focus{border-color:rgba(255,107,107,.65);background:rgba(0,0,0,.55);box-shadow:0 0 0 4px rgba(255,107,107,.1)}
+  .m-input::placeholder{color:rgba(255,255,255,.3)}
+  select.m-input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23ff8c8c'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px;padding-right:32px}
+  select.m-input option{background:#16161a;color:#fff}
+
+  .m-rm-row{display:grid;grid-template-columns:minmax(180px,2fr) 90px 100px 32px;gap:8px;margin-bottom:8px;align-items:center}
+  .m-rm-row select, .m-rm-row input{margin:0;padding:9px 10px;font-size:12px;width:100%}
+  .m-rm-head{display:grid;grid-template-columns:minmax(180px,2fr) 90px 100px 32px;gap:8px;margin-bottom:4px;padding:0 2px}
+  .m-rm-head span{font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(244,241,234,.45);font-weight:600}
+  .m-rm-remove{width:32px;height:34px;border-radius:8px;border:1px solid rgba(255,107,107,.3);background:rgba(255,107,107,.08);color:#ff8c8c;cursor:pointer;display:grid;place-items:center;font-size:11px}
+  .m-rm-remove:hover{background:rgba(255,107,107,.2)}
+  .m-rm-add{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--red);background:none;border:1px dashed rgba(255,107,107,.4);border-radius:9px;padding:8px 12px;cursor:pointer;transition:all .2s;margin-top:4px}
+  .m-rm-add:hover{background:rgba(255,107,107,.1);border-style:solid}
+
+  .m-foot{display:flex;gap:10px;margin-top:18px}
+  .m-btn{flex:1;padding:11px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(244,241,234,.8);font-size:12px;font-weight:600;cursor:pointer;transition:all .25s}
+  .m-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+  .m-btn.primary{background:linear-gradient(135deg,#ffd0c9 0%,var(--red) 45%,#c95353 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 24px rgba(255,107,107,.35)}
+  .m-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(255,107,107,.5)}
+  .m-btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .m-error{font-size:11px;line-height:1.55;color:#ffb3b3;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.35);border-radius:9px;padding:8px 11px;margin-bottom:12px;display:none}
+  .m-error.show{display:block}
+
+  .tag{display:inline-block;font-size:9px;font-weight:600;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(244,241,234,.7);margin-right:4px;letter-spacing:.2px}
+
+  @media (max-width:1100px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:820px){
+    .tb-nav{display:none}
+    .tb-clock{display:none}
+    .tb-user-meta{display:none}
+    .tb-user{padding:4px}
+  }
+  @media (max-width:560px){
+    .topbar{padding:10px 14px}
+    .main{padding:16px 14px 50px}
+    .page-head h2{font-size:24px}
+    .kpis{grid-template-columns:1fr;gap:10px}
+    .kpi{padding:13px 14px}
+    .kpi .k-val{font-size:21px}
+    .panel{padding:15px 14px 12px}
+    .btn-add{padding:9px 14px;font-size:11px}
+    .drawer{width:100vw}
+    .m-rm-row, .m-rm-head{grid-template-columns:1fr 60px 80px 32px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+    .orb{animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <canvas id="constellation"></canvas>
+  <div class="grid-floor"></div>
+</div>
+
+<header class="topbar" id="topbar"></header>
+
+<main class="main">
+  <div class="page-head">
+    <div>
+      <h2>Production <span>Hub</span></h2>
+      <p>Bill of Materials · recipes for your products · PRH</p>
+    </div>
+    <div class="head-meta">
+      <span class="live-pill"><span class="dot"></span> LIVE</span>
+      <button class="btn-add" id="addBomBtn" type="button"><i class="fas fa-plus"></i> New BOM</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="bom">Bill of Materials <span class="cnt" id="tabBomCount">0</span></button>
+    <button class="tab" data-tab="workorders" disabled title="Coming soon — Work Orders">Work Orders <span class="cnt">soon</span></button>
+    <button class="tab" data-tab="requests" disabled title="Coming soon — Production Requests">Requests <span class="cnt">soon</span></button>
+  </div>
+
+  <section class="kpis">
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">BOMs</span><div class="k-ic"><i class="fas fa-diagram-project"></i></div></div>
+      <div class="k-val" id="kpiBoms">—</div>
+      <div class="k-sub">product recipes</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Active</span><div class="k-ic"><i class="fas fa-check-circle"></i></div></div>
+      <div class="k-val" id="kpiActive">—</div>
+      <div class="k-sub">ready for production</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Raw Materials Used</span><div class="k-ic"><i class="fas fa-boxes-packing"></i></div></div>
+      <div class="k-val" id="kpiRMs">—</div>
+      <div class="k-sub">distinct SKUs referenced</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Avg Inputs / BOM</span><div class="k-ic"><i class="fas fa-list-ol"></i></div></div>
+      <div class="k-val" id="kpiAvgInputs">—</div>
+      <div class="k-sub">components per recipe</div>
+    </div>
+  </section>
+
+  <div class="panel" id="bomPanel">
+    <div class="panel-head">
+      <h4><i class="fas fa-diagram-project"></i> Bill of Materials</h4>
+      <span class="count" id="bomCount">0 BOMs</span>
+    </div>
+
+    <div class="toolbar">
+      <label for="filterActive">Status</label>
+      <select id="filterActive">
+        <option value="">All</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+      <label for="filterSearch">Search</label>
+      <input id="filterSearch" type="search" placeholder="product SKU / name / raw material" style="min-width:200px">
+      <span class="spacer"></span>
+      <button class="tb-reset" id="resetFilters" type="button">Reset</button>
+    </div>
+
+    <div class="table-wrap" id="bomTableWrap">
+      <table class="data" id="bomTable">
+        <thead id="bomHead"></thead>
+        <tbody id="bomBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="bomEmpty"><i class="fas fa-diagram-project"></i>No BOMs yet.<br>Click "+ New BOM" to define what goes into a finished product.</div>
+  </div>
+</main>
+
+<!-- New BOM modal -->
+<div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle">New <span>BOM</span></h3>
+      <button class="modal-close" id="modalClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="m-error" id="modalError"></div>
+
+    <form id="bomForm" novalidate>
+      <div class="m-field">
+        <label for="fProduct">Finished product (from inventory)</label>
+        <select class="m-input" id="fProduct" required>
+          <option value="">— Select finished product —</option>
+        </select>
+      </div>
+      <div class="m-field">
+        <label for="fOutQty">Output qty (how many units this BOM produces)</label>
+        <input class="m-input" id="fOutQty" type="number" min="1" step="1" value="1" required>
+      </div>
+      <div class="m-field">
+        <label>Raw materials required (per output qty)</label>
+        <div class="m-rm-head">
+          <span>Raw material</span><span>Qty</span><span>Unit cost</span><span></span>
+        </div>
+        <div id="rmRows"></div>
+        <button type="button" class="m-rm-add" id="rmAdd"><i class="fas fa-plus"></i> Add raw material</button>
+      </div>
+      <div class="m-field">
+        <label for="fNotes">Notes (optional)</label>
+        <input class="m-input" id="fNotes" type="text" placeholder="e.g. bake at 180°C for 25 min">
+      </div>
+      <div class="m-field">
+        <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(244,241,234,.65);cursor:pointer;text-transform:none;letter-spacing:0">
+          <input type="checkbox" id="fActive" checked style="width:14px;height:14px;accent-color:#ff8c8c">
+          Active (available for production planning)
+        </label>
+      </div>
+
+      <div class="m-foot">
+        <button type="button" class="m-btn" id="modalCancel">Cancel</button>
+        <button type="submit" class="m-btn primary" id="modalSave">Create BOM</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Detail drawer -->
+<div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">BOM <span>details</span></h3>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+
+<script type="module">
+import {
+  PATHS, requireAuth, renderTopbar, mountConstellation,
+  subscribe, addListener, toast,
+  kesFull, relTime, escapeHtml,
+  addAudit, addBOM, updateBOM, removeBOM
+} from './core.js';
+import { db } from './firebase-config.js';
+import { ref, set, remove, update } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+
+const safeText = (s) => (typeof s === 'string' ? s.trim() : '');
+const safeNum  = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
+
+let currentUserObj = null;
+let boms = [];
+let inventory = [];
+let filters = { active:'', q:'' };
+let openDrawerKey = null;
+let modalOpen = false;
+let rmRows = [{ sku:'', name:'', qty:1, unitCost:0 }];
+
+requireAuth((user, role) => {
+  currentUserObj = user;
+  renderTopbar('prh', user, role);
+  mountConstellation('constellation');
+});
+
+/* ---------- subscriptions ---------- */
+subscribe(PATHS.bom, items => {
+  boms = items.map(b => Object.assign({}, b, {
+    createdAt: safeNum(b.createdAt),
+    outputQty: safeNum(b.outputQty) || 1,
+    active: b.active !== false,
+    rawMaterials: b.rawMaterials || {}
+  })).sort((a, b) => b.createdAt - a.createdAt);
+  recompute();
+});
+
+subscribe(PATHS.inventory, items => {
+  inventory = items
+    .map(i => Object.assign({}, i, {
+      quantity: safeNum(i.quantity),
+      price: safeNum(i.price),
+      unitCost: safeNum(i.unitCost),
+      sku: safeText(i.sku),
+      name: safeText(i.name)
+    }))
+    .filter(i => i.sku && i.name);
+  if (modalOpen) renderRmRows();
+  populateProductSelect();
+});
+
+/* ---------- KPIs ---------- */
+function recompute(){
+  const active = boms.filter(b => b.active).length;
+  const rmSet = new Set();
+  let totalInputs = 0;
+  for (const b of boms){
+    const rms = Object.values(b.rawMaterials || {});
+    totalInputs += rms.length;
+    rms.forEach(r => { if (r.sku) rmSet.add(r.sku); });
+  }
+  setText('kpiBoms', String(boms.length));
+  setText('kpiActive', String(active));
+  setText('kpiRMs', String(rmSet.size));
+  setText('kpiAvgInputs', boms.length ? (totalInputs / boms.length).toFixed(1) : '—');
+  setText('tabBomCount', String(boms.length));
+  renderBoms();
+}
+
+/* ---------- BOM list ---------- */
+function applyFilters(list){
+  const q = (filters.q || '').toLowerCase().trim();
+  return list.filter(b => {
+    if (filters.active === 'active' && !b.active) return false;
+    if (filters.active === 'inactive' && b.active) return false;
+    if (q){
+      const rms = Object.values(b.rawMaterials || {}).map(r => r.sku + ' ' + (r.name || '')).join(' ');
+      const hay = [b.productSku, b.productName, rms].join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+
+function renderBoms(){
+  const head = document.getElementById('bomHead');
+  const body = document.getElementById('bomBody');
+  const empty = document.getElementById('bomEmpty');
+  const wrap = document.getElementById('bomTableWrap');
+  const countEl = document.getElementById('bomCount');
+  if (!head || !body) return;
+
+  const filtered = applyFilters(boms);
+  if (countEl) countEl.textContent = filtered.length + ' BOM' + (filtered.length === 1 ? '' : 's');
+  if (!filtered.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty){
+      empty.style.display = '';
+      empty.innerHTML = boms.length
+        ? '<i class="fas fa-filter"></i>No BOMs match your filters.'
+        : '<i class="fas fa-diagram-project"></i>No BOMs yet.<br>Click "+ New BOM" to define what goes into a finished product.';
+    }
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+
+  const cols = [
+    { key:'productSku', label:'Product SKU', sortable:true },
+    { key:'productName', label:'Product', sortable:true, cls:'wrap' },
+    { key:'outputQty', label:'Output qty', sortable:true, align:'right' },
+    { key:'rawMaterials', label:'Raw materials', sortable:false, cls:'wrap' },
+    { key:'active', label:'Status', sortable:true }
+  ];
+  head.innerHTML = '<tr>' + cols.map(c => {
+    const align = c.align === 'right' ? ' style="text-align:right"' : '';
+    return `<th class="${c.sortable ? 'sortable' : 'no-sort'}"${align}>${c.label}</th>`;
+  }).join('') + '<th class="no-sort" style="text-align:right">Actions</th></tr>';
+
+  body.innerHTML = filtered.map(b => {
+    const key = escapeHtml(b._key || '');
+    const rms = Object.values(b.rawMaterials || {});
+    const rmText = rms.length ? rms.map(r => `${escapeHtml(r.qty)}× ${escapeHtml(r.sku)}`).join(' + ') : '—';
+    const activeCls = b.active ? 'active' : 'inactive';
+    return `
+      <tr data-key="${key}" style="cursor:pointer">
+        <td><b>${escapeHtml(b.productSku)}</b></td>
+        <td class="wrap">${escapeHtml(b.productName)}</td>
+        <td class="right">${escapeHtml(b.outputQty)}</td>
+        <td class="wrap">${rmText}</td>
+        <td><span class="status-badge ${activeCls}">${activeCls}</span></td>
+        <td><div class="row-actions"><button class="row-btn" data-open="${key}" title="Open"><i class="fas fa-up-right-from-square"></i></button></div></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+addListener(document.getElementById('filterActive'), 'change', e => { filters.active = e.target.value || ''; renderBoms(); });
+addListener(document.getElementById('filterSearch'), 'input', e => { filters.q = e.target.value || ''; renderBoms(); });
+addListener(document.getElementById('resetFilters'), 'click', () => {
+  filters = { active:'', q:'' };
+  document.getElementById('filterActive').value = '';
+  document.getElementById('filterSearch').value = '';
+  renderBoms();
+});
+addListener(document.getElementById('bomBody'), 'click', e => {
+  const openBtn = e.target.closest('[data-open]');
+  const row = e.target.closest('tr[data-key]');
+  const key = openBtn ? openBtn.dataset.open : (row ? row.dataset.key : null);
+  if (!key) return;
+  const b = boms.find(x => x._key === key);
+  if (b) openDrawer(b);
+});
+
+/* ---------- modal ---------- */
+const modal = document.getElementById('modalBackdrop');
+const modalError = document.getElementById('modalError');
+
+function populateProductSelect(){
+  const sel = document.getElementById('fProduct');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Select finished product —</option>' +
+    inventory.map(it => `<option value="${escapeHtml(it._key)}">${escapeHtml(it.name)} — ${escapeHtml(it.sku)} (stock ${escapeHtml(it.quantity)})</option>`).join('');
+  if (cur) sel.value = cur;
+}
+function openModal(){
+  modalOpen = true;
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  modalError.classList.remove('show');
+  modalError.textContent = '';
+  document.getElementById('bomForm').reset();
+  rmRows = [{ sku:'', name:'', qty:1, unitCost:0 }];
+  renderRmRows();
+  populateProductSelect();
+  document.getElementById('fProduct').focus();
+}
+function closeModal(){
+  modalOpen = false;
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+}
+addListener(document.getElementById('addBomBtn'), 'click', openModal);
+addListener(document.getElementById('modalClose'), 'click', closeModal);
+addListener(document.getElementById('modalCancel'), 'click', closeModal);
+addListener(modal, 'click', e => { if (e.target === modal) closeModal(); });
+
+function renderRmRows(){
+  const wrap = document.getElementById('rmRows');
+  if (!wrap) return;
+  const opts = ['<option value="">— Select raw material —</option>']
+    .concat(inventory.map(it =>
+      `<option value="${escapeHtml(it._key)}">${escapeHtml(it.name)} — ${escapeHtml(it.sku)} (stock ${escapeHtml(it.quantity)}) — ${escapeHtml(kesFull(it.unitCost))}</option>`
+    )).join('');
+
+  wrap.innerHTML = rmRows.map((rm, idx) => `
+    <div class="m-rm-row" data-idx="${idx}">
+      <select class="m-input" data-rm-field="sku">${opts}</select>
+      <input class="m-input" data-rm-field="qty" type="number" min="1" step="1" value="${escapeHtml(rm.qty || 1)}">
+      <input class="m-input" data-rm-field="unitCost" type="number" min="0" step="1" value="${escapeHtml(rm.unitCost || 0)}">
+      <button type="button" class="m-rm-remove" data-rm-remove="${idx}"><i class="fas fa-times"></i></button>
+    </div>
+  `).join('');
+
+  wrap.querySelectorAll('select[data-rm-field="sku"]').forEach(sel => {
+    const idx = Number(sel.closest('.m-rm-row').dataset.idx);
+    if (rmRows[idx] && rmRows[idx].sku){
+      const m = inventory.find(it => it.sku.toLowerCase() === rmRows[idx].sku.toLowerCase());
+      if (m) sel.value = m._key;
+    }
+    sel.addEventListener('change', e => {
+      const idx = Number(e.target.closest('.m-rm-row').dataset.idx);
+      const inv = inventory.find(it => it._key === e.target.value);
+      rmRows[idx].sku = inv ? inv.sku : '';
+      rmRows[idx].name = inv ? inv.name : '';
+      rmRows[idx].unitCost = inv ? safeNum(inv.unitCost) : 0;
+      if (inv && (!rmRows[idx].qty || rmRows[idx].qty < 1)) rmRows[idx].qty = 1;
+      renderRmRows();
+    });
+  });
+  wrap.querySelectorAll('input[data-rm-field="qty"]').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const idx = Number(e.target.closest('.m-rm-row').dataset.idx);
+      rmRows[idx].qty = safeNum(e.target.value);
+    });
+  });
+  wrap.querySelectorAll('input[data-rm-field="unitCost"]').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const idx = Number(e.target.closest('.m-rm-row').dataset.idx);
+      rmRows[idx].unitCost = safeNum(e.target.value);
+    });
+  });
+  wrap.querySelectorAll('[data-rm-remove]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const idx = Number(e.currentTarget.dataset.rmRemove);
+      rmRows.splice(idx, 1);
+      if (!rmRows.length) rmRows.push({ sku:'', name:'', qty:1, unitCost:0 });
+      renderRmRows();
+    });
+  });
+}
+addListener(document.getElementById('rmAdd'), 'click', () => {
+  rmRows.push({ sku:'', name:'', qty:1, unitCost:0 });
+  renderRmRows();
+});
+
+addListener(document.getElementById('bomForm'), 'submit', async (e) => {
+  e.preventDefault();
+  modalError.classList.remove('show');
+  const prodKey = document.getElementById('fProduct').value;
+  const outputQty = safeNum(document.getElementById('fOutQty').value) || 1;
+  const notes = safeText(document.getElementById('fNotes').value);
+  const active = document.getElementById('fActive').checked;
+
+  if (!prodKey){ showModalError('Select a finished product.'); return; }
+  const prod = inventory.find(it => it._key === prodKey);
+  if (!prod){ showModalError('Product not found.'); return; }
+
+  const validRms = rmRows.filter(r => r.sku && safeNum(r.qty) > 0).map(r => ({
+    sku: safeText(r.sku),
+    name: safeText(r.name || r.sku),
+    qty: safeNum(r.qty),
+    unitCost: safeNum(r.unitCost)
+  }));
+  if (!validRms.length){ showModalError('Add at least one raw material.'); return; }
+
+  const saveBtn = document.getElementById('modalSave');
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Creating…';
+
+  try {
+    const rmMap = validRms.reduce((acc, r, i) => {
+      acc[i] = { sku: r.sku, name: r.name, qty: r.qty, unitCost: r.unitCost };
+      return acc;
+    }, {});
+    await addBOM({
+      productSku: prod.sku,
+      productName: prod.name,
+      outputQty: outputQty,
+      active: active,
+      notes: notes,
+      rawMaterials: rmMap
+    });
+    await addAudit({
+      module: 'prh',
+      action: 'bom.created',
+      detail: prod.name + ' — ' + validRms.length + ' inputs × ' + outputQty,
+      reference: prod.sku
+    });
+    toast('BOM created');
+    closeModal();
+  } catch(err){
+    console.warn('[PRH BOM save]', err);
+    showModalError('Create failed: ' + (err && err.code ? err.code : 'unknown') + ' — ' + (err && err.message ? err.message : ''));
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Create BOM';
+  }
+});
+function showModalError(msg){
+  modalError.textContent = msg;
+  modalError.classList.add('show');
+}
+
+/* ---------- drawer ---------- */
+const drawer = document.getElementById('drawer');
+const drawerBackdrop = document.getElementById('drawerBackdrop');
+const drawerTitle = document.getElementById('drawerTitle');
+const drawerBody = document.getElementById('drawerBody');
+const drawerFoot = document.getElementById('drawerFoot');
+
+function openDrawer(bom){
+  openDrawerKey = bom._key;
+  drawerTitle.innerHTML = 'BOM <span>details</span>';
+  drawerBackdrop.classList.add('open');
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+  drawerBackdrop.setAttribute('aria-hidden', 'false');
+
+  const rms = Object.values(bom.rawMaterials || {});
+  const cost = rms.reduce((s, r) => s + (safeNum(r.qty) * safeNum(r.unitCost)), 0);
+  const unitCost = bom.outputQty ? cost / bom.outputQty : cost;
+
+  let html = '<div class="drawer-kv">';
+  html += kv('Product SKU', bom.productSku || '—');
+  html += kv('Product', bom.productName || '—');
+  html += kv('Output qty', String(bom.outputQty));
+  html += kv('Total material cost', kesFull(cost));
+  html += kv('Cost per unit', kesFull(unitCost));
+  html += kv('Status', bom.active ? 'ACTIVE' : 'INACTIVE');
+  if (bom.notes) html += kv('Notes', bom.notes);
+  html += '</div>';
+
+  if (rms.length){
+    html += '<div class="drawer-section"><h5>Raw materials</h5>';
+    html += '<div class="table-wrap"><table class="data"><thead><tr><th>SKU</th><th>Name</th><th class="right">Qty</th><th class="right">Unit cost</th><th class="right">Line</th></tr></thead><tbody>';
+    rms.forEach(r => {
+      html += '<tr><td>' + escapeHtml(r.sku) + '</td><td>' + escapeHtml(r.name || '—') + '</td><td class="right">' + escapeHtml(r.qty) + '</td><td class="right">' + escapeHtml(kesFull(r.unitCost)) + '</td><td class="right">' + escapeHtml(kesFull(safeNum(r.qty) * safeNum(r.unitCost))) + '</td></tr>';
+    });
+    html += '</tbody></table></div></div>';
+  }
+
+  drawerBody.innerHTML = html;
+
+  drawerFoot.innerHTML =
+    '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>' +
+    '<button class="drawer-btn" id="d_toggle"><i class="fas fa-toggle-on"></i> ' + (bom.active ? 'Deactivate' : 'Activate') + '</button>';
+
+  addListener(document.getElementById('d_toggle'), 'click', async () => {
+    const key = openDrawerKey;
+    if (!key) return;
+    try {
+      await updateBOM(key, { active: !bom.active });
+      await addAudit({ module: 'prh', action: 'bom.updated', detail: (bom.productName || bom.productSku) + ' ' + (!bom.active ? 'activated' : 'deactivated'), reference: bom.productSku });
+      toast('BOM ' + (!bom.active ? 'activated' : 'deactivated'));
+      closeDrawer();
+    } catch(err){ toast('Could not update: ' + (err && err.code ? err.code : 'unknown')); }
+  });
+
+  addListener(document.getElementById('d_del'), 'click', async () => {
+    const key = openDrawerKey;
+    if (!key) return;
+    try {
+      await removeBOM(key);
+      toast('BOM removed');
+      closeDrawer();
+    } catch(err){ toast('Could not remove: ' + (err && err.code ? err.code : 'unknown')); }
+  });
+}
+
+function kv(label, value){
+  return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v">' + escapeHtml(value == null ? '—' : value) + '</div></div>';
+}
+function closeDrawer(){
+  openDrawerKey = null;
+  drawer.classList.remove('open');
+  drawerBackdrop.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
+  drawerBackdrop.setAttribute('aria-hidden', 'true');
+}
+addListener(document.getElementById('drawerClose'), 'click', closeDrawer);
+addListener(drawerBackdrop, 'click', closeDrawer);
+addListener(document, 'keydown', e => {
+  if (e.key === 'Escape'){
+    if (modal.classList.contains('open')) closeModal();
+    if (drawer.classList.contains('open')) closeDrawer();
+  }
+});
+
+/* ---------- helpers ---------- */
+function setText(id, val){
+  const el = document.getElementById(id);
+  if (el) el.textContent = String(val);
+}
+</script>
+</body>
+</html>
