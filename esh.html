@@ -989,7 +989,7 @@ function openDrawer(item){
   drawer.setAttribute('aria-hidden', 'false');
   drawerBackdrop.setAttribute('aria-hidden', 'false');
 
-  const ref = item.reference || item.number || '';
+  const reference = item.reference || item.number || '';
   const lines = Object.values(item.lines || {});
 
   let html = '<div class="drawer-kv">';
