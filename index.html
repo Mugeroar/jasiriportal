@@ -524,7 +524,6 @@
   .card-foot a{color:rgba(245,196,81,.8);text-decoration:none;font-weight:500;transition:color .2s}
   .card-foot a:hover{color:#fff}
 
-  /* ============ RESPONSIVE ============ */
   @media (max-width:1180px){
     .brand-screen{width:290px;padding:20px 18px}
     .brand-tagline{font-size:12px}
@@ -709,7 +708,7 @@
   </div>
 </div>
 
-<!-- ================= LOGIN CARD (slim, on-demand) ================= -->
+<!-- ================= LOGIN CARD ================= -->
 <div class="card-stage">
   <section class="card closed" id="card" aria-label="Sign in to Jasiri Portal" aria-hidden="true">
     <button class="card-close" id="cardClose" type="button" aria-label="Close sign in">
@@ -786,7 +785,14 @@ import {
   browserLocalPersistence,
   browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
-import { ref, get, set, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+import { ref, get, set } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+
+const ROOT = 'jasiri_portal';
+const P = {
+  roles:    `${ROOT}/roles`,
+  presence: `${ROOT}/presence`,
+  admins:   `${ROOT}/admins`
+};
 
 (function(){
   "use strict";
@@ -1013,7 +1019,7 @@ import { ref, get, set, serverTimestamp } from "https://www.gstatic.com/firebase
     }
   }
 
-  /* ============ SIGN-IN FLOW → redirect to dashboard ============ */
+  /* ============ SIGN-IN FLOW ============ */
   (function initAuth(){
     var form = document.getElementById('signinForm');
     var submitBtn = document.getElementById('submitBtn');
@@ -1029,15 +1035,14 @@ import { ref, get, set, serverTimestamp } from "https://www.gstatic.com/firebase
       submitting = on;
     }
 
-    /* If already signed in, go straight to the dashboard */
+    /* If already signed in → go to dashboard */
     try {
       var unsub = onAuthStateChanged(auth, function(user){
         if (user){
-          // Write initial presence before redirect so dashboard shows us online
           try {
-            set(ref(db, 'presence/' + user.uid), {
+            set(ref(db, P.presence + '/' + user.uid), {
               online: true,
-              lastSeen: serverTimestamp(),
+              lastSeen: Date.now(),
               email: user.email || null,
               name: user.displayName || (user.email || '').split('@')[0] || 'User'
             }).catch(function(){});
@@ -1089,24 +1094,24 @@ import { ref, get, set, serverTimestamp } from "https://www.gstatic.com/firebase
         var cred = await signInWithEmailAndPassword(auth, email, password);
         var user = cred && cred.user;
 
-        // Optional role write (non-fatal)
+        // Seed role if not already set (non-fatal)
         try {
           var role = (window.__jasiriCurrentRole && window.__jasiriCurrentRole()) || 'operations';
           if (db && user && user.uid){
-            // Only seed role if not already set (don't overwrite admin)
-            var snap = await get(ref(db, 'roles/' + user.uid));
+            var snap = await get(ref(db, P.roles + '/' + user.uid));
             if (!snap || !snap.exists || !snap.exists()){
-              set(ref(db, 'roles/' + user.uid), { role: role }).catch(function(){});
+              // Only admins can write roles under our rules; a non-admin write will just fail silently
+              set(ref(db, P.roles + '/' + user.uid), { role: role }).catch(function(){});
             }
           }
         } catch(dbErr){}
 
-        // Write presence so the dashboard immediately shows this user online
+        // Presence write
         try {
           if (db && user && user.uid){
-            set(ref(db, 'presence/' + user.uid), {
+            set(ref(db, P.presence + '/' + user.uid), {
               online: true,
-              lastSeen: serverTimestamp(),
+              lastSeen: Date.now(),
               email: user.email || null,
               name: user.displayName || (user.email || '').split('@')[0] || 'User'
             }).catch(function(){});
@@ -1117,7 +1122,6 @@ import { ref, get, set, serverTimestamp } from "https://www.gstatic.com/firebase
         setLoading(false);
         clearAuthStatus();
 
-        // Redirect to the dashboard
         window.location.replace('dashboard.html');
       } catch(err){
         clearTrackedTimeout(safetyId);
