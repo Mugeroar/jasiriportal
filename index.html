@@ -17,18 +17,14 @@
     --text:#F4F1EA;
     --muted:rgba(244,241,234,0.55);
   }
-
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%}
   body{
     font-family:'Inter',system-ui,sans-serif;
-    background:var(--ink);
-    color:var(--text);
-    overflow:hidden;
-    position:relative;
+    background:var(--ink);color:var(--text);
+    overflow:hidden;position:relative;
     -webkit-font-smoothing:antialiased;
-    overscroll-behavior:none;
-    user-select:none;
+    overscroll-behavior:none;user-select:none;
   }
   input,button{user-select:text}
   button{font-family:inherit}
@@ -37,34 +33,41 @@
   .bg{
     position:fixed;inset:0;z-index:0;overflow:hidden;
     background:
-      radial-gradient(1200px 700px at 12% 8%, rgba(245,196,81,0.10), transparent 60%),
-      radial-gradient(1000px 800px at 88% 92%, rgba(201,150,46,0.09), transparent 60%),
-      radial-gradient(900px 900px at 50% 50%, #101012, #050506 70%);
+      radial-gradient(1200px 700px at 15% 10%, rgba(245,196,81,0.08), transparent 55%),
+      radial-gradient(1000px 800px at 88% 90%, rgba(201,150,46,0.07), transparent 55%),
+      radial-gradient(900px 900px at 50% 50%, #0e0e10, #040405 72%);
     contain:strict;
   }
-  .orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;mix-blend-mode:screen;animation:drift 26s ease-in-out infinite;will-change:transform}
-  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(245,196,81,.35),transparent 70%);top:-8%;left:-6%;animation-duration:30s}
-  .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.28),transparent 70%);bottom:-14%;right:-8%;animation-duration:36s;animation-delay:-8s}
-  .orb.o3{width:360px;height:360px;background:radial-gradient(circle,rgba(255,255,255,.10),transparent 70%);top:40%;left:52%;animation-duration:24s;animation-delay:-4s}
+  /* vignette to recede edges */
+  .bg::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 85% 75% at 50% 50%, transparent 45%, rgba(0,0,0,.55) 100%);
+  }
+  .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.4;mix-blend-mode:screen;animation:drift 30s ease-in-out infinite;will-change:transform}
+  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(245,196,81,.30),transparent 70%);top:-10%;left:-8%}
+  .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.24),transparent 70%);bottom:-16%;right:-10%;animation-delay:-10s}
+  .orb.o3{width:340px;height:340px;background:radial-gradient(circle,rgba(255,255,255,.08),transparent 70%);top:42%;left:50%;animation-duration:24s;animation-delay:-4s}
   @keyframes drift{
     0%,100%{transform:translate3d(0,0,0) scale(1)}
-    33%{transform:translate3d(50px,-40px,0) scale(1.08)}
-    66%{transform:translate3d(-40px,30px,0) scale(.95)}
+    33%{transform:translate3d(40px,-30px,0) scale(1.06)}
+    66%{transform:translate3d(-30px,24px,0) scale(.96)}
   }
-  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.85;display:block}
+  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.7;display:block}
+
+  /* receded grid */
   .grid-floor{
     position:absolute;inset:0;pointer-events:none;
-    background-image:linear-gradient(rgba(245,196,81,.055) 1px,transparent 1px),
-                     linear-gradient(90deg,rgba(245,196,81,.055) 1px,transparent 1px);
-    background-size:64px 64px;
-    mask-image:radial-gradient(ellipse 90% 70% at 50% 50%,#000 20%,transparent 78%);
-    -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 50%,#000 20%,transparent 78%);
-    animation:gridPan 40s linear infinite;
+    background-image:linear-gradient(rgba(245,196,81,.035) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(245,196,81,.035) 1px,transparent 1px);
+    background-size:72px 72px;
+    mask-image:radial-gradient(ellipse 75% 65% at 50% 50%,#000 10%,transparent 72%);
+    -webkit-mask-image:radial-gradient(ellipse 75% 65% at 50% 50%,#000 10%,transparent 72%);
+    animation:gridPan 50s linear infinite;
     contain:layout paint;
   }
-  @keyframes gridPan{to{background-position:64px 64px,64px 64px}}
+  @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
 
-  /* ============ FLOATING WIDGETS ============ */
+  /* ============ FLOATING WIDGETS (safe corners) ============ */
   .widget-layer{position:absolute;inset:0;pointer-events:none;contain:layout paint}
   .widget{
     position:absolute;
@@ -75,9 +78,8 @@
     -webkit-backdrop-filter:blur(14px) saturate(140%);
     padding:12px 14px;
     box-shadow:0 20px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
-    animation:floatY 11s ease-in-out infinite;
-    opacity:.9;
-    contain:layout paint style;
+    animation:floatY 12s ease-in-out infinite;
+    opacity:.92;contain:layout paint style;
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
     .widget{background:rgba(14,14,16,.88)}
@@ -87,18 +89,20 @@
   .widget .w-val{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.5px}
   .widget .w-sub{font-size:9px;color:rgba(255,255,255,.45);margin-top:2px}
 
-  .w-chart  { width:190px; top:8%;   left:5%;  animation-duration:13s }
-  .w-gauge  { width:150px; bottom:10%; left:6%;  animation-duration:15s; animation-delay:-3s; text-align:center }
-  .w-bars   { width:170px; top:10%;  right:6%; animation-duration:14s; animation-delay:-5s }
-  .w-ticker { width:210px; bottom:12%; right:6%; animation-duration:16s; animation-delay:-7s }
-  .w-radial { width:140px; top:50%; right:3%; transform:translateY(-50%); animation-duration:12s; animation-delay:-2s; text-align:center; animation-name:floatYCenter }
+  /* corners, with generous safe margins */
+  .w-chart  { width:190px; top:clamp(16px,4vh,44px); left:clamp(16px,3vw,44px); animation-duration:13s }
+  .w-bars   { width:170px; top:clamp(16px,4vh,44px); right:clamp(16px,3vw,44px); animation-duration:14s; animation-delay:-5s }
+  .w-ticker { width:210px; bottom:clamp(16px,4vh,44px); right:clamp(16px,3vw,44px); animation-duration:16s; animation-delay:-7s }
+  .w-radial { width:140px; bottom:clamp(16px,4vh,44px); left:clamp(16px,3vw,44px); animation-duration:12s; animation-delay:-2s; text-align:center }
+  .w-gauge  { width:150px; top:50%; right:clamp(16px,3vw,44px); transform:translateY(-50%); animation-duration:15s; animation-delay:-3s; text-align:center; animation-name:floatYCenter }
+
   @keyframes floatY{
     0%,100%{transform:translate3d(0,0,0) rotate(-.4deg)}
-    50%{transform:translate3d(0,-16px,0) rotate(.5deg)}
+    50%{transform:translate3d(0,-14px,0) rotate(.5deg)}
   }
   @keyframes floatYCenter{
     0%,100%{transform:translateY(-50%) translate3d(0,0,0) rotate(-.4deg)}
-    50%{transform:translateY(-50%) translate3d(0,-16px,0) rotate(.5deg)}
+    50%{transform:translateY(-50%) translate3d(0,-14px,0) rotate(.5deg)}
   }
 
   .sparkline{width:100%;height:44px;overflow:visible;display:block}
@@ -151,28 +155,36 @@
   @keyframes radialFill{to{stroke-dashoffset:88}}
   @keyframes radialPulse{50%{filter:drop-shadow(0 0 12px rgba(245,196,81,.9))}}
 
-  /* ============ BRAND INFO ON SCREEN (always visible) ============ */
+  /* ============ BRAND DOCK (contained, anchored left) ============ */
   .brand-screen{
     position:fixed;
     top:50%;
-    left:clamp(24px, 6vw, 90px);
+    left:clamp(20px, 3vw, 44px);
     transform:translateY(-50%);
     z-index:6;
-    max-width:330px;
+    width:320px;
+    padding:24px 22px;
+    border-radius:22px;
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015) 55%,rgba(245,196,81,.035));
+    border:1px solid rgba(245,196,81,.18);
+    backdrop-filter:blur(20px) saturate(150%);
+    -webkit-backdrop-filter:blur(20px) saturate(150%);
+    box-shadow:0 24px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
     pointer-events:none;
-    padding-right:20px;
   }
-  .brand-screen .mark{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .brand-screen{background:rgba(16,16,18,.92)}
+  }
+  .brand-screen .mark{display:flex;align-items:center;gap:12px;margin-bottom:16px}
   .mark-badge{
-    width:48px;height:48px;border-radius:12px;position:relative;flex-shrink:0;
+    width:46px;height:46px;border-radius:12px;position:relative;flex-shrink:0;
     background:linear-gradient(145deg,var(--gold),var(--gold-3));
     display:grid;place-items:center;
-    box-shadow:0 8px 24px rgba(245,196,81,.45), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 6px rgba(0,0,0,.4);
-    animation:badgeFloat 6s ease-in-out infinite;
-    will-change:transform;
+    box-shadow:0 8px 24px rgba(245,196,81,.4), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 6px rgba(0,0,0,.4);
+    animation:badgeFloat 6s ease-in-out infinite;will-change:transform;
   }
-  @keyframes badgeFloat{50%{transform:translate3d(0,-4px,0) rotate(1.5deg)}}
-  .mark-badge i{font-size:22px;color:#0a0a0a;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
+  @keyframes badgeFloat{50%{transform:translate3d(0,-3px,0) rotate(1.5deg)}}
+  .mark-badge i{font-size:20px;color:#0a0a0a;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
   .mark-badge::after{
     content:"";position:absolute;inset:-5px;border-radius:15px;
     border:1px solid rgba(245,196,81,.35);
@@ -182,53 +194,52 @@
 
   .mark-text h1{
     font-family:'Cormorant Garamond',serif;
-    font-size:30px;font-weight:700;letter-spacing:2px;line-height:1;
+    font-size:28px;font-weight:700;letter-spacing:2px;line-height:1;
     background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(0 2px 12px rgba(245,196,81,.35));
+    filter:drop-shadow(0 2px 10px rgba(245,196,81,.35));
   }
   .mark-text span{
-    font-size:8.5px;letter-spacing:5.5px;color:var(--muted);font-weight:500;
-    display:block;margin-top:5px;
+    font-size:8px;letter-spacing:5px;color:var(--muted);font-weight:500;
+    display:block;margin-top:4px;
   }
 
   .brand-tagline{
-    font-size:13px;line-height:1.7;color:rgba(244,241,234,.62);
-    font-weight:300;margin-bottom:22px;
+    font-size:12.5px;line-height:1.65;color:rgba(244,241,234,.65);
+    font-weight:300;margin-bottom:18px;
   }
   .brand-tagline em{color:var(--gold);font-style:normal;font-weight:500}
 
-  .features{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
+  .features{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
   .feature{
-    display:flex;align-items:center;gap:11px;
-    padding:9px 12px;border-radius:12px;
+    display:flex;align-items:center;gap:10px;
+    padding:8px 10px;border-radius:11px;
     background:rgba(255,255,255,.03);
     border:1px solid rgba(255,255,255,.06);
-    backdrop-filter:blur(8px);
-    -webkit-backdrop-filter:blur(8px);
     animation:featureIn .7s both;
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
-    .feature{background:rgba(255,255,255,.05)}
   }
   .feature:nth-child(1){animation-delay:.1s}
   .feature:nth-child(2){animation-delay:.2s}
   .feature:nth-child(3){animation-delay:.3s}
   .feature:nth-child(4){animation-delay:.4s}
-  @keyframes featureIn{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
+  @keyframes featureIn{from{opacity:0;transform:translate3d(-16px,0,0)}to{opacity:1;transform:none}}
   .feature-ic{
-    width:28px;height:28px;border-radius:8px;flex-shrink:0;
+    width:26px;height:26px;border-radius:7px;flex-shrink:0;
     display:grid;place-items:center;
     background:rgba(245,196,81,.10);
     border:1px solid rgba(245,196,81,.25);
-    color:var(--gold);font-size:11px;
+    color:var(--gold);font-size:10px;
   }
-  .feature-t{font-size:11.5px;font-weight:500;color:rgba(244,241,234,.85);letter-spacing:.2px}
-  .feature-s{font-size:9.5px;color:rgba(244,241,234,.4);margin-top:1px}
+  .feature-t{font-size:11px;font-weight:500;color:rgba(244,241,234,.85);letter-spacing:.2px}
+  .feature-s{font-size:9px;color:rgba(244,241,234,.4);margin-top:1px}
 
-  .brand-foot{display:flex;align-items:center;gap:9px;font-size:10px;color:rgba(244,241,234,.38);letter-spacing:.4px}
+  .brand-foot{
+    display:flex;align-items:center;gap:8px;font-size:9.5px;
+    color:rgba(244,241,234,.4);letter-spacing:.4px;
+    padding-top:12px;border-top:1px solid rgba(255,255,255,.06);
+  }
   .status-dot{
-    width:7px;height:7px;border-radius:50%;background:#3ddc84;
+    width:6px;height:6px;border-radius:50%;background:#3ddc84;
     box-shadow:0 0 0 0 rgba(61,220,132,.6);
     animation:livePulse 2s infinite;flex-shrink:0;
   }
@@ -238,72 +249,141 @@
     100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}
   }
 
-  /* ============ LOGIN CARD (form-only, on demand) ============ */
+  /* ============ CENTER CTA AREA ============ */
+  .cta-zone{
+    position:fixed;inset:0;z-index:7;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    pointer-events:none;padding:20px;
+  }
+  .cta-inner{
+    pointer-events:auto;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    transition:opacity .4s ease, transform .4s cubic-bezier(.2,.7,.2,1);
+  }
+  .cta-zone.hidden .cta-inner{
+    opacity:0;transform:translate3d(0,20px,0) scale(.96);pointer-events:none;
+  }
+  .cta-eyebrow{
+    font-size:9.5px;letter-spacing:3px;text-transform:uppercase;
+    color:rgba(245,196,81,.75);font-weight:600;margin-bottom:14px;
+    display:inline-flex;align-items:center;gap:10px;
+  }
+  .cta-eyebrow::before,.cta-eyebrow::after{
+    content:"";width:28px;height:1px;background:linear-gradient(90deg,transparent,rgba(245,196,81,.5));
+  }
+  .cta-eyebrow::after{background:linear-gradient(90deg,rgba(245,196,81,.5),transparent)}
+
+  .cta-headline{
+    font-family:'Cormorant Garamond',serif;
+    font-size:clamp(28px,4vw,44px);font-weight:600;line-height:1.15;
+    color:#fff;margin-bottom:10px;letter-spacing:.3px;
+    max-width:520px;
+  }
+  .cta-headline span{
+    background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .cta-sub{
+    font-size:13px;color:rgba(244,241,234,.55);font-weight:300;
+    line-height:1.6;margin-bottom:28px;max-width:380px;
+  }
+
+  /* hero CTA pill */
+  .launcher{
+    position:relative;
+    display:inline-flex;align-items:center;gap:12px;
+    padding:16px 30px 16px 24px;
+    border-radius:999px;
+    background:linear-gradient(135deg,#FFE08A 0%,var(--gold) 45%,var(--gold-2) 100%);
+    border:1px solid rgba(255,255,255,.4);
+    color:#0a0a0a;
+    font-size:14px;font-weight:700;letter-spacing:.5px;
+    cursor:pointer;
+    box-shadow:0 18px 50px rgba(245,196,81,.5), 0 0 0 1px rgba(255,255,255,.08) inset, inset 0 1px 0 rgba(255,255,255,.75);
+    transition:transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s, opacity .3s;
+    -webkit-tap-highlight-color:transparent;
+    font-family:inherit;
+    overflow:hidden;
+  }
+  .launcher::before{
+    content:"";position:absolute;top:0;left:-120%;width:55%;height:100%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);
+    transform:skewX(-20deg);
+    animation:shine 4.5s ease-in-out infinite;
+  }
+  @keyframes shine{0%,70%{left:-120%}100%{left:160%}}
+  .launcher i{font-size:14px}
+  .launcher:hover{transform:translateY(-3px);box-shadow:0 24px 60px rgba(245,196,81,.65), inset 0 1px 0 rgba(255,255,255,.85)}
+  .launcher:active{transform:translateY(-1px) scale(.98)}
+  .launcher:focus-visible{outline:2px solid #fff;outline-offset:5px}
+  .launcher .pulse-dot{
+    width:8px;height:8px;border-radius:50%;background:#0a0a0a;
+    box-shadow:0 0 0 0 rgba(10,10,10,.5);
+    animation:dotPulse 2.2s infinite;
+  }
+  @keyframes dotPulse{
+    0%{box-shadow:0 0 0 0 rgba(10,10,10,.5)}
+    70%{box-shadow:0 0 0 8px rgba(10,10,10,0)}
+    100%{box-shadow:0 0 0 0 rgba(10,10,10,0)}
+  }
+  .cta-hint{
+    font-size:10.5px;color:rgba(244,241,234,.35);margin-top:16px;
+    letter-spacing:.4px;
+  }
+  .cta-hint kbd{
+    display:inline-block;padding:2px 6px;border-radius:5px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+    font-family:inherit;font-size:9.5px;color:rgba(244,241,234,.6);
+    margin:0 2px;
+  }
+
+  /* ============ LOGIN CARD (form-only) ============ */
   .card-stage{
-    position:fixed;inset:0;z-index:8;
+    position:fixed;inset:0;z-index:9;
     display:flex;align-items:center;justify-content:center;
-    pointer-events:none;
-    padding:20px;
-    perspective:1400px;
+    pointer-events:none;padding:20px;perspective:1400px;
   }
   .card{
     position:relative;
-    width:min(380px, 100%);
-    max-height:calc(100vh - 40px);
-    overflow-y:auto;
+    width:min(380px,100%);
+    max-height:calc(100vh - 40px);overflow-y:auto;
     border-radius:22px;
-    background:
-      linear-gradient(140deg,rgba(255,255,255,.075),rgba(255,255,255,.015) 40%,rgba(245,196,81,.04) 100%);
-    border:1px solid rgba(245,196,81,.24);
+    background:linear-gradient(140deg,rgba(255,255,255,.08),rgba(255,255,255,.015) 40%,rgba(245,196,81,.05));
+    border:1px solid rgba(245,196,81,.26);
     backdrop-filter:blur(26px) saturate(160%);
     -webkit-backdrop-filter:blur(26px) saturate(160%);
     box-shadow:
       0 30px 90px rgba(0,0,0,.75),
       0 0 0 1px rgba(255,255,255,.04) inset,
       0 1px 0 rgba(255,255,255,.10) inset,
-      0 0 60px rgba(245,196,81,.12);
+      0 0 60px rgba(245,196,81,.14);
     padding:26px 24px 22px;
     transform-origin:center bottom;
     transition:opacity .4s ease, transform .45s cubic-bezier(.2,.7,.2,1), visibility .4s;
     pointer-events:auto;
-    scrollbar-width:thin;
-    scrollbar-color:rgba(245,196,81,.3) transparent;
+    scrollbar-width:thin;scrollbar-color:rgba(245,196,81,.3) transparent;
   }
   .card::-webkit-scrollbar{width:6px}
   .card::-webkit-scrollbar-thumb{background:rgba(245,196,81,.3);border-radius:3px}
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
     .card{background:linear-gradient(140deg,rgba(22,22,24,.96),rgba(10,10,12,.98))}
   }
-
-  /* sheen */
   .card::before{
     content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;
     background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.08) 45%,rgba(245,196,81,.10) 50%,transparent 65%);
     background-size:300% 100%;
     animation:sheen 9s ease-in-out infinite;
-    mix-blend-mode:overlay;
-    contain:strict;
+    mix-blend-mode:overlay;contain:strict;
   }
   @keyframes sheen{0%,100%{background-position:200% 0}50%{background-position:-100% 0}}
+  .card.closed{opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,40px,0) scale(.94)}
 
-  /* hidden state — card is NOT rendered until called */
-  .card.closed{
-    opacity:0;
-    visibility:hidden;
-    pointer-events:none;
-    transform:translate3d(0,40px,0) scale(.94);
-  }
-
-  /* close button */
   .card-close{
     position:absolute;top:12px;right:12px;z-index:3;
     width:28px;height:28px;border-radius:50%;
-    background:rgba(255,255,255,.05);
-    border:1px solid rgba(255,255,255,.10);
-    color:rgba(255,255,255,.55);
-    cursor:pointer;display:grid;place-items:center;
-    font-size:11px;transition:all .25s;
-    -webkit-tap-highlight-color:transparent;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;
+    font-size:11px;transition:all .25s;-webkit-tap-highlight-color:transparent;
   }
   .card-close:hover{background:rgba(245,196,81,.15);border-color:rgba(245,196,81,.5);color:var(--gold);transform:rotate(90deg)}
   .card-close:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -314,7 +394,6 @@
     color:var(--gold);font-weight:600;margin-bottom:12px;
   }
   .eyebrow::before{content:"";width:18px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
-
   h2.title{
     font-family:'Cormorant Garamond',serif;
     font-size:24px;font-weight:600;line-height:1.18;letter-spacing:.2px;
@@ -326,16 +405,13 @@
   }
   .subtitle{font-size:11.5px;color:var(--muted);font-weight:300;line-height:1.55;margin-bottom:18px}
 
-  /* role switch */
   .role-wrap{position:relative;margin-bottom:14px}
   .role-label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.85);font-weight:600;margin-bottom:7px;display:block}
   .role-switch{
     position:relative;display:grid;grid-template-columns:1fr 1fr;
-    background:rgba(0,0,0,.35);
-    border:1px solid rgba(255,255,255,.08);
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);
     border-radius:13px;padding:4px;
-    backdrop-filter:blur(10px);
-    -webkit-backdrop-filter:blur(10px);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
     .role-switch{background:rgba(0,0,0,.55)}
@@ -346,18 +422,15 @@
     background:linear-gradient(135deg,rgba(245,196,81,.28),rgba(201,150,46,.14));
     border:1px solid rgba(245,196,81,.55);
     box-shadow:0 6px 22px rgba(245,196,81,.28), inset 0 1px 0 rgba(255,255,255,.25);
-    transition:transform .45s cubic-bezier(.3,1.4,.5,1);
-    z-index:0;will-change:transform;
+    transition:transform .45s cubic-bezier(.3,1.4,.5,1);z-index:0;will-change:transform;
   }
   .role-switch.admin .role-indicator{transform:translate3d(100%,0,0)}
   .role-btn{
     position:relative;z-index:1;background:transparent;border:none;cursor:pointer;
     padding:9px 4px;border-radius:10px;
     display:flex;flex-direction:column;align-items:center;gap:4px;
-    color:rgba(244,241,234,.55);
-    font-size:10px;font-weight:500;letter-spacing:.2px;
-    transition:color .3s;
-    -webkit-tap-highlight-color:transparent;
+    color:rgba(244,241,234,.55);font-size:10px;font-weight:500;letter-spacing:.2px;
+    transition:color .3s;-webkit-tap-highlight-color:transparent;
   }
   .role-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .role-btn i{font-size:12px;transition:color .3s,transform .3s,filter .3s}
@@ -366,29 +439,21 @@
   .role-btn .role-sub{font-size:7.5px;opacity:.55;letter-spacing:.3px;font-weight:400}
   .role-btn.active .role-sub{opacity:.8}
 
-  /* inputs */
   .field{margin-bottom:10px;position:relative}
-  .field label{
-    font-size:9px;letter-spacing:1.6px;text-transform:uppercase;
-    color:rgba(245,196,81,.8);font-weight:600;margin-bottom:6px;display:block;
-  }
+  .field label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.8);font-weight:600;margin-bottom:6px;display:block}
   .input-shell{
     position:relative;display:flex;align-items:center;
-    background:rgba(0,0,0,.35);
-    border:1px solid rgba(255,255,255,.10);
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.10);
     border-radius:11px;padding:0 13px;
-    transition:border-color .35s,background .35s,box-shadow .35s;
-    overflow:hidden;
+    transition:border-color .35s,background .35s,box-shadow .35s;overflow:hidden;
   }
   .input-shell::before{
     content:"";position:absolute;inset:0;border-radius:11px;pointer-events:none;
     background:linear-gradient(120deg,transparent,rgba(245,196,81,.10),transparent);
-    background-size:200% 100%;background-position:200% 0;
-    transition:background-position .6s;
+    background-size:200% 100%;background-position:200% 0;transition:background-position .6s;
   }
   .input-shell:focus-within{
-    border-color:rgba(245,196,81,.65);
-    background:rgba(0,0,0,.55);
+    border-color:rgba(245,196,81,.65);background:rgba(0,0,0,.55);
     box-shadow:0 0 0 4px rgba(245,196,81,.10), 0 8px 30px rgba(245,196,81,.15);
   }
   .input-shell:focus-within::before{background-position:-200% 0}
@@ -402,8 +467,7 @@
   .input-shell input::placeholder{color:rgba(255,255,255,.28)}
   .toggle-pw{
     background:none;border:none;color:rgba(255,255,255,.35);cursor:pointer;
-    font-size:11px;padding:5px;transition:color .2s;
-    -webkit-tap-highlight-color:transparent;
+    font-size:11px;padding:5px;transition:color .2s;-webkit-tap-highlight-color:transparent;
   }
   .toggle-pw:hover{color:var(--gold)}
   .toggle-pw:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
@@ -423,11 +487,9 @@
   .forgot{font-size:10.5px;color:rgba(245,196,81,.8);text-decoration:none;transition:color .2s;font-weight:500}
   .forgot:hover{color:#fff}
 
-  /* submit */
   .submit{
     position:relative;width:100%;border:none;cursor:pointer;
-    padding:12px;border-radius:11px;
-    font-size:12px;font-weight:700;letter-spacing:.5px;
+    padding:12px;border-radius:11px;font-size:12px;font-weight:700;letter-spacing:.5px;
     color:#0a0a0a;
     background:linear-gradient(135deg,#FFE08A 0%,var(--gold) 45%,var(--gold-2) 100%);
     box-shadow:0 8px 26px rgba(245,196,81,.32), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 8px rgba(138,106,30,.5);
@@ -440,16 +502,13 @@
   .submit::before{
     content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;
     background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
-    transform:skewX(-20deg);
-    animation:shine 4.5s ease-in-out infinite;
+    transform:skewX(-20deg);animation:shine 4.5s ease-in-out infinite;
   }
-  @keyframes shine{0%,70%{left:-120%}100%{left:160%}}
   .submit:hover{transform:translate3d(0,-2px,0);box-shadow:0 12px 34px rgba(245,196,81,.5), inset 0 1px 0 rgba(255,255,255,.8)}
   .submit:active{transform:translate3d(0,0,0) scale(.99)}
   .submit .btn-text{position:relative;z-index:1}
   .submit i{position:relative;z-index:1;font-size:10px;transition:transform .3s}
   .submit:hover i{transform:translateX(4px)}
-
   .submit.loading{pointer-events:none;color:transparent}
   .submit.loading .btn-text, .submit.loading i{opacity:0}
   .submit.loading::after{
@@ -458,7 +517,6 @@
     animation:spin .8s linear infinite;
   }
   @keyframes spin{to{transform:rotate(360deg)}}
-
   .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:rip .7s ease-out;pointer-events:none}
   @keyframes rip{to{transform:scale(3.5);opacity:0}}
 
@@ -470,8 +528,7 @@
   .sso{
     display:flex;align-items:center;justify-content:center;gap:6px;
     padding:9px;border-radius:10px;
-    background:rgba(255,255,255,.035);
-    border:1px solid rgba(255,255,255,.09);
+    background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);
     color:rgba(244,241,234,.75);font-size:10.5px;font-weight:500;letter-spacing:.2px;
     cursor:pointer;transition:background .3s,border-color .3s,color .3s,transform .3s;
     -webkit-tap-highlight-color:transparent;
@@ -479,16 +536,13 @@
   .sso:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .sso:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.4);color:#fff;transform:translate3d(0,-1px,0)}
   .sso i{font-size:12px;color:var(--gold)}
-
   .foot-note{text-align:center;font-size:10px;color:rgba(244,241,234,.4);line-height:1.6}
   .foot-note a{color:rgba(245,196,81,.85);text-decoration:none;font-weight:500;border-bottom:1px solid rgba(245,196,81,.25);transition:color .2s,border-color .2s}
   .foot-note a:hover{color:#fff;border-color:#fff}
 
-  /* auth status */
   .auth-status{
-    font-size:10.5px;line-height:1.5;border-radius:9px;
-    padding:8px 11px;margin-bottom:10px;
-    display:none;align-items:flex-start;gap:7px;
+    font-size:10.5px;line-height:1.5;border-radius:9px;padding:8px 11px;
+    margin-bottom:10px;display:none;align-items:flex-start;gap:7px;
   }
   .auth-status.show{display:flex}
   .auth-status i{font-size:10px;margin-top:2px;flex-shrink:0}
@@ -497,13 +551,11 @@
   .auth-status.success{background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35);color:#b3ffcf}
   .auth-status.success i{color:#3ddc84}
 
-  /* signed-in view */
   .signed-in{padding:6px 0 4px;text-align:center;display:none}
   .signed-in.show{display:block}
   .signed-in .check-ring{
     width:56px;height:56px;border-radius:50%;margin:0 auto 12px;
-    display:grid;place-items:center;
-    background:rgba(61,220,132,.12);
+    display:grid;place-items:center;background:rgba(61,220,132,.12);
     border:2px solid rgba(61,220,132,.5);
     animation:popIn .5s cubic-bezier(.3,1.4,.5,1) both;
   }
@@ -525,86 +577,44 @@
   }
   .signed-in .signout-btn:hover{background:rgba(245,196,81,.12);border-color:var(--gold);transform:translateY(-1px)}
 
-  /* ============ LAUNCHER PILL ============ */
-  .launcher{
-    position:fixed;bottom:24px;left:50%;transform:translate3d(-50%,0,0);
-    z-index:20;
-    display:inline-flex;align-items:center;gap:9px;
-    padding:11px 20px 11px 15px;
-    border-radius:999px;
-    background:linear-gradient(135deg,rgba(245,196,81,.95),rgba(201,150,46,.95));
-    border:1px solid rgba(255,255,255,.35);
-    color:#0a0a0a;
-    font-size:12.5px;font-weight:700;letter-spacing:.4px;
-    cursor:pointer;
-    box-shadow:0 14px 40px rgba(245,196,81,.45), 0 0 0 1px rgba(255,255,255,.08) inset, inset 0 1px 0 rgba(255,255,255,.7);
-    transition:transform .3s cubic-bezier(.2,.7,.2,1), opacity .3s, box-shadow .3s;
-    -webkit-tap-highlight-color:transparent;
-    font-family:inherit;
-  }
-  .launcher i{font-size:12px}
-  .launcher:hover{transform:translate3d(-50%,-2px,0);box-shadow:0 18px 50px rgba(245,196,81,.6), inset 0 1px 0 rgba(255,255,255,.8)}
-  .launcher:active{transform:translate3d(-50%,0,0) scale(.97)}
-  .launcher:focus-visible{outline:2px solid #fff;outline-offset:4px}
-  .launcher.hidden{opacity:0;pointer-events:none;transform:translate3d(-50%,16px,0)}
-  .launcher .pulse-dot{
-    width:8px;height:8px;border-radius:50%;background:#0a0a0a;
-    box-shadow:0 0 0 0 rgba(10,10,10,.5);
-    animation:dotPulse 2.2s infinite;
-  }
-  @keyframes dotPulse{
-    0%{box-shadow:0 0 0 0 rgba(10,10,10,.5)}
-    70%{box-shadow:0 0 0 8px rgba(10,10,10,0)}
-    100%{box-shadow:0 0 0 0 rgba(10,10,10,0)}
-  }
-
   /* ============ RESPONSIVE ============ */
-  @media (max-width:1100px){
-    .brand-screen{max-width:280px}
+  @media (max-width:1180px){
+    .brand-screen{width:290px;padding:20px 18px}
     .brand-tagline{font-size:12px}
+    .feature-t{font-size:10.5px}
   }
-  @media (max-width:920px){
+  @media (max-width:980px){
     .w-chart,.w-bars,.w-gauge,.w-ticker,.w-radial{display:none}
     .brand-screen{
-      position:static;transform:none;max-width:100%;
-      padding:16px 18px;pointer-events:auto;
-      display:flex;flex-direction:column;align-items:center;text-align:center;
+      position:static;transform:none;width:100%;max-width:440px;
+      margin:0 auto;pointer-events:auto;
     }
-    .brand-screen .mark{justify-content:center}
     .features{display:none}
-    .brand-foot{justify-content:center}
-    .card-stage{padding:12px}
-    .card{width:min(420px,100%);padding:24px 20px 20px}
+    .cta-zone{position:relative;min-height:auto;padding:16px}
+    .brand-screen,.cta-zone{padding-top:40px}
   }
   @media (max-width:560px){
-    .card{border-radius:20px}
+    .card{border-radius:20px;padding:22px 18px 18px}
     h2.title{font-size:22px}
     .sso-row{grid-template-columns:1fr}
-    .launcher{bottom:16px;padding:10px 16px 10px 13px;font-size:11.5px}
-    .brand-screen .mark-text h1{font-size:26px}
-    .mark-badge{width:42px;height:42px}
-    .mark-badge i{font-size:19px}
+    .launcher{padding:14px 24px 14px 20px;font-size:13px}
+    .cta-headline{font-size:26px}
   }
 
-  /* reduced motion */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{
-      animation-duration:.001ms!important;
-      animation-iteration-count:1!important;
-      transition-duration:.001ms!important;
-      scroll-behavior:auto!important;
+      animation-duration:.001ms!important;animation-iteration-count:1!important;
+      transition-duration:.001ms!important;scroll-behavior:auto!important;
     }
     .orb,.widget,.mark-badge{animation:none!important}
     .ticker-track{animation:none!important}
     .card{transition:none!important}
   }
-
   .no-js .widget-layer, .no-js #constellation{display:none}
 </style>
 </head>
 <body>
 
-<!-- Global error safety net -->
 <script>
   window.addEventListener('error', function(){ if (window.__jasiriNotify) window.__jasiriNotify('Something went wrong — please retry.'); }, true);
   window.addEventListener('unhandledrejection', function(){ if (window.__jasiriNotify) window.__jasiriNotify('Something went wrong — please retry.'); });
@@ -687,7 +697,7 @@
   </div>
 </div>
 
-<!-- ================= BRAND INFO ON SCREEN (always visible) ================= -->
+<!-- ================= BRAND DOCK ================= -->
 <aside class="brand-screen" aria-label="About Jasiri Portal">
   <div class="mark">
     <div class="mark-badge" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
@@ -738,14 +748,28 @@
   </div>
 </aside>
 
-<!-- ================= LOGIN CARD (form-only, on demand) ================= -->
+<!-- ================= CENTER CTA ================= -->
+<div class="cta-zone" id="ctaZone">
+  <div class="cta-inner">
+    <div class="cta-eyebrow">Jasiri Portal</div>
+    <h2 class="cta-headline">Your operations,<br><span>ready when you are.</span></h2>
+    <p class="cta-sub">Sign in to access dashboards, workflows, and the live operational feed for KazInni.</p>
+    <button class="launcher" id="launcher" type="button" aria-expanded="false" aria-controls="card">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <i class="fas fa-lock" aria-hidden="true"></i>
+      <span id="launcherLabel">Sign in to Jasiri Portal</span>
+    </button>
+    <div class="cta-hint">Press <kbd>Enter</kbd> or click to open · <kbd>Esc</kbd> to dismiss</div>
+  </div>
+</div>
+
+<!-- ================= LOGIN CARD ================= -->
 <div class="card-stage">
   <section class="card closed" id="card" aria-label="Sign in to Jasiri Portal" aria-hidden="true">
     <button class="card-close" id="cardClose" type="button" aria-label="Close sign in">
       <i class="fas fa-times"></i>
     </button>
 
-    <!-- SIGN-IN VIEW -->
     <div id="signinView">
       <div class="eyebrow"><i class="fas fa-fingerprint"></i> Secure sign in</div>
       <h2 class="title">How would you like<br>to <span>sign in today?</span></h2>
@@ -818,7 +842,6 @@
       </p>
     </div>
 
-    <!-- SIGNED-IN VIEW -->
     <div class="signed-in" id="signedInView">
       <div class="check-ring"><i class="fas fa-check"></i></div>
       <h3>Welcome back</h3>
@@ -833,13 +856,6 @@
     </div>
   </section>
 </div>
-
-<!-- ================= LAUNCHER PILL ================= -->
-<button class="launcher" id="launcher" type="button" aria-expanded="false" aria-controls="card">
-  <span class="pulse-dot" aria-hidden="true"></span>
-  <i class="fas fa-lock" aria-hidden="true"></i>
-  <span id="launcherLabel">Sign in</span>
-</button>
 
 <!-- ================= APP SCRIPT ================= -->
 <script type="module">
@@ -929,26 +945,25 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     } catch(e){}
   };
 
-  /* ============ CARD OPEN / CLOSE ============ */
+  /* ============ CARD OPEN / CLOSE + CTA SYNC ============ */
   (function initCard(){
     var card = document.getElementById('card');
     var launcher = document.getElementById('launcher');
     var closeBtn = document.getElementById('cardClose');
     var cardStage = document.querySelector('.card-stage');
+    var ctaZone = document.getElementById('ctaZone');
     if (!card || !launcher) return;
 
     var STORAGE_KEY = 'jasiri.card.open';
     var isOpen = false;
     try { isOpen = sessionStorage.getItem(STORAGE_KEY) === '1'; } catch(e){}
-    // Default: closed. Only open if user previously opened it in this session.
-    if (sessionStorage.getItem(STORAGE_KEY) === null) isOpen = false;
 
     function apply(next, persist){
       isOpen = !!next;
       card.classList.toggle('closed', !isOpen);
       card.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
-      launcher.classList.toggle('hidden', isOpen);
       launcher.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (ctaZone) ctaZone.classList.toggle('hidden', isOpen);
       if (persist){
         try { sessionStorage.setItem(STORAGE_KEY, isOpen ? '1' : '0'); } catch(e){}
       }
@@ -969,7 +984,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
       });
     }
 
-    // Click on the empty stage area closes the card (but not clicks inside)
     if (cardStage){
       addListener(cardStage, 'click', function(e){
         if (e.target === cardStage && isOpen){
@@ -978,7 +992,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
       });
     }
 
-    // Esc closes
     addListener(document, 'keydown', function(e){
       if (e.key === 'Escape' && isOpen){
         apply(false, true);
@@ -986,10 +999,7 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
       }
     });
 
-    // expose for auth flow (to auto-open on sign-out so user can re-auth)
-    window.__jasiriOpenCard = function(){
-      apply(true, true);
-    };
+    window.__jasiriOpenCard = function(){ apply(true, true); };
   })();
 
   /* ============ ROLE SWITCH ============ */
@@ -1100,7 +1110,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     var signOutBtn = document.getElementById('signOutBtn');
 
     if (!form || !submitBtn || !emailInput || !passwordInput) return;
-
     var submitting = false;
 
     function setLoading(on){
@@ -1181,7 +1190,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
         setLoading(false);
         clearAuthStatus();
         showSignedIn(user, resolvedRole);
-        // keep card open to show welcome
       } catch(err){
         clearTrackedTimeout(safetyId);
         setLoading(false);
@@ -1197,7 +1205,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
           showSignIn();
           clearAuthStatus();
           if (passwordInput) passwordInput.value = '';
-          // Re-open card so user sees the sign-in form
           if (window.__jasiriOpenCard) window.__jasiriOpenCard();
         } catch(err){
           window.__jasiriNotify('Could not sign out. Please try again.');
@@ -1208,8 +1215,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     try {
       onAuthStateChanged(auth, function(user){
         if (user){
-          // User is already signed in — do NOT auto-open the card.
-          // If they open the card, show the welcome view.
           var role = (window.__jasiriCurrentRole && window.__jasiriCurrentRole()) || 'operations';
           showSignedIn(user, role);
         } else {
@@ -1232,12 +1237,9 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     if (!ctx) return;
 
     var DPR = Math.min(window.devicePixelRatio || 1, 2);
-    var W = 0, H = 0;
-    var particles = [];
+    var W = 0, H = 0, particles = [];
     var mouse = { x: -9999, y: -9999, active: false };
-    var rafId = null;
-    var lastTime = 0;
-    var resizeTimer = null;
+    var rafId = null, lastTime = 0, resizeTimer = null;
 
     function buildParticles(){
       var count = Math.min(80, Math.floor((window.innerWidth * window.innerHeight) / 18000));
@@ -1258,14 +1260,10 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
         W = window.innerWidth; H = window.innerHeight;
         canvas.width = Math.floor(W * DPR);
         canvas.height = Math.floor(H * DPR);
-        canvas.style.width = W + 'px';
-        canvas.style.height = H + 'px';
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         buildParticles();
-      } catch(e){
-        if (rafId) cancelAnimationFrame(rafId);
-        rafId = null;
-      }
+      } catch(e){ if (rafId) cancelAnimationFrame(rafId); rafId = null; }
     }
     function step(dt){
       if (dt > 100) dt = 100;
@@ -1329,10 +1327,8 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
       } else { lastTime = 0; }
       rafId = requestAnimationFrame(safe(loop));
     }
-
     resize();
     rafLoops.push({ stop: function(){ if (rafId) cancelAnimationFrame(rafId); rafId = null; } });
-
     addListener(window, 'resize', function(){
       if (resizeTimer) clearTrackedTimeout(resizeTimer);
       resizeTimer = setTrackedTimeout(resize, 180);
@@ -1340,7 +1336,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     addListener(window, 'mousemove', function(e){ mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; }, { passive: true });
     addListener(window, 'mouseleave', function(){ mouse.active = false; mouse.x = -9999; mouse.y = -9999; }, { passive: true });
     addListener(window, 'blur', function(){ mouse.active = false; });
-
     lastTime = 0;
     rafId = requestAnimationFrame(safe(loop));
   })();
