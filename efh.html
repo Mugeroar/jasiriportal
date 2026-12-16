@@ -20,7 +20,7 @@
   input,button,textarea,select{user-select:text;font-family:inherit}
   button{font-family:inherit}
 
-  /* bg */
+  /* background */
   .bg{position:fixed;inset:0;z-index:0;overflow:hidden;
     background:radial-gradient(1200px 700px at 15% 10%, rgba(245,196,81,0.08), transparent 55%),
                radial-gradient(1000px 800px at 88% 90%, rgba(201,150,46,0.07), transparent 55%),
@@ -99,7 +99,7 @@
   .btn-add:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(245,196,81,.5)}
   .btn-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
-  /* KPI strip */
+  /* KPIs */
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
   .kpi{position:relative;padding:16px 18px 14px;border-radius:16px;
     background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 55%,rgba(245,196,81,.03));
@@ -114,10 +114,7 @@
   .kpi .k-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(245,196,81,.10);border:1px solid rgba(245,196,81,.25);color:var(--gold);font-size:12px}
   .kpi .k-val{font-size:24px;font-weight:800;color:#fff;letter-spacing:-.7px;line-height:1;font-variant-numeric:tabular-nums}
   .kpi .k-sub{font-size:10px;color:rgba(244,241,234,.45);margin-top:6px}
-  .kpi .k-sub.up{color:var(--ok)}
-  .kpi .k-sub.down{color:var(--bad)}
 
-  /* 2-col layout */
   .grid-2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}
   .panel{position:relative;padding:18px 18px 14px;border-radius:20px;
     background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 55%,rgba(245,196,81,.03));
@@ -126,7 +123,7 @@
     box-shadow:0 22px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
     overflow:hidden}
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .panel{background:rgba(16,16,18,.94)} }
-  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
   .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:#fff;letter-spacing:.3px;display:flex;align-items:center;gap:9px}
   .panel-head h4 i{color:var(--gold);font-size:14px}
   .panel-head .count{font-size:10px;padding:3px 9px;border-radius:999px;background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.35);color:var(--gold);font-weight:600;letter-spacing:.3px}
@@ -140,42 +137,95 @@
   .spark-dot{fill:#F5C451;filter:drop-shadow(0 0 8px #F5C451)}
   .spark-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:rgba(244,241,234,.35);text-align:center;line-height:1.5}
 
-  /* lists */
-  .list{display:flex;flex-direction:column;gap:7px;max-height:340px;overflow-y:auto;padding-right:4px}
-  .list::-webkit-scrollbar{width:5px}
-  .list::-webkit-scrollbar-thumb{background:rgba(245,196,81,.3);border-radius:3px}
-  .row{
-    display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;
+  /* toolbar */
+  .toolbar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:10px 12px;border-radius:12px;
     background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);
-    transition:background .3s,border-color .3s;
+    margin-bottom:12px;
   }
-  .row:hover{background:rgba(245,196,81,.07);border-color:rgba(245,196,81,.3)}
-  .row .r-ic{width:30px;height:30px;border-radius:8px;flex-shrink:0;display:grid;place-items:center;font-size:12px;background:rgba(245,196,81,.10);border:1px solid rgba(245,196,81,.25);color:var(--gold)}
-  .row .r-ic.in{color:#3ddc84;border-color:rgba(61,220,132,.35);background:rgba(61,220,132,.10)}
-  .row .r-ic.out{color:#ff8c8c;border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.10)}
-  .row .r-meta{flex:1;min-width:0}
-  .row .r-meta b{font-size:11.5px;font-weight:600;color:#fff;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .row .r-meta span{font-size:10px;color:rgba(244,241,234,.45);letter-spacing:.3px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .row .r-amt{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .row .r-amt.in{color:#3ddc84}
-  .row .r-amt.out{color:#ff8c8c}
-  .row .r-badge{font-size:8.5px;font-weight:700;letter-spacing:.4px;padding:2px 7px;border-radius:999px;flex-shrink:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:rgba(244,241,234,.6);text-transform:uppercase}
-  .row .r-badge.esh{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.35);color:#3ddc84}
-  .row .r-badge.eph{background:rgba(255,160,80,.12);border-color:rgba(255,160,80,.35);color:#ffb066}
-  .row .r-badge.elh{background:rgba(100,160,255,.12);border-color:rgba(100,160,255,.35);color:#8ec0ff}
-  .row .r-badge.efh{background:rgba(245,196,81,.12);border-color:rgba(245,196,81,.35);color:var(--gold)}
+  .toolbar label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(245,196,81,.75);font-weight:600}
+  .toolbar select, .toolbar input{
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
+    border-radius:8px;padding:7px 10px;font-size:11px;color:#fff;outline:none;
+    transition:border-color .25s, background .25s;
+  }
+  .toolbar select:focus, .toolbar input:focus{border-color:rgba(245,196,81,.6);background:rgba(0,0,0,.55)}
+  .toolbar select{appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23F5C451'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:9px}
+  .toolbar select option{background:#16161a;color:#fff}
+  .toolbar .spacer{flex:1}
+  .toolbar .tb-reset{
+    font-size:10px;font-weight:600;letter-spacing:.3px;
+    color:rgba(245,196,81,.85);background:none;border:none;cursor:pointer;
+    padding:4px 8px;border-radius:6px;transition:background .2s;
+  }
+  .toolbar .tb-reset:hover{background:rgba(245,196,81,.12);color:#fff}
 
-  .row .r-actions{display:flex;gap:5px;flex-shrink:0}
-  .row .r-btn{
+  /* tables */
+  .table-wrap{position:relative;overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.18)}
+  .table-wrap::-webkit-scrollbar{height:8px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(245,196,81,.3);border-radius:4px}
+  table.data{
+    width:100%;border-collapse:collapse;font-size:11.5px;color:rgba(244,241,234,.85);
+  }
+  table.data thead th{
+    text-align:left;padding:10px 12px;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;
+    color:rgba(245,196,81,.8);font-weight:700;border-bottom:1px solid rgba(245,196,81,.18);
+    background:rgba(255,255,255,.02);white-space:nowrap;user-select:none;
+    cursor:pointer;transition:color .2s,background .2s;
+  }
+  table.data thead th:hover{color:#fff;background:rgba(245,196,81,.06)}
+  table.data thead th.sortable::after{content:" ⇅";font-size:8px;opacity:.5}
+  table.data thead th.sort-asc::after{content:" ▲";opacity:1;color:var(--gold)}
+  table.data thead th.sort-desc::after{content:" ▼";opacity:1;color:var(--gold)}
+  table.data thead th.no-sort::after{content:""}
+  table.data tbody tr{
+    border-bottom:1px solid rgba(255,255,255,.04);
+    transition:background .2s;
+  }
+  table.data tbody tr:hover{background:rgba(245,196,81,.06)}
+  table.data tbody tr:last-child{border-bottom:none}
+  table.data tbody td{padding:9px 12px;white-space:nowrap;vertical-align:middle}
+  table.data tbody td.wrap{white-space:normal;max-width:280px;line-height:1.4}
+  table.data tbody td.right{text-align:right;font-variant-numeric:tabular-nums}
+  table.data tbody td.amount.in{color:#3ddc84;font-weight:700}
+  table.data tbody td.amount.out{color:#ff8c8c;font-weight:700}
+
+  .src-badge{
+    display:inline-block;font-size:8.5px;font-weight:700;letter-spacing:.4px;
+    padding:2px 7px;border-radius:999px;text-transform:uppercase;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:rgba(244,241,234,.6);
+  }
+  .src-badge.efh{background:rgba(245,196,81,.12);border-color:rgba(245,196,81,.35);color:var(--gold)}
+  .src-badge.esh{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.35);color:#3ddc84}
+  .src-badge.eph{background:rgba(255,160,80,.12);border-color:rgba(255,160,80,.35);color:#ffb066}
+  .src-badge.elh{background:rgba(100,160,255,.12);border-color:rgba(100,160,255,.35);color:#8ec0ff}
+  .src-badge.erh{background:rgba(80,220,200,.12);border-color:rgba(80,220,200,.35);color:#5fd9c2}
+  .src-badge.emh{background:rgba(180,140,255,.12);border-color:rgba(180,140,255,.35);color:#c3a3ff}
+
+  .type-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+  .type-badge.income{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .type-badge.expense{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+
+  .status-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+  .status-badge.paid{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .status-badge.unpaid{background:rgba(245,196,81,.12);color:var(--gold);border:1px solid rgba(245,196,81,.35)}
+  .status-badge.overdue{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+
+  .row-actions{display:flex;gap:5px;justify-content:flex-end}
+  .row-btn{
     width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);
     background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);cursor:pointer;
     display:grid;place-items:center;font-size:10px;transition:all .2s;
   }
-  .row .r-btn:hover{background:rgba(245,196,81,.12);border-color:rgba(245,196,81,.4);color:var(--gold)}
-  .row .r-btn.ok:hover{background:rgba(61,220,132,.15);border-color:rgba(61,220,132,.5);color:#3ddc84}
-  .row .r-btn.bad:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.5);color:#ff8c8c}
+  .row-btn:hover{background:rgba(245,196,81,.12);border-color:rgba(245,196,81,.4);color:var(--gold)}
+  .row-btn.ok:hover{background:rgba(61,220,132,.15);border-color:rgba(61,220,132,.5);color:#3ddc84}
+  .row-btn.bad:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.5);color:#ff8c8c}
 
-  /* tabs for invoices/purchases */
+  .empty{padding:30px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6}
+  .empty i{display:block;font-size:22px;color:rgba(245,196,81,.35);margin-bottom:8px}
+
+  /* tabs */
   .tabs{display:flex;gap:6px;margin-bottom:12px}
   .tab{
     padding:7px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.08);
@@ -186,13 +236,74 @@
   .tab:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.35);color:#fff}
   .tab.active{background:rgba(245,196,81,.14);border-color:rgba(245,196,81,.55);color:var(--gold)}
 
-  .empty{padding:26px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6}
-  .empty i{display:block;font-size:22px;color:rgba(245,196,81,.35);margin-bottom:8px}
+  /* detail drawer */
+  .drawer-backdrop{
+    position:fixed;inset:0;z-index:90;
+    background:rgba(0,0,0,.55);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .25s,visibility .25s;
+  }
+  .drawer-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+  .drawer{
+    position:fixed;top:0;right:0;bottom:0;z-index:91;
+    width:min(420px,100vw);
+    background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
+    border-left:1px solid rgba(245,196,81,.3);
+    box-shadow:-20px 0 80px rgba(0,0,0,.75);
+    transform:translateX(100%);
+    transition:transform .35s cubic-bezier(.2,.7,.2,1);
+    display:flex;flex-direction:column;
+  }
+  .drawer.open{transform:translateX(0)}
+  .drawer-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
+  .drawer-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .drawer-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s}
+  .drawer-close:hover{background:rgba(245,196,81,.15);border-color:rgba(245,196,81,.5);color:var(--gold);transform:rotate(90deg)}
+  .drawer-body{padding:18px 20px;overflow-y:auto;flex:1}
+  .drawer-body::-webkit-scrollbar{width:6px}
+  .drawer-body::-webkit-scrollbar-thumb{background:rgba(245,196,81,.3);border-radius:3px}
+  .drawer-kv{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+  .drawer-kv .kv{display:flex;flex-direction:column;gap:4px}
+  .drawer-kv .kv label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(245,196,81,.75);font-weight:600}
+  .drawer-kv .kv .v{font-size:13px;color:#fff;word-break:break-word;font-weight:500}
+  .drawer-kv .kv .v.mono{font-family:ui-monospace,monospace;font-size:11.5px;color:rgba(244,241,234,.8)}
+  .drawer-section{border-top:1px solid rgba(255,255,255,.06);padding-top:16px;margin-top:16px}
+  .drawer-section h5{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(245,196,81,.75);font-weight:600;margin-bottom:10px}
+  .drawer-field{margin-bottom:12px}
+  .drawer-field label{display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(245,196,81,.75);font-weight:600;margin-bottom:5px}
+  .drawer-field input, .drawer-field select{
+    width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
+    border-radius:9px;padding:9px 11px;font-size:12px;color:#fff;outline:none;
+    transition:border-color .25s, background .25s;
+  }
+  .drawer-field input:focus, .drawer-field select:focus{border-color:rgba(245,196,81,.6);background:rgba(0,0,0,.55)}
+  .drawer-field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23F5C451'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:9px;padding-right:28px}
+  .drawer-field select option{background:#16161a;color:#fff}
+  .drawer-foot{
+    padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);
+    display:flex;gap:8px;flex-wrap:wrap;
+  }
+  .drawer-btn{
+    flex:1;min-width:90px;padding:10px;border-radius:10px;
+    border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);
+    color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.3px;
+    cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .drawer-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+  .drawer-btn.primary{background:linear-gradient(135deg,#FFE08A 0%,var(--gold) 45%,var(--gold-2) 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 22px rgba(245,196,81,.35)}
+  .drawer-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(245,196,81,.5)}
+  .drawer-btn.danger{border-color:rgba(255,107,107,.4);color:#ff8c8c}
+  .drawer-btn.danger:hover{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.6);color:#fff}
+  .drawer-btn.ok{border-color:rgba(61,220,132,.4);color:#3ddc84}
+  .drawer-btn.ok:hover{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.6);color:#fff}
+  .drawer-btn:disabled{opacity:.5;cursor:not-allowed}
 
-  /* ledger */
-  .ledger{max-height:420px}
-
-  /* modal */
+  /* add modal */
   .modal-backdrop{
     position:fixed;inset:0;z-index:100;
     background:rgba(0,0,0,.65);
@@ -244,7 +355,7 @@
   .m-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(245,196,81,.5)}
   .m-btn:disabled{opacity:.5;cursor:not-allowed}
 
-  .m-error{font-size:11px;color:#ffb3b3;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.35);border-radius:9px;padding:8px 11px;margin-bottom:12px;display:none}
+  .m-error{font-size:11px;line-height:1.55;color:#ffb3b3;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.35);border-radius:9px;padding:8px 11px;margin-bottom:12px;display:none}
   .m-error.show{display:block}
 
   /* responsive */
@@ -267,6 +378,7 @@
     .kpi .k-val{font-size:21px}
     .panel{padding:15px 14px 12px}
     .btn-add{padding:9px 14px;font-size:11px}
+    .drawer{width:100vw}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
@@ -357,9 +469,13 @@
         <button class="tab active" data-tab="invoices" type="button" role="tab">Invoices</button>
         <button class="tab" data-tab="purchases" type="button" role="tab">Purchases</button>
       </div>
-      <div class="list" id="invList">
-        <div class="empty"><i class="fas fa-file-invoice"></i>No invoices yet.</div>
+      <div class="table-wrap" id="invTableWrap">
+        <table class="data" id="invTable">
+          <thead id="invHead"></thead>
+          <tbody id="invBody"></tbody>
+        </table>
       </div>
+      <div class="empty" id="invEmpty" style="display:none"><i class="fas fa-file-invoice"></i>No entries yet.</div>
     </div>
   </div>
 
@@ -369,9 +485,37 @@
       <h4><i class="fas fa-list-ul"></i> Ledger · all hubs</h4>
       <span class="count" id="ledgerCount">0 entries</span>
     </div>
-    <div class="list ledger" id="ledgerList">
-      <div class="empty"><i class="fas fa-receipt"></i>No transactions yet.<br>Entries from every hub will appear here.</div>
+
+    <div class="toolbar" id="ledgerToolbar">
+      <label for="filterSource">Source</label>
+      <select id="filterSource">
+        <option value="">All hubs</option>
+        <option value="efh">EFH</option>
+        <option value="esh">ESH</option>
+        <option value="eph">EPH</option>
+        <option value="elh">ELH</option>
+        <option value="erh">ERH</option>
+        <option value="emh">EMH</option>
+      </select>
+      <label for="filterType">Type</label>
+      <select id="filterType">
+        <option value="">All</option>
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+      </select>
+      <label for="filterSearch">Search</label>
+      <input id="filterSearch" type="search" placeholder="description / ref / by" style="min-width:150px">
+      <span class="spacer"></span>
+      <button class="tb-reset" id="resetFilters" type="button">Reset</button>
     </div>
+
+    <div class="table-wrap" id="ledgerTableWrap">
+      <table class="data" id="ledgerTable">
+        <thead id="ledgerHead"></thead>
+        <tbody id="ledgerBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="ledgerEmpty"><i class="fas fa-receipt"></i>No transactions yet.<br>Entries from every hub will appear here.</div>
   </div>
 </main>
 
@@ -429,16 +573,26 @@
   </div>
 </div>
 
+<!-- Detail drawer -->
+<div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">Entry <span>details</span></h3>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+
 <script type="module">
 import {
-  MODULES, PATHS, requireAuth, renderTopbar, mountConstellation,
-  subscribe, subscribeRaw, addListener, toast,
-  kes, kesFull, fmtDate, relTime, escapeHtml,
-  addTransaction, addInvoice, addAudit,
-  setTimer, clearTimer, safe
+  PATHS, requireAuth, renderTopbar, mountConstellation,
+  subscribe, addListener, toast,
+  kesFull, fmtDate, relTime, escapeHtml,
+  addTransaction, addInvoice, addAudit
 } from './core.js';
 import { db } from './firebase-config.js';
-import { ref, set, remove, serverTimestamp, update } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+import { ref, set, remove, update } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
 
 /* ---------- state ---------- */
 let currentRole = 'operations';
@@ -446,6 +600,10 @@ let transactions = [];
 let invoices = [];
 let purchases = [];
 let activeTab = 'invoices';
+let ledgerSort = { col: 'createdAt', dir: 'desc' };
+let invSort = { col: 'createdAt', dir: 'desc' };
+let ledgerFilters = { source: '', type: '', q: '' };
+let openDrawerKey = null;
 
 /* ---------- mount chrome ---------- */
 requireAuth((user, role) => {
@@ -457,41 +615,38 @@ requireAuth((user, role) => {
 /* ---------- subscriptions ---------- */
 subscribe(PATHS.transactions, items => {
   transactions = items.map(t => Object.assign({}, t, {
-    createdAt: t.createdAt || t.at || null,
+    createdAt: t.createdAt || t.at || 0,
     amount: Number(t.amount) || 0,
-    type: (t.type || 'expense').toLowerCase()
+    type: (t.type || 'expense').toLowerCase(),
+    source: (t.source || 'efh').toLowerCase()
   })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   recompute();
-  renderLedger();
 });
 
 subscribe(PATHS.invoices, items => {
   invoices = items.map(i => Object.assign({}, i, {
     amount: Number(i.amount) || 0,
-    paid: !!i.paid
+    paid: !!i.paid,
+    source: (i.source || 'efh').toLowerCase()
   })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   recompute();
-  renderInvoiceTab();
 });
 
 subscribe(PATHS.purchases, items => {
   purchases = items.map(p => Object.assign({}, p, {
     amount: Number(p.amount) || 0,
-    paid: !!p.paid
+    paid: !!p.paid,
+    source: (p.source || 'eph').toLowerCase()
   })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   recompute();
-  renderInvoiceTab();
 });
 
-/* ---------- recompute KPIs + cashflow ---------- */
+/* ---------- recompute KPIs + cash flow ---------- */
 function recompute(){
   const now = new Date();
   const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 
-  let revenueToday = 0;
-  let totalIncome = 0;
-  let totalExpense = 0;
-  let txTodayCount = 0;
+  let revenueToday = 0, totalIncome = 0, totalExpense = 0, txTodayCount = 0;
   for (const t of transactions){
     const ts = t.createdAt || 0;
     if (t.type === 'income'){ totalIncome += t.amount; if (ts >= dayStart) revenueToday += t.amount; }
@@ -499,22 +654,20 @@ function recompute(){
     if (ts >= dayStart) txTodayCount++;
   }
 
-  let receivables = 0, overdueReceivables = 0;
+  let receivables = 0, overdue = 0;
   for (const i of invoices){
     if (!i.paid){
       receivables += i.amount;
-      if (i.dueDate && i.dueDate < Date.now()) overdueReceivables += i.amount;
+      if (i.dueDate && i.dueDate < Date.now()) overdue += i.amount;
     }
   }
   let payables = 0;
-  for (const p of purchases){
-    if (!p.paid) payables += p.amount;
-  }
+  for (const p of purchases){ if (!p.paid) payables += p.amount; }
 
   setText('kpiRevenue', kesFull(revenueToday));
   setText('kpiRevenueSub', txTodayCount ? txTodayCount + ' transaction' + (txTodayCount === 1 ? '' : 's') + ' today' : 'no transactions today');
   setText('kpiReceivables', kesFull(receivables));
-  setText('kpiReceivablesSub', overdueReceivables ? kesFull(overdueReceivables) + ' overdue' : 'unpaid invoices');
+  setText('kpiReceivablesSub', overdue ? kesFull(overdue) + ' overdue' : 'unpaid invoices');
   setText('kpiPayables', kesFull(payables));
   setText('kpiPayablesSub', 'unpaid purchases');
   setText('kpiNet', kesFull(totalIncome - totalExpense));
@@ -528,9 +681,10 @@ function recompute(){
 
   drawCashFlow();
   renderLedger();
+  renderInvoiceTab();
 }
 
-/* ---------- cashflow sparkline ---------- */
+/* ---------- cash flow sparkline ---------- */
 function drawCashFlow(){
   const svg = document.getElementById('cashFlowSvg');
   const line = document.getElementById('cfLine');
@@ -539,7 +693,6 @@ function drawCashFlow(){
   const empty = document.getElementById('cfEmpty');
   if (!svg || !line || !area || !dot) return;
 
-  // build 7 day buckets (oldest → newest)
   const days = [];
   const now = new Date();
   for (let d = 6; d >= 0; d--){
@@ -576,49 +729,114 @@ function drawCashFlow(){
   let d = '';
   pts.forEach((p, i) => { d += (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ' '; });
   line.setAttribute('d', d);
-
-  const areaD = d + 'L' + pts[pts.length - 1].x.toFixed(1) + ',' + H + ' L' + pts[0].x.toFixed(1) + ',' + H + ' Z';
-  area.setAttribute('d', areaD);
-
+  area.setAttribute('d', d + 'L' + pts[pts.length - 1].x.toFixed(1) + ',' + H + ' L' + pts[0].x.toFixed(1) + ',' + H + ' Z');
   const last = pts[pts.length - 1];
   dot.setAttribute('cx', last.x.toFixed(1));
   dot.setAttribute('cy', last.y.toFixed(1));
   dot.setAttribute('r', '4');
 }
 
-/* ---------- ledger ---------- */
-function renderLedger(){
-  const el = document.getElementById('ledgerList');
-  const countEl = document.getElementById('ledgerCount');
-  if (!el) return;
-  if (!transactions.length){
-    el.innerHTML = '<div class="empty"><i class="fas fa-receipt"></i>No transactions yet.<br>Entries from every hub will appear here.</div>';
-    if (countEl) countEl.textContent = '0 entries';
-    return;
-  }
-  if (countEl) countEl.textContent = transactions.length + ' entries';
-  const html = transactions.slice(0, 60).map(t => {
-    const isIncome = t.type === 'income';
-    const source = (t.source || 'efh').toLowerCase();
-    const desc = t.description || t.desc || (isIncome ? 'Income' : 'Expense');
-    const when = relTime(t.createdAt);
-    const amt = (isIncome ? '+' : '−') + ' ' + kesFull(t.amount);
-    return `
-      <div class="row">
-        <div class="r-ic ${isIncome ? 'in' : 'out'}"><i class="fas ${isIncome ? 'fa-arrow-down' : 'fa-arrow-up'}"></i></div>
-        <div class="r-meta">
-          <b>${escapeHtml(desc)}</b>
-          <span>${escapeHtml(when)}${t.createdByEmail ? ' · ' + escapeHtml(t.createdByEmail) : ''}</span>
-        </div>
-        <span class="r-badge ${escapeHtml(source)}">${escapeHtml(source.toUpperCase())}</span>
-        <div class="r-amt ${isIncome ? 'in' : 'out'}">${escapeHtml(amt)}</div>
-      </div>
-    `;
-  }).join('');
-  el.innerHTML = html;
+/* ---------- ledger table ---------- */
+function ledgerColumns(){
+  return [
+    { key:'createdAt', label:'Date', sortable:true },
+    { key:'type', label:'Type', sortable:true },
+    { key:'description', label:'Description', sortable:false },
+    { key:'category', label:'Category', sortable:true },
+    { key:'reference', label:'Ref', sortable:false },
+    { key:'source', label:'Source', sortable:true },
+    { key:'amount', label:'Amount', sortable:true, align:'right' },
+    { key:'createdByEmail', label:'By', sortable:false }
+  ];
 }
 
-/* ---------- invoice / purchase tabs ---------- */
+function applyLedgerFilters(list){
+  const q = (ledgerFilters.q || '').toLowerCase().trim();
+  return list.filter(t => {
+    if (ledgerFilters.source && t.source !== ledgerFilters.source) return false;
+    if (ledgerFilters.type && t.type !== ledgerFilters.type) return false;
+    if (q){
+      const hay = [t.description, t.reference, t.createdByEmail, t.category].filter(Boolean).join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+
+function sortList(list, sort){
+  const dir = sort.dir === 'asc' ? 1 : -1;
+  const col = sort.col;
+  return list.slice().sort((a, b) => {
+    let av = a[col], bv = b[col];
+    if (av == null) av = '';
+    if (bv == null) bv = '';
+    if (col === 'amount' || col === 'createdAt') return (Number(av) - Number(bv)) * dir;
+    return String(av).localeCompare(String(bv)) * dir;
+  });
+}
+
+function renderLedger(){
+  const head = document.getElementById('ledgerHead');
+  const body = document.getElementById('ledgerBody');
+  const empty = document.getElementById('ledgerEmpty');
+  const wrap = document.getElementById('ledgerTableWrap');
+  const countEl = document.getElementById('ledgerCount');
+  if (!head || !body) return;
+
+  const filtered = applyLedgerFilters(transactions);
+  const sorted = sortList(filtered, ledgerSort);
+
+  if (countEl) countEl.textContent = filtered.length + ' entr' + (filtered.length === 1 ? 'y' : 'ies');
+
+  if (!sorted.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty){
+      empty.style.display = '';
+      empty.innerHTML = transactions.length
+        ? '<i class="fas fa-filter"></i>No entries match your filters.<br>Try resetting the filters.'
+        : '<i class="fas fa-receipt"></i>No transactions yet.<br>Entries from every hub will appear here.';
+    }
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+
+  const cols = ledgerColumns();
+  head.innerHTML = '<tr>' + cols.map(c => {
+    const isSort = ledgerSort.col === c.key;
+    const cls = (c.sortable ? 'sortable ' : 'no-sort ') + (isSort ? ('sort-' + ledgerSort.dir) : '');
+    const align = c.align === 'right' ? ' style="text-align:right"' : '';
+    return `<th class="${cls.trim()}" data-sort="${c.key}"${align}>${c.label}</th>`;
+  }).join('') + '<th class="no-sort" style="text-align:right">Actions</th></tr>';
+
+  body.innerHTML = sorted.map(t => {
+    const isIncome = t.type === 'income';
+    const typeCls = isIncome ? 'income' : 'expense';
+    const src = t.source || 'efh';
+    const amtCls = isIncome ? 'in' : 'out';
+    const sign = isIncome ? '+' : '−';
+    const key = escapeHtml(t._key || '');
+    return `
+      <tr data-key="${key}" style="cursor:pointer">
+        <td>${escapeHtml(relTime(t.createdAt))}</td>
+        <td><span class="type-badge ${typeCls}">${escapeHtml(t.type)}</span></td>
+        <td class="wrap">${escapeHtml(t.description || '—')}</td>
+        <td>${escapeHtml(t.category || '—')}</td>
+        <td>${escapeHtml(t.reference || '—')}</td>
+        <td><span class="src-badge ${escapeHtml(src)}">${escapeHtml(src.toUpperCase())}</span></td>
+        <td class="amount ${amtCls} right">${escapeHtml(sign)} ${escapeHtml(kesFull(t.amount))}</td>
+        <td>${escapeHtml(t.createdByEmail || '—')}</td>
+        <td>
+          <div class="row-actions">
+            <button class="row-btn" data-open="${key}" title="Open"><i class="fas fa-up-right-from-square"></i></button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+/* ---------- invoices / purchases table ---------- */
 document.querySelectorAll('.tab').forEach(tab => {
   addListener(tab, 'click', () => {
     activeTab = tab.dataset.tab;
@@ -628,93 +846,169 @@ document.querySelectorAll('.tab').forEach(tab => {
 });
 
 function renderInvoiceTab(){
-  const el = document.getElementById('invList');
+  const head = document.getElementById('invHead');
+  const body = document.getElementById('invBody');
+  const empty = document.getElementById('invEmpty');
+  const wrap = document.getElementById('invTableWrap');
   const countEl = document.getElementById('invCount');
-  if (!el) return;
+  if (!head || !body) return;
 
-  if (activeTab === 'invoices'){
-    if (!invoices.length){
-      el.innerHTML = '<div class="empty"><i class="fas fa-file-invoice"></i>No invoices yet.<br>Sales Hub will add invoices here.</div>';
-      if (countEl) countEl.textContent = '0';
-      return;
+  const isInv = activeTab === 'invoices';
+  const list = isInv ? invoices : purchases;
+  const sorted = sortList(list, invSort);
+
+  if (countEl) countEl.textContent = String(sorted.length);
+
+  if (!sorted.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty){
+      empty.style.display = '';
+      empty.innerHTML = isInv
+        ? '<i class="fas fa-file-invoice"></i>No invoices yet.<br>Sales Hub will add invoices here.'
+        : '<i class="fas fa-cart-shopping"></i>No purchases yet.<br>Procurement Hub will add purchases here.';
     }
-    const unpaid = invoices.filter(i => !i.paid);
-    if (countEl) countEl.textContent = unpaid.length + ' unpaid';
-    el.innerHTML = invoices.slice(0, 60).map(inv => {
-      const status = inv.paid ? 'Paid' : (inv.dueDate && inv.dueDate < Date.now() ? 'Overdue' : 'Unpaid');
-      const statusCls = inv.paid ? 'in' : (status === 'Overdue' ? 'out' : '');
-      return `
-        <div class="row">
-          <div class="r-ic ${statusCls}"><i class="fas fa-file-invoice"></i></div>
-          <div class="r-meta">
-            <b>${escapeHtml(inv.client || inv.customer || inv.title || 'Invoice')}</b>
-            <span>${escapeHtml(inv.number || inv.id || '')}${inv.dueDate ? ' · due ' + escapeHtml(fmtDate(inv.dueDate)) : ''} · ${escapeHtml(status)}</span>
-          </div>
-          <div class="r-amt ${inv.paid ? 'in' : ''}">${escapeHtml(kesFull(inv.amount))}</div>
-          <div class="r-actions">
-            ${!inv.paid ? `<button class="r-btn ok" data-inv-pay="${escapeHtml(inv._key)}" title="Mark paid"><i class="fas fa-check"></i></button>` : ''}
-            <button class="r-btn bad" data-inv-del="${escapeHtml(inv._key)}" title="Delete"><i class="fas fa-trash"></i></button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  } else {
-    if (!purchases.length){
-      el.innerHTML = '<div class="empty"><i class="fas fa-cart-shopping"></i>No purchases yet.<br>Procurement Hub will add them here.</div>';
-      if (countEl) countEl.textContent = '0';
-      return;
-    }
-    const unpaid = purchases.filter(p => !p.paid);
-    if (countEl) countEl.textContent = unpaid.length + ' unpaid';
-    el.innerHTML = purchases.slice(0, 60).map(p => {
-      const status = p.paid ? 'Paid' : 'Unpaid';
-      return `
-        <div class="row">
-          <div class="r-ic ${p.paid ? 'in' : ''}"><i class="fas fa-cart-shopping"></i></div>
-          <div class="r-meta">
-            <b>${escapeHtml(p.supplier || p.vendor || p.title || 'Purchase')}</b>
-            <span>${escapeHtml(p.number || p.id || '')} · ${escapeHtml(status)}${p.dueDate ? ' · due ' + escapeHtml(fmtDate(p.dueDate)) : ''}</span>
-          </div>
-          <div class="r-amt ${p.paid ? 'in' : ''}">${escapeHtml(kesFull(p.amount))}</div>
-          <div class="r-actions">
-            ${!p.paid ? `<button class="r-btn ok" data-pur-pay="${escapeHtml(p._key)}" title="Mark paid"><i class="fas fa-check"></i></button>` : ''}
-            <button class="r-btn bad" data-pur-del="${escapeHtml(p._key)}" title="Delete"><i class="fas fa-trash"></i></button>
-          </div>
-        </div>
-      `;
-    }).join('');
+    return;
   }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+
+  const cols = isInv
+    ? [
+        { key:'client', label:'Client', sortable:true },
+        { key:'number', label:'Ref', sortable:false },
+        { key:'amount', label:'Amount', sortable:true, align:'right' },
+        { key:'dueDate', label:'Due', sortable:true },
+        { key:'status', label:'Status', sortable:false },
+        { key:'source', label:'Source', sortable:true }
+      ]
+    : [
+        { key:'supplier', label:'Supplier', sortable:true },
+        { key:'number', label:'Ref', sortable:false },
+        { key:'amount', label:'Amount', sortable:true, align:'right' },
+        { key:'dueDate', label:'Due', sortable:true },
+        { key:'status', label:'Status', sortable:false },
+        { key:'source', label:'Source', sortable:true }
+      ];
+
+  head.innerHTML = '<tr>' + cols.map(c => {
+    const align = c.align === 'right' ? ' style="text-align:right"' : '';
+    return `<th class="${c.sortable ? 'sortable' : 'no-sort'}"${align}>${c.label}</th>`;
+  }).join('') + '<th class="no-sort" style="text-align:right">Actions</th></tr>';
+
+  body.innerHTML = sorted.map(it => {
+    const src = it.source || (isInv ? 'efh' : 'eph');
+    const isPaid = !!it.paid;
+    const isOverdue = !isPaid && it.dueDate && it.dueDate < Date.now();
+    const statusTxt = isPaid ? 'paid' : (isOverdue ? 'overdue' : 'unpaid');
+    const statusCls = isPaid ? 'paid' : (isOverdue ? 'overdue' : 'unpaid');
+    const key = escapeHtml(it._key || '');
+    const name = isInv ? (it.client || it.customer || it.title || '—') : (it.supplier || it.vendor || it.title || '—');
+    return `
+      <tr data-key="${key}" data-kind="${isInv ? 'invoice' : 'purchase'}" style="cursor:pointer">
+        <td>${escapeHtml(name)}</td>
+        <td>${escapeHtml(it.number || it.id || '—')}</td>
+        <td class="amount right">${escapeHtml(kesFull(it.amount))}</td>
+        <td>${escapeHtml(it.dueDate ? fmtDate(it.dueDate) : '—')}</td>
+        <td><span class="status-badge ${statusCls}">${statusTxt}</span></td>
+        <td><span class="src-badge ${escapeHtml(src)}">${escapeHtml(src.toUpperCase())}</span></td>
+        <td>
+          <div class="row-actions">
+            ${!isPaid ? `<button class="row-btn ok" data-pay="${key}" data-kind="${isInv ? 'invoice' : 'purchase'}" title="Mark paid"><i class="fas fa-check"></i></button>` : ''}
+            <button class="row-btn bad" data-del="${key}" data-kind="${isInv ? 'invoice' : 'purchase'}" title="Delete"><i class="fas fa-trash"></i></button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
 }
 
-/* ---------- delegated actions ---------- */
+/* ---------- filters/sort ---------- */
+document.querySelectorAll('#ledgerHead').forEach(h => {
+  addListener(h, 'click', e => {
+    const th = e.target.closest('th[data-sort]');
+    if (!th) return;
+    const key = th.dataset.sort;
+    if (ledgerSort.col === key){
+      ledgerSort.dir = ledgerSort.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      ledgerSort.col = key;
+      ledgerSort.dir = 'desc';
+    }
+    renderLedger();
+  });
+});
+
+addListener(document.getElementById('filterSource'), 'change', e => {
+  ledgerFilters.source = e.target.value || '';
+  renderLedger();
+});
+addListener(document.getElementById('filterType'), 'change', e => {
+  ledgerFilters.type = e.target.value || '';
+  renderLedger();
+});
+addListener(document.getElementById('filterSearch'), 'input', e => {
+  ledgerFilters.q = e.target.value || '';
+  renderLedger();
+});
+addListener(document.getElementById('resetFilters'), 'click', () => {
+  ledgerFilters = { source:'', type:'', q:'' };
+  const fs = document.getElementById('filterSource'); if (fs) fs.value = '';
+  const ft = document.getElementById('filterType'); if (ft) ft.value = '';
+  const fq = document.getElementById('filterSearch'); if (fq) fq.value = '';
+  renderLedger();
+});
+
+/* ---------- delegated actions (pay, delete, open) ---------- */
 addListener(document, 'click', async (e) => {
-  const invPay = e.target.closest('[data-inv-pay]');
-  const invDel = e.target.closest('[data-inv-del]');
-  const purPay = e.target.closest('[data-pur-pay]');
-  const purDel = e.target.closest('[data-pur-del]');
-  if (invPay){
-    const key = invPay.dataset.invPay;
+  const payBtn = e.target.closest('[data-pay]');
+  const delBtn = e.target.closest('[data-del]');
+  const openBtn = e.target.closest('[data-open]');
+  const row = e.target.closest('tr[data-key]');
+
+  if (payBtn){
+    e.stopPropagation();
+    const key = payBtn.dataset.pay;
+    const kind = payBtn.dataset.kind;
+    const path = kind === 'invoice' ? PATHS.invoices : PATHS.purchases;
     try {
-      await update(ref(db, PATHS.invoices + '/' + key), { paid: true, paidAt: serverTimestamp() });
-      toast('Invoice marked as paid');
-    } catch(err){ toast('Could not update invoice'); }
+      await update(ref(db, path + '/' + key), { paid: true, paidAt: Date.now() });
+      toast((kind === 'invoice' ? 'Invoice' : 'Purchase') + ' marked as paid');
+    } catch(err){ toast('Could not update'); }
+    return;
   }
-  if (invDel){
-    const key = invDel.dataset.invDel;
-    try { await remove(ref(db, PATHS.invoices + '/' + key)); toast('Invoice removed'); }
-    catch(err){ toast('Could not remove invoice'); }
-  }
-  if (purPay){
-    const key = purPay.dataset.purPay;
+  if (delBtn){
+    e.stopPropagation();
+    const key = delBtn.dataset.del;
+    const kind = delBtn.dataset.kind;
+    const path = kind === 'invoice' ? PATHS.invoices : PATHS.purchases;
     try {
-      await update(ref(db, PATHS.purchases + '/' + key), { paid: true, paidAt: serverTimestamp() });
-      toast('Purchase marked as paid');
-    } catch(err){ toast('Could not update purchase'); }
+      await remove(ref(db, path + '/' + key));
+      toast((kind === 'invoice' ? 'Invoice' : 'Purchase') + ' removed');
+    } catch(err){ toast('Could not remove'); }
+    return;
   }
-  if (purDel){
-    const key = purDel.dataset.purDel;
-    try { await remove(ref(db, PATHS.purchases + '/' + key)); toast('Purchase removed'); }
-    catch(err){ toast('Could not remove purchase'); }
+  if (openBtn){
+    const key = openBtn.dataset.open;
+    const tx = transactions.find(t => t._key === key);
+    if (tx) openDrawer(tx);
+    return;
+  }
+  // click anywhere on a ledger row → open drawer
+  if (row && row.dataset.key && !e.target.closest('button')){
+    const tx = transactions.find(t => t._key === row.dataset.key);
+    if (tx) openDrawer(tx);
+    return;
+  }
+  if (row && row.dataset.kind && !e.target.closest('button')){
+    const kind = row.dataset.kind;
+    const key = row.dataset.key;
+    if (kind === 'invoice'){
+      const inv = invoices.find(i => i._key === key);
+      if (inv) openDrawer(inv, 'invoice');
+    } else {
+      const p = purchases.find(x => x._key === key);
+      if (p) openDrawer(p, 'purchase');
+    }
   }
 });
 
@@ -739,7 +1033,10 @@ addListener(document.getElementById('addBtn'), 'click', openModal);
 addListener(document.getElementById('modalClose'), 'click', closeModal);
 addListener(document.getElementById('modalCancel'), 'click', closeModal);
 addListener(modal, 'click', (e) => { if (e.target === modal) closeModal(); });
-addListener(document, 'keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+addListener(document, 'keydown', (e) => {
+  if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+  if (e.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
+});
 
 document.querySelectorAll('#typeSeg button').forEach(btn => {
   addListener(btn, 'click', () => {
@@ -765,12 +1062,12 @@ addListener(document.getElementById('entryForm'), 'submit', async (e) => {
   saveBtn.textContent = 'Saving…';
 
   try {
-    const txId = await addTransaction({
+    await addTransaction({
       type: modalType,
       amount: amount,
       description: desc,
       category: category,
-      reference: refVal || null,
+      reference: refVal || '',
       source: 'efh'
     });
     if (createInvoice && modalType === 'income'){
@@ -783,12 +1080,13 @@ addListener(document.getElementById('entryForm'), 'submit', async (e) => {
         source: 'efh'
       });
     }
-    await addAudit({ module: 'efh', action: 'transaction.created', detail: desc, amount: amount, type: modalType });
+    await addAudit({ module: 'efh', action: 'transaction.created', detail: desc, amount: amount });
     toast('Entry saved');
     closeModal();
   } catch(err){
-    console.warn(err);
-    showModalError('Could not save. Check your connection and permissions.');
+    console.warn('[EFH save]', err);
+    const code = (err && err.code) ? err.code : 'unknown';
+    showModalError('Save failed: ' + code + ' — ' + (err && err.message ? err.message : ''));
   } finally {
     saveBtn.disabled = false;
     saveBtn.textContent = 'Save entry';
@@ -799,6 +1097,168 @@ function showModalError(msg){
   modalError.textContent = msg;
   modalError.classList.add('show');
 }
+
+/* ---------- detail drawer ---------- */
+const drawer = document.getElementById('drawer');
+const drawerBackdrop = document.getElementById('drawerBackdrop');
+const drawerTitle = document.getElementById('drawerTitle');
+const drawerBody = document.getElementById('drawerBody');
+const drawerFoot = document.getElementById('drawerFoot');
+
+function openDrawer(item, kind){
+  kind = kind || 'transaction';
+  openDrawerKey = { key: item._key, kind };
+  drawerTitle.innerHTML = (kind === 'invoice' ? 'Invoice' : kind === 'purchase' ? 'Purchase' : 'Entry') + ' <span>details</span>';
+  drawerBackdrop.classList.add('open');
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+  drawerBackdrop.setAttribute('aria-hidden', 'false');
+
+  const kvs = [];
+  if (kind === 'transaction'){
+    kvs.push(['Date', relTime(item.createdAt)]);
+    kvs.push(['Type', item.type]);
+    kvs.push(['Amount', kesFull(item.amount)]);
+    kvs.push(['Source', (item.source || 'efh').toUpperCase()]);
+    if (item.reference) kvs.push(['Reference', item.reference]);
+    if (item.createdByEmail) kvs.push(['Created by', item.createdByEmail]);
+    if (item.createdBy) kvs.push(['UID', item.createdBy], true);
+  } else if (kind === 'invoice'){
+    kvs.push(['Client', item.client || item.customer || '—']);
+    kvs.push(['Reference', item.number || '—']);
+    kvs.push(['Amount', kesFull(item.amount)]);
+    kvs.push(['Due', item.dueDate ? fmtDate(item.dueDate) : '—']);
+    kvs.push(['Status', item.paid ? 'Paid' : (item.dueDate && item.dueDate < Date.now() ? 'Overdue' : 'Unpaid')]);
+    kvs.push(['Source', (item.source || 'efh').toUpperCase()]);
+  } else {
+    kvs.push(['Supplier', item.supplier || '—']);
+    kvs.push(['Reference', item.number || '—']);
+    kvs.push(['Amount', kesFull(item.amount)]);
+    kvs.push(['Due', item.dueDate ? fmtDate(item.dueDate) : '—']);
+    kvs.push(['Status', item.paid ? 'Paid' : 'Unpaid']);
+    kvs.push(['Source', (item.source || 'eph').toUpperCase()]);
+  }
+
+  let html = '<div class="drawer-kv">';
+  kvs.forEach(k => {
+    const [label, value, mono] = k;
+    html += '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v' + (mono ? ' mono' : '') + '">' + escapeHtml(value == null ? '—' : value) + '</div></div>';
+  });
+  html += '</div>';
+
+  if (kind === 'transaction'){
+    html += '<div class="drawer-section"><h5>Edit</h5>';
+    html += '<div class="drawer-field"><label>Description</label><input id="d_desc" type="text" value="' + escapeHtml(item.description || '') + '"></div>';
+    html += '<div class="drawer-field"><label>Category</label>' +
+      '<select id="d_category">' +
+        ['sales','services','opex','logistics','procurement','other'].map(c =>
+          '<option value="' + c + '"' + (c === (item.category || '') ? ' selected' : '') + '>' + c + '</option>'
+        ).join('') +
+      '</select></div>';
+    html += '<div class="drawer-field"><label>Reference</label><input id="d_ref" type="text" value="' + escapeHtml(item.reference || '') + '"></div>';
+    html += '</div>';
+  }
+
+  drawerBody.innerHTML = html;
+
+  if (kind === 'transaction'){
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>' +
+      '<button class="drawer-btn primary" id="d_save"><i class="fas fa-save"></i> Save changes</button>';
+    addListener(document.getElementById('d_save'), 'click', async () => {
+      const key = openDrawerKey && openDrawerKey.key;
+      if (!key) return;
+      const desc = (document.getElementById('d_desc').value || '').trim();
+      const cat = document.getElementById('d_category').value;
+      const refVal = (document.getElementById('d_ref').value || '').trim();
+      if (!desc){ toast('Description required'); return; }
+      try {
+        await update(ref(db, PATHS.transactions + '/' + key), {
+          description: desc,
+          category: cat,
+          reference: refVal
+        });
+        toast('Saved');
+        closeDrawer();
+      } catch(err){ toast('Could not save'); }
+    });
+    addListener(document.getElementById('d_del'), 'click', async () => {
+      const key = openDrawerKey && openDrawerKey.key;
+      if (!key) return;
+      try {
+        await remove(ref(db, PATHS.transactions + '/' + key));
+        toast('Deleted');
+        closeDrawer();
+      } catch(err){ toast('Could not delete'); }
+    });
+  } else if (kind === 'invoice'){
+    const btn = item.paid
+      ? '<button class="drawer-btn" id="d_unpay"><i class="fas fa-rotate-left"></i> Mark unpaid</button>'
+      : '<button class="drawer-btn ok" id="d_pay"><i class="fas fa-check"></i> Mark paid</button>';
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>' +
+      btn;
+    addListener(document.getElementById('d_pay'), 'click', async () => {
+      try {
+        await update(ref(db, PATHS.invoices + '/' + openDrawerKey.key), { paid: true, paidAt: Date.now() });
+        toast('Invoice marked paid');
+        closeDrawer();
+      } catch(err){ toast('Could not update'); }
+    });
+    addListener(document.getElementById('d_unpay'), 'click', async () => {
+      try {
+        await update(ref(db, PATHS.invoices + '/' + openDrawerKey.key), { paid: false });
+        toast('Invoice marked unpaid');
+        closeDrawer();
+      } catch(err){ toast('Could not update'); }
+    });
+    addListener(document.getElementById('d_del'), 'click', async () => {
+      try {
+        await remove(ref(db, PATHS.invoices + '/' + openDrawerKey.key));
+        toast('Invoice removed');
+        closeDrawer();
+      } catch(err){ toast('Could not remove'); }
+    });
+  } else {
+    const btn = item.paid
+      ? '<button class="drawer-btn" id="d_unpay"><i class="fas fa-rotate-left"></i> Mark unpaid</button>'
+      : '<button class="drawer-btn ok" id="d_pay"><i class="fas fa-check"></i> Mark paid</button>';
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>' +
+      btn;
+    addListener(document.getElementById('d_pay'), 'click', async () => {
+      try {
+        await update(ref(db, PATHS.purchases + '/' + openDrawerKey.key), { paid: true, paidAt: Date.now() });
+        toast('Purchase marked paid');
+        closeDrawer();
+      } catch(err){ toast('Could not update'); }
+    });
+    addListener(document.getElementById('d_unpay'), 'click', async () => {
+      try {
+        await update(ref(db, PATHS.purchases + '/' + openDrawerKey.key), { paid: false });
+        toast('Purchase marked unpaid');
+        closeDrawer();
+      } catch(err){ toast('Could not update'); }
+    });
+    addListener(document.getElementById('d_del'), 'click', async () => {
+      try {
+        await remove(ref(db, PATHS.purchases + '/' + openDrawerKey.key));
+        toast('Purchase removed');
+        closeDrawer();
+      } catch(err){ toast('Could not remove'); }
+    });
+  }
+}
+
+function closeDrawer(){
+  openDrawerKey = null;
+  drawer.classList.remove('open');
+  drawerBackdrop.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
+  drawerBackdrop.setAttribute('aria-hidden', 'true');
+}
+addListener(document.getElementById('drawerClose'), 'click', closeDrawer);
+addListener(drawerBackdrop, 'click', closeDrawer);
 
 /* ---------- helpers ---------- */
 function setText(id, val){
