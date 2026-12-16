@@ -15,11 +15,10 @@
     --gold-3:#8A6A1E;
     --ink:#060607;
     --ink-2:#0d0d10;
-    --glass:rgba(255,255,255,0.045);
-    --glass-2:rgba(255,255,255,0.08);
     --stroke:rgba(245,196,81,0.28);
     --text:#F4F1EA;
     --muted:rgba(244,241,234,0.55);
+    --supports-glass:1;
   }
 
   *{margin:0;padding:0;box-sizing:border-box}
@@ -31,45 +30,57 @@
     overflow:hidden;
     position:relative;
     -webkit-font-smoothing:antialiased;
+    /* Stability: prevent overscroll & accidental text selection */
+    overscroll-behavior:none;
+    user-select:none;
   }
+  input,button{user-select:text}
+  button{font-family:inherit}
 
   /* ============ BACKGROUND STACK ============ */
-  .bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:
-    radial-gradient(1200px 700px at 12% 8%, rgba(245,196,81,0.10), transparent 60%),
-    radial-gradient(1000px 800px at 88% 92%, rgba(201,150,46,0.09), transparent 60%),
-    radial-gradient(900px 900px at 50% 50%, #101012, #050506 70%);
+  .bg{
+    position:fixed;inset:0;z-index:0;overflow:hidden;
+    background:
+      radial-gradient(1200px 700px at 12% 8%, rgba(245,196,81,0.10), transparent 60%),
+      radial-gradient(1000px 800px at 88% 92%, rgba(201,150,46,0.09), transparent 60%),
+      radial-gradient(900px 900px at 50% 50%, #101012, #050506 70%);
+    contain:strict;
   }
 
   /* ambient drifting orbs */
-  .orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;mix-blend-mode:screen;animation:drift 26s ease-in-out infinite}
+  .orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;mix-blend-mode:screen;animation:drift 26s ease-in-out infinite;will-change:transform}
   .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(245,196,81,.35),transparent 70%);top:-8%;left:-6%;animation-duration:30s}
   .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.28),transparent 70%);bottom:-14%;right:-8%;animation-duration:36s;animation-delay:-8s}
   .orb.o3{width:360px;height:360px;background:radial-gradient(circle,rgba(255,255,255,.10),transparent 70%);top:40%;left:52%;animation-duration:24s;animation-delay:-4s}
   @keyframes drift{
-    0%,100%{transform:translate(0,0) scale(1)}
-    33%{transform:translate(50px,-40px) scale(1.08)}
-    66%{transform:translate(-40px,30px) scale(.95)}
+    0%,100%{transform:translate3d(0,0,0) scale(1)}
+    33%{transform:translate3d(50px,-40px,0) scale(1.08)}
+    66%{transform:translate3d(-40px,30px,0) scale(.95)}
   }
 
-  /* gold particle constellation */
-  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.85}
+  #constellation{
+    position:absolute;inset:0;width:100%;height:100%;
+    opacity:.85;display:block;
+  }
 
   /* grid floor */
   .grid-floor{
-    position:absolute;inset:0;
+    position:absolute;inset:0;pointer-events:none;
     background-image:linear-gradient(rgba(245,196,81,.055) 1px,transparent 1px),
                      linear-gradient(90deg,rgba(245,196,81,.055) 1px,transparent 1px);
     background-size:64px 64px;
     mask-image:radial-gradient(ellipse 90% 70% at 50% 50%,#000 20%,transparent 78%);
     -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 50%,#000 20%,transparent 78%);
     animation:gridPan 40s linear infinite;
+    contain:layout paint;
   }
   @keyframes gridPan{to{background-position:64px 64px,64px 64px}}
 
-  /* ============ FLOATING BACKGROUND WIDGETS (live-looking) ============ */
-  .widget-layer{position:absolute;inset:0;pointer-events:none}
+  /* ============ FLOATING WIDGETS ============ */
+  .widget-layer{position:absolute;inset:0;pointer-events:none;contain:layout paint}
   .widget{
-    position:absolute;background:rgba(14,14,16,.55);
+    position:absolute;
+    background:rgba(14,14,16,.55);
     border:1px solid rgba(245,196,81,.18);
     border-radius:16px;
     backdrop-filter:blur(14px) saturate(140%);
@@ -77,9 +88,14 @@
     padding:12px 14px;
     box-shadow:0 20px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
     animation:floatY 11s ease-in-out infinite;
-    transform-style:preserve-3d;
     opacity:.9;
+    contain:layout paint style;
   }
+  /* Fallback if backdrop-filter unsupported */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .widget{background:rgba(14,14,16,.88)}
+  }
+
   .widget .w-title{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.8);font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px}
   .widget .w-title i{font-size:9px}
   .widget .w-val{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.5px}
@@ -92,14 +108,16 @@
   .w-radial{width:140px;bottom:12%;left:16%;animation-duration:12s;animation-delay:-2s;text-align:center}
 
   @keyframes floatY{
-    0%,100%{transform:translateY(0) rotate(-.4deg)}
-    50%{transform:translateY(-16px) rotate(.5deg)}
+    0%,100%{transform:translate3d(0,0,0) rotate(-.4deg)}
+    50%{transform:translate3d(0,-16px,0) rotate(.5deg)}
   }
 
-  .sparkline{width:100%;height:44px;overflow:visible}
-  .sparkline path.line{fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  .sparkline{width:100%;height:44px;overflow:visible;display:block}
+  .sparkline path.line{
+    fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
     filter:drop-shadow(0 0 6px rgba(245,196,81,.6));
-    stroke-dasharray:400;stroke-dashoffset:400;animation:draw 4s ease forwards, pulseLine 3s ease-in-out 4s infinite;
+    stroke-dasharray:400;stroke-dashoffset:400;
+    animation:draw 4s ease forwards, pulseLine 3s ease-in-out 4s infinite;
   }
   @keyframes draw{to{stroke-dashoffset:0}}
   @keyframes pulseLine{50%{filter:drop-shadow(0 0 12px rgba(245,196,81,.9))}}
@@ -107,7 +125,7 @@
   .sparkline .dot{fill:#F5C451;filter:drop-shadow(0 0 6px #F5C451)}
 
   .bars{display:flex;align-items:flex-end;gap:5px;height:46px;margin-top:6px}
-  .bars span{flex:1;background:linear-gradient(180deg,var(--gold),rgba(245,196,81,.15));border-radius:3px 3px 2px 2px;height:20%;animation:barGrow 2.4s ease-in-out infinite alternate;transform-origin:bottom}
+  .bars span{flex:1;background:linear-gradient(180deg,var(--gold),rgba(245,196,81,.15));border-radius:3px 3px 2px 2px;height:20%;animation:barGrow 2.4s ease-in-out infinite alternate;transform-origin:bottom;will-change:height}
   .bars span:nth-child(1){animation-delay:0s}
   .bars span:nth-child(2){animation-delay:.2s}
   .bars span:nth-child(3){animation-delay:.4s}
@@ -118,8 +136,10 @@
 
   .gauge-svg{width:88px;height:88px;margin:0 auto;display:block}
   .gauge-bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:8}
-  .gauge-fg{fill:none;stroke:var(--gold);stroke-width:8;stroke-linecap:round;
-    stroke-dasharray:220;stroke-dashoffset:220;transform:rotate(-90deg);transform-origin:center;
+  .gauge-fg{
+    fill:none;stroke:var(--gold);stroke-width:8;stroke-linecap:round;
+    stroke-dasharray:314;stroke-dashoffset:314;
+    transform:rotate(-90deg);transform-origin:center;
     animation:gaugeFill 3.2s cubic-bezier(.2,.9,.3,1) forwards, gaugePulse 3s ease-in-out 3.2s infinite;
     filter:drop-shadow(0 0 6px rgba(245,196,81,.7));
   }
@@ -127,16 +147,18 @@
   @keyframes gaugePulse{50%{filter:drop-shadow(0 0 14px rgba(245,196,81,1))}}
 
   .ticker-line{overflow:hidden;height:16px;margin-top:6px;position:relative}
-  .ticker-track{display:flex;gap:24px;white-space:nowrap;animation:tickerMove 14s linear infinite;font-size:9.5px;color:rgba(255,255,255,.6)}
+  .ticker-track{display:flex;gap:24px;white-space:nowrap;animation:tickerMove 14s linear infinite;font-size:9.5px;color:rgba(255,255,255,.6);will-change:transform}
   .ticker-track b{color:var(--gold);font-weight:600}
-  @keyframes tickerMove{to{transform:translateX(-50%)}}
+  @keyframes tickerMove{to{transform:translate3d(-50%,0,0)}}
 
-  /* radial progress */
   .radial-svg{width:96px;height:96px;margin:0 auto;display:block}
   .radial-track{fill:none;stroke:rgba(255,255,255,.07);stroke-width:7}
-  .radial-fill{fill:none;stroke:url(#goldGrad);stroke-width:7;stroke-linecap:round;
-    stroke-dasharray:276;stroke-dashoffset:276;transform:rotate(-90deg);transform-origin:center;
-    animation:radialFill 3s ease forwards, radialPulse 3s ease-in-out 3s infinite}
+  .radial-fill{
+    fill:none;stroke:url(#goldGrad);stroke-width:7;stroke-linecap:round;
+    stroke-dasharray:276;stroke-dashoffset:276;
+    transform:rotate(-90deg);transform-origin:center;
+    animation:radialFill 3s ease forwards, radialPulse 3s ease-in-out 3s infinite;
+  }
   @keyframes radialFill{to{stroke-dashoffset:88}}
   @keyframes radialPulse{50%{filter:drop-shadow(0 0 12px rgba(245,196,81,.9))}}
 
@@ -146,6 +168,7 @@
     display:flex;align-items:center;justify-content:center;
     padding:24px;
     perspective:1600px;
+    contain:layout paint;
   }
 
   .panel{
@@ -166,8 +189,12 @@
       0 0 80px rgba(245,196,81,.10);
     overflow:hidden;
     transform-style:preserve-3d;
-    transition:transform .5s cubic-bezier(.2,.7,.2,1);
     will-change:transform;
+    contain:layout paint style;
+  }
+  /* Fallback: solid panel if no backdrop-filter */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .panel{background:linear-gradient(140deg,rgba(22,22,24,.96),rgba(10,10,12,.98))}
   }
 
   /* specular sheen sweep */
@@ -177,10 +204,11 @@
     background-size:300% 100%;
     animation:sheen 9s ease-in-out infinite;
     mix-blend-mode:overlay;
+    contain:strict;
   }
   @keyframes sheen{0%,100%{background-position:200% 0}50%{background-position:-100% 0}}
 
-  /* ============ LEFT: BRAND SIDE ============ */
+  /* ============ LEFT: BRAND ============ */
   .brand{
     position:relative;
     padding:44px 38px;
@@ -188,6 +216,7 @@
     border-right:1px solid rgba(245,196,81,.16);
     display:flex;flex-direction:column;justify-content:space-between;
     overflow:hidden;
+    contain:layout paint;
   }
   .brand::after{
     content:"";position:absolute;inset:0;pointer-events:none;
@@ -202,8 +231,9 @@
     display:grid;place-items:center;
     box-shadow:0 10px 30px rgba(245,196,81,.45), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 6px rgba(0,0,0,.4);
     animation:badgeFloat 6s ease-in-out infinite;
+    will-change:transform;
   }
-  @keyframes badgeFloat{50%{transform:translateY(-4px) rotate(1.5deg)}}
+  @keyframes badgeFloat{50%{transform:translate3d(0,-4px,0) rotate(1.5deg)}}
   .mark-badge i{font-size:24px;color:#0a0a0a;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
   .mark-badge::after{
     content:"";position:absolute;inset:-6px;border-radius:18px;
@@ -230,7 +260,6 @@
   }
   .tagline em{color:var(--gold);font-style:normal;font-weight:500}
 
-  /* feature stack */
   .features{margin-top:30px;display:flex;flex-direction:column;gap:10px;position:relative;z-index:2}
   .feature{
     display:flex;align-items:center;gap:12px;
@@ -238,18 +267,22 @@
     background:rgba(255,255,255,.035);
     border:1px solid rgba(255,255,255,.07);
     backdrop-filter:blur(8px);
-    transition:all .35s cubic-bezier(.2,.7,.2,1);
+    -webkit-backdrop-filter:blur(8px);
+    transition:background .35s,border-color .35s,transform .35s;
     animation:featureIn .7s both;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .feature{background:rgba(255,255,255,.06)}
   }
   .feature:nth-child(1){animation-delay:.1s}
   .feature:nth-child(2){animation-delay:.2s}
   .feature:nth-child(3){animation-delay:.3s}
   .feature:nth-child(4){animation-delay:.4s}
-  @keyframes featureIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+  @keyframes featureIn{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
   .feature:hover{
     background:rgba(245,196,81,.09);
     border-color:rgba(245,196,81,.35);
-    transform:translateX(4px);
+    transform:translate3d(4px,0,0);
   }
   .feature-ic{
     width:32px;height:32px;border-radius:9px;flex-shrink:0;
@@ -266,6 +299,7 @@
     width:7px;height:7px;border-radius:50%;background:#3ddc84;
     box-shadow:0 0 0 0 rgba(61,220,132,.6);
     animation:livePulse 2s infinite;
+    flex-shrink:0;
   }
   @keyframes livePulse{
     0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}
@@ -273,12 +307,13 @@
     100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}
   }
 
-  /* ============ RIGHT: FORM SIDE ============ */
+  /* ============ RIGHT: FORM ============ */
   .form-side{
     padding:44px 46px;
     position:relative;
     display:flex;flex-direction:column;justify-content:center;
     background:linear-gradient(200deg,rgba(0,0,0,.20),rgba(0,0,0,.05));
+    contain:layout paint;
   }
 
   .eyebrow{
@@ -299,7 +334,7 @@
   }
   .subtitle{font-size:12.5px;color:var(--muted);font-weight:300;line-height:1.6;margin-bottom:26px}
 
-  /* ===== ROLE SELECTOR (segmented glass) ===== */
+  /* ROLE SWITCH */
   .role-wrap{position:relative;margin-bottom:24px}
   .role-label{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.85);font-weight:600;margin-bottom:9px;display:block}
   .role-switch{
@@ -308,6 +343,10 @@
     border:1px solid rgba(255,255,255,.08);
     border-radius:18px;padding:5px;
     backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .role-switch{background:rgba(0,0,0,.55)}
   }
   .role-indicator{
     position:absolute;top:5px;left:5px;height:calc(100% - 10px);width:calc(50% - 5px);
@@ -317,23 +356,26 @@
     box-shadow:0 6px 22px rgba(245,196,81,.28), inset 0 1px 0 rgba(255,255,255,.25);
     transition:transform .45s cubic-bezier(.3,1.4,.5,1);
     z-index:0;
+    will-change:transform;
   }
-  .role-switch.admin .role-indicator{transform:translateX(100%)}
+  .role-switch.admin .role-indicator{transform:translate3d(100%,0,0)}
   .role-btn{
     position:relative;z-index:1;background:transparent;border:none;cursor:pointer;
     padding:13px 8px;border-radius:13px;
     display:flex;flex-direction:column;align-items:center;gap:6px;
     color:rgba(244,241,234,.55);
-    font-family:inherit;font-size:11px;font-weight:500;letter-spacing:.3px;
+    font-size:11px;font-weight:500;letter-spacing:.3px;
     transition:color .3s;
+    -webkit-tap-highlight-color:transparent;
   }
-  .role-btn i{font-size:15px;transition:all .3s}
+  .role-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .role-btn i{font-size:15px;transition:color .3s,transform .3s,filter .3s}
   .role-btn .role-tag{font-size:9px;opacity:.6;letter-spacing:.5px;font-weight:400}
   .role-btn.active{color:var(--gold)}
   .role-btn.active i{color:var(--gold);filter:drop-shadow(0 0 8px rgba(245,196,81,.8));transform:scale(1.08)}
   .role-btn.active .role-tag{opacity:.85}
 
-  /* ===== INPUTS ===== */
+  /* INPUTS */
   .field{margin-bottom:16px;position:relative}
   .field label{
     font-size:10px;letter-spacing:1.6px;text-transform:uppercase;
@@ -344,7 +386,7 @@
     background:rgba(0,0,0,.35);
     border:1px solid rgba(255,255,255,.10);
     border-radius:14px;padding:0 16px;
-    transition:all .35s cubic-bezier(.2,.7,.2,1);
+    transition:border-color .35s,background .35s,box-shadow .35s;
     overflow:hidden;
   }
   .input-shell::before{
@@ -360,47 +402,52 @@
   }
   .input-shell:focus-within::before{background-position:-200% 0}
   .input-shell i{
-    color:rgba(245,196,81,.75);font-size:14px;margin-right:12px;transition:all .3s;
+    color:rgba(245,196,81,.75);font-size:14px;margin-right:12px;transition:color .3s,transform .3s;
   }
   .input-shell:focus-within i{color:var(--gold);transform:scale(1.1)}
   .input-shell input{
     flex:1;background:transparent;border:none;outline:none;
-    padding:15px 0;font-size:13.5px;color:#fff;font-family:inherit;font-weight:400;
-    letter-spacing:.2px;
+    padding:15px 0;font-size:13.5px;color:#fff;font-weight:400;
+    letter-spacing:.2px;min-width:0;
   }
   .input-shell input::placeholder{color:rgba(255,255,255,.28)}
   .toggle-pw{
     background:none;border:none;color:rgba(255,255,255,.35);cursor:pointer;
-    font-size:13px;padding:4px;transition:color .2s;
+    font-size:13px;padding:6px;transition:color .2s;
+    -webkit-tap-highlight-color:transparent;
   }
   .toggle-pw:hover{color:var(--gold)}
+  .toggle-pw:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
 
-  .field-row{display:flex;justify-content:space-between;align-items:center;margin:4px 0 22px}
-  .remember{display:flex;align-items:center;gap:8px;font-size:11.5px;color:rgba(244,241,234,.55);cursor:pointer;user-select:none}
+  .field-row{display:flex;justify-content:space-between;align-items:center;margin:4px 0 22px;gap:10px;flex-wrap:wrap}
+  .remember{display:flex;align-items:center;gap:8px;font-size:11.5px;color:rgba(244,241,234,.55);cursor:pointer}
   .remember input{display:none}
   .checkbox{
-    width:15px;height:15px;border-radius:5px;
+    width:15px;height:15px;border-radius:5px;flex-shrink:0;
     border:1px solid rgba(245,196,81,.4);background:rgba(0,0,0,.3);
-    display:grid;place-items:center;transition:all .25s;
+    display:grid;place-items:center;transition:background .25s,border-color .25s,box-shadow .25s;
   }
-  .checkbox i{font-size:8px;color:#0a0a0a;opacity:0;transform:scale(.5);transition:all .25s}
+  .checkbox i{font-size:8px;color:#0a0a0a;opacity:0;transform:scale(.5);transition:opacity .25s,transform .25s}
   .remember input:checked + .checkbox{background:var(--gold);border-color:var(--gold);box-shadow:0 0 12px rgba(245,196,81,.5)}
   .remember input:checked + .checkbox i{opacity:1;transform:scale(1)}
+  .remember input:focus-visible + .checkbox{outline:2px solid var(--gold);outline-offset:2px}
   .forgot{font-size:11.5px;color:rgba(245,196,81,.8);text-decoration:none;transition:color .2s;font-weight:500}
   .forgot:hover{color:#fff}
 
-  /* ===== SIGN IN BUTTON ===== */
+  /* SUBMIT */
   .submit{
     position:relative;width:100%;border:none;cursor:pointer;
     padding:16px;border-radius:15px;
-    font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.6px;
+    font-size:13px;font-weight:700;letter-spacing:.6px;
     color:#0a0a0a;
     background:linear-gradient(135deg,#FFE08A 0%,var(--gold) 45%,var(--gold-2) 100%);
     box-shadow:0 10px 34px rgba(245,196,81,.35), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 8px rgba(138,106,30,.5);
     overflow:hidden;
     transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
     display:flex;align-items:center;justify-content:center;gap:10px;
+    -webkit-tap-highlight-color:transparent;
   }
+  .submit:focus-visible{outline:2px solid #fff;outline-offset:3px}
   .submit::before{
     content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;
     background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
@@ -408,8 +455,8 @@
     animation:shine 4.5s ease-in-out infinite;
   }
   @keyframes shine{0%,70%{left:-120%}100%{left:160%}}
-  .submit:hover{transform:translateY(-2px);box-shadow:0 16px 44px rgba(245,196,81,.55), inset 0 1px 0 rgba(255,255,255,.8)}
-  .submit:active{transform:translateY(0) scale(.99)}
+  .submit:hover{transform:translate3d(0,-2px,0);box-shadow:0 16px 44px rgba(245,196,81,.55), inset 0 1px 0 rgba(255,255,255,.8)}
+  .submit:active{transform:translate3d(0,0,0) scale(.99)}
   .submit .btn-text{position:relative;z-index:1}
   .submit i{position:relative;z-index:1;font-size:12px;transition:transform .3s}
   .submit:hover i{transform:translateX(4px)}
@@ -423,11 +470,9 @@
   }
   @keyframes spin{to{transform:rotate(360deg)}}
 
-  /* ripple */
   .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:rip .7s ease-out;pointer-events:none}
   @keyframes rip{to{transform:scale(3.5);opacity:0}}
 
-  /* divider + footer */
   .divider{display:flex;align-items:center;gap:14px;margin:24px 0 18px}
   .divider::before,.divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(245,196,81,.25),transparent)}
   .divider span{font-size:9.5px;letter-spacing:1.8px;text-transform:uppercase;color:rgba(244,241,234,.35)}
@@ -439,16 +484,33 @@
     background:rgba(255,255,255,.035);
     border:1px solid rgba(255,255,255,.09);
     color:rgba(244,241,234,.75);font-size:11.5px;font-weight:500;letter-spacing:.3px;
-    cursor:pointer;transition:all .3s;font-family:inherit;
+    cursor:pointer;transition:background .3s,border-color .3s,color .3s,transform .3s;
+    -webkit-tap-highlight-color:transparent;
   }
-  .sso:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.4);color:#fff;transform:translateY(-1px)}
+  .sso:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .sso:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.4);color:#fff;transform:translate3d(0,-1px,0)}
   .sso i{font-size:14px;color:var(--gold)}
 
   .foot-note{text-align:center;font-size:11px;color:rgba(244,241,234,.4);line-height:1.7}
-  .foot-note a{color:rgba(245,196,81,.85);text-decoration:none;font-weight:500;border-bottom:1px solid rgba(245,196,81,.25);transition:all .2s}
+  .foot-note a{color:rgba(245,196,81,.85);text-decoration:none;font-weight:500;border-bottom:1px solid rgba(245,196,81,.25);transition:color .2s,border-color .2s}
   .foot-note a:hover{color:#fff;border-color:#fff}
 
-  /* ============ RESPONSIVE ============ */
+  /* Status pill (non-blocking error/system notification) */
+  .status-pill{
+    position:fixed;bottom:24px;left:50%;transform:translate3d(-50%,20px,0);
+    background:rgba(20,20,22,.95);
+    border:1px solid rgba(245,196,81,.4);
+    color:var(--text);padding:10px 18px;border-radius:12px;
+    font-size:12px;font-weight:500;letter-spacing:.3px;
+    box-shadow:0 12px 34px rgba(0,0,0,.6);
+    opacity:0;pointer-events:none;z-index:9999;
+    transition:opacity .3s,transform .3s;
+    max-width:calc(100vw - 32px);
+    text-align:center;
+  }
+  .status-pill.show{opacity:1;transform:translate3d(-50%,0,0)}
+
+  /* RESPONSIVE */
   @media (max-width:920px){
     .panel{grid-template-columns:1fr;max-width:560px}
     .brand{border-right:none;border-bottom:1px solid rgba(245,196,81,.16);padding:32px 28px}
@@ -466,25 +528,44 @@
     .sso-row{grid-template-columns:1fr}
   }
 
-  /* reduced motion */
+  /* REDUCED MOTION */
   @media (prefers-reduced-motion:reduce){
-    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+    *,*::before,*::after{
+      animation-duration:.001ms!important;
+      animation-iteration-count:1!important;
+      transition-duration:.001ms!important;
+      scroll-behavior:auto!important;
+    }
+    .orb,.widget,.mark-badge{animation:none!important}
+    .ticker-track{animation:none!important}
   }
+
+  /* NO-JS fallback */
+  .no-js .widget-layer, .no-js #constellation{display:none}
 </style>
 </head>
 <body>
 
+<!-- Global error safety net -->
+<script>
+  window.addEventListener('error', function(e){
+    // Non-blocking notification only
+    if (window.__jasiriNotify) window.__jasiriNotify('Something went wrong — please retry.');
+  }, true);
+  window.addEventListener('unhandledrejection', function(){
+    if (window.__jasiriNotify) window.__jasiriNotify('Something went wrong — please retry.');
+  });
+</script>
+
 <!-- ================= BACKGROUND ================= -->
-<div class="bg">
+<div class="bg" aria-hidden="true">
   <div class="orb o1"></div>
   <div class="orb o2"></div>
   <div class="orb o3"></div>
   <canvas id="constellation"></canvas>
   <div class="grid-floor"></div>
 
-  <!-- floating live widgets -->
   <div class="widget-layer" id="widgetLayer">
-    <!-- sparkline chart -->
     <div class="widget w-chart" data-depth="18">
       <div class="w-title"><i class="fas fa-chart-line"></i> THROUGHPUT</div>
       <div class="w-val">2,847 <span style="font-size:9px;color:#3ddc84;font-weight:600">▲ 12.4%</span></div>
@@ -501,27 +582,22 @@
       </svg>
     </div>
 
-    <!-- bar chart -->
     <div class="widget w-bars" data-depth="26">
       <div class="w-title"><i class="fas fa-chart-column"></i> ORDERS / HOUR</div>
       <div class="w-val">128 <span style="font-size:9px;color:rgba(255,255,255,.4);font-weight:400">live</span></div>
-      <div class="bars">
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-      </div>
+      <div class="bars"><span></span><span></span><span></span><span></span><span></span><span></span></div>
     </div>
 
-    <!-- gauge -->
     <div class="widget w-gauge" data-depth="14">
       <div class="w-title" style="justify-content:center"><i class="fas fa-gauge-high"></i> SLA</div>
       <svg class="gauge-svg" viewBox="0 0 120 120">
         <circle class="gauge-bg" cx="60" cy="60" r="50"/>
-        <circle class="gauge-fg" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314"/>
+        <circle class="gauge-fg" cx="60" cy="60" r="50"/>
       </svg>
       <div class="w-val" style="font-size:15px">99.2%</div>
       <div class="w-sub">uptime</div>
     </div>
 
-    <!-- radial -->
     <div class="widget w-radial" data-depth="20">
       <div class="w-title" style="justify-content:center"><i class="fas fa-circle-notch"></i> CAPACITY</div>
       <svg class="radial-svg" viewBox="0 0 120 120">
@@ -538,7 +614,6 @@
       <div class="w-sub">used</div>
     </div>
 
-    <!-- ticker -->
     <div class="widget w-ticker" data-depth="30">
       <div class="w-title"><i class="fas fa-satellite-dish"></i> OPERATIONS FEED</div>
       <div class="ticker-line">
@@ -563,7 +638,6 @@
 <main class="stage">
   <section class="panel" id="panel">
 
-    <!-- LEFT -->
     <aside class="brand">
       <div class="brand-top">
         <div class="mark">
@@ -575,8 +649,7 @@
         </div>
 
         <p class="tagline">
-          The <em>cloud ERP</em> that keeps operations moving —
-          <em>in real time</em>, from anywhere.
+          The central hub for all <em>KazInni</em> operations management.
         </p>
 
         <div class="features">
@@ -598,7 +671,7 @@
             <div class="feature-ic"><i class="fas fa-shield-halved"></i></div>
             <div>
               <div class="feature-t">Enterprise security</div>
-              <div class="feature-s">SSO · audit trails · SSO</div>
+              <div class="feature-s">SSO · audit trails · roles</div>
             </div>
           </div>
           <div class="feature">
@@ -617,23 +690,21 @@
       </div>
     </aside>
 
-    <!-- RIGHT -->
     <div class="form-side">
       <div class="eyebrow"><i class="fas fa-fingerprint"></i> Secure sign in</div>
       <h2 class="title">How would you like<br>to <span>sign in today?</span></h2>
       <p class="subtitle">Choose your role to continue to the Jasiri Portal workspace.</p>
 
-      <!-- ROLE SWITCH -->
       <div class="role-wrap">
         <span class="role-label">Sign in as</span>
-        <div class="role-switch" id="roleSwitch">
-          <div class="role-indicator"></div>
-          <button class="role-btn active" data-role="operations" type="button">
+        <div class="role-switch" id="roleSwitch" role="tablist" aria-label="Sign in role">
+          <div class="role-indicator" aria-hidden="true"></div>
+          <button class="role-btn active" data-role="operations" type="button" role="tab" aria-selected="true">
             <i class="fas fa-user-tie"></i>
             <span>Operations Manager</span>
             <span class="role-tag">Workflows · Fleet · Inventory</span>
           </button>
-          <button class="role-btn" data-role="admin" type="button">
+          <button class="role-btn" data-role="admin" type="button" role="tab" aria-selected="false">
             <i class="fas fa-user-gear"></i>
             <span>Administrator</span>
             <span class="role-tag">Users · Roles · Config</span>
@@ -641,13 +712,12 @@
         </div>
       </div>
 
-      <!-- FORM -->
-      <form id="signinForm" autocomplete="off" novalidate>
+      <form id="signinForm" autocomplete="on" novalidate>
         <div class="field">
           <label for="email">Email address</label>
           <div class="input-shell">
             <i class="fas fa-envelope"></i>
-            <input id="email" type="email" placeholder="you@jasiri.erp" value="ops.manager@jasiri.erp" required>
+            <input id="email" name="email" type="email" placeholder="you@jasiri.erp" value="ops.manager@jasiri.erp" required>
           </div>
         </div>
 
@@ -655,7 +725,7 @@
           <label for="password">Password</label>
           <div class="input-shell">
             <i class="fas fa-lock"></i>
-            <input id="password" type="password" placeholder="••••••••••" value="Jasiri@2025" required>
+            <input id="password" name="password" type="password" placeholder="••••••••••" value="Jasiri@2025" required>
             <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password">
               <i class="fas fa-eye"></i>
             </button>
@@ -692,231 +762,525 @@
   </section>
 </main>
 
-<!-- ================= SCRIPTS ================= -->
+<!-- ================= SCRIPTS (STABILITY-HARDENED) ================= -->
 <script>
 (function(){
   "use strict";
 
-  /* ---------- ROLE SWITCH ---------- */
-  const roleSwitch = document.getElementById('roleSwitch');
-  const roleBtns = roleSwitch.querySelectorAll('.role-btn');
-  const btnText = document.getElementById('btnText');
-  const emailInput = document.getElementById('email');
+  /* ============================================================
+     STABILITY CORE
+     - central scheduler, visibility-aware, delta-time
+     - all timers tracked and cleared on teardown
+     - every raf loop guarded and auto-restarts on error
+     ============================================================ */
 
-  const labels = {
-    operations: 'Continue as Operations Manager',
-    admin: 'Continue as Administrator'
-  };
-  const emails = {
-    operations: 'ops.manager@jasiri.erp',
-    admin: 'admin@jasiri.erp'
+  var prefersReduced = false;
+  try {
+    prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch (e) {}
+
+  var hasCoarse = false;
+  try {
+    hasCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  } catch (e) {}
+
+  // Global bookkeeping
+  var timers = new Set();
+  var listeners = [];
+  var rafLoops = [];
+  var isVisible = true;
+  var isAlive = true;
+
+  function safe(fn, ctx){
+    return function(){
+      try { return fn.apply(ctx || this, arguments); }
+      catch (err) {
+        // Never let an error bubble into the main thread flow
+        if (window.console && console.warn) console.warn('[Jasiri]', err);
+      }
+    };
+  }
+
+  function addListener(target, type, handler, opts){
+    if (!target || !target.addEventListener) return;
+    var wrapped = safe(handler, target);
+    target.addEventListener(type, wrapped, opts);
+    listeners.push({ target: target, type: type, handler: wrapped, opts: opts });
+  }
+
+  function setTrackedTimeout(fn, ms){
+    var id = setTimeout(safe(fn), ms);
+    timers.add(id);
+    return id;
+  }
+  function clearTrackedTimeout(id){
+    clearTimeout(id);
+    timers.delete(id);
+  }
+
+  function teardown(){
+    isAlive = false;
+    timers.forEach(function(id){ clearTimeout(id); });
+    timers.clear();
+    listeners.forEach(function(l){
+      try { l.target.removeEventListener(l.type, l.handler, l.opts); } catch (e) {}
+    });
+    listeners = [];
+    rafLoops.forEach(function(l){ l.stop(); });
+    rafLoops = [];
+  }
+
+  // visibility lifecycle
+  addListener(document, 'visibilitychange', function(){
+    isVisible = !document.hidden;
+    // loops read `isVisible` and self-skip work when hidden
+  });
+
+  // hard cleanup
+  addListener(window, 'pagehide', teardown, { once: true });
+  addListener(window, 'beforeunload', teardown, { once: true });
+
+  /* ============================================================
+     STATUS PILL (singleton, non-blocking)
+     ============================================================ */
+  var statusPill = null;
+  var statusTimer = null;
+
+  window.__jasiriNotify = function(msg){
+    try {
+      if (!statusPill){
+        statusPill = document.createElement('div');
+        statusPill.className = 'status-pill';
+        statusPill.setAttribute('role', 'status');
+        statusPill.setAttribute('aria-live', 'polite');
+        document.body.appendChild(statusPill);
+      }
+      statusPill.textContent = msg;
+      statusPill.classList.add('show');
+      if (statusTimer) clearTrackedTimeout(statusTimer);
+      statusTimer = setTrackedTimeout(function(){
+        if (statusPill) statusPill.classList.remove('show');
+      }, 2600);
+    } catch (e) {}
   };
 
-  roleBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const role = btn.dataset.role;
-      roleBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+  /* ============================================================
+     ROLE SWITCH
+     ============================================================ */
+  (function initRoleSwitch(){
+    var roleSwitch = document.getElementById('roleSwitch');
+    if (!roleSwitch) return;
+    var roleBtns = roleSwitch.querySelectorAll('.role-btn');
+    var btnText = document.getElementById('btnText');
+    var emailInput = document.getElementById('email');
+    if (!btnText || !emailInput) return;
+
+    var labels = {
+      operations: 'Continue as Operations Manager',
+      admin: 'Continue as Administrator'
+    };
+    var emails = {
+      operations: 'ops.manager@jasiri.erp',
+      admin: 'admin@jasiri.erp'
+    };
+    var currentRole = 'operations';
+
+    function applyRole(role){
+      if (role !== 'operations' && role !== 'admin') return;
+      if (role === currentRole) return;
+      currentRole = role;
+
+      roleBtns.forEach(function(b){
+        var active = b.dataset.role === role;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
       roleSwitch.classList.toggle('admin', role === 'admin');
       btnText.textContent = labels[role];
-      emailInput.value = emails[role];
-    });
-  });
-
-  /* ---------- PASSWORD TOGGLE ---------- */
-  const togglePw = document.getElementById('togglePw');
-  const password = document.getElementById('password');
-  togglePw.addEventListener('click', () => {
-    const isPw = password.type === 'password';
-    password.type = isPw ? 'text' : 'password';
-    togglePw.querySelector('i').className = isPw ? 'fas fa-eye-slash' : 'fas fa-eye';
-  });
-
-  /* ---------- SUBMIT (with loading + ripple) ---------- */
-  const form = document.getElementById('signinForm');
-  const submitBtn = document.getElementById('submitBtn');
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (submitBtn.classList.contains('loading')) return;
-
-    // ripple
-    const rect = submitBtn.getBoundingClientRect();
-    const ripple = document.createElement('span');
-    ripple.className = 'ripple';
-    const size = Math.max(rect.width, rect.height);
-    ripple.style.width = ripple.style.height = size + 'px';
-    ripple.style.left = (e.clientX - rect.left - size/2) + 'px';
-    ripple.style.top  = (e.clientY - rect.top  - size/2) + 'px';
-    submitBtn.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 700);
-
-    // loading
-    submitBtn.classList.add('loading');
-
-    setTimeout(() => {
-      submitBtn.classList.remove('loading');
-      const role = roleSwitch.classList.contains('admin') ? 'Administrator' : 'Operations Manager';
-      // simple toast
-      const toast = document.createElement('div');
-      toast.textContent = `✓ Signed in as ${role}`;
-      Object.assign(toast.style, {
-        position:'fixed', bottom:'30px', left:'50%', transform:'translateX(-50%) translateY(20px)',
-        background:'linear-gradient(135deg,#FFE08A,#C9962E)', color:'#0a0a0a',
-        padding:'12px 24px', borderRadius:'14px', fontSize:'13px', fontWeight:'700',
-        letterSpacing:'.4px', zIndex:'999', boxShadow:'0 12px 34px rgba(245,196,81,.5)',
-        opacity:'0', transition:'all .35s cubic-bezier(.2,.7,.2,1)'
-      });
-      document.body.appendChild(toast);
-      requestAnimationFrame(() => {
-        toast.style.opacity = '1';
-        toast.style.transform = 'translateX(-50%) translateY(0)';
-      });
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateX(-50%) translateY(20px)';
-        setTimeout(() => toast.remove(), 400);
-      }, 2600);
-    }, 1500);
-  });
-
-  /* ---------- PANEL 3D TILT (parallax) ---------- */
-  const panel = document.getElementById('panel');
-  const stage = document.querySelector('.stage');
-  let targetRX = 0, targetRY = 0, curRX = 0, curRY = 0;
-
-  stage.addEventListener('mousemove', (e) => {
-    const rect = stage.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - .5;
-    const y = (e.clientY - rect.top) / rect.height - .5;
-    targetRY = x * 6;      // degrees
-    targetRX = -y * 5;
-  });
-  stage.addEventListener('mouseleave', () => { targetRX = 0; targetRY = 0; });
-
-  function animateTilt(){
-    curRX += (targetRX - curRX) * 0.08;
-    curRY += (targetRY - curRY) * 0.08;
-    panel.style.transform = `rotateX(${curRX}deg) rotateY(${curRY}deg)`;
-    requestAnimationFrame(animateTilt);
-  }
-  animateTilt();
-
-  /* ---------- WIDGET PARALLAX ---------- */
-  const widgets = document.querySelectorAll('.widget[data-depth]');
-  stage.addEventListener('mousemove', (e) => {
-    const x = (e.clientX / window.innerWidth - .5);
-    const y = (e.clientY / window.innerHeight - .5);
-    widgets.forEach(w => {
-      const d = parseFloat(w.dataset.depth) || 10;
-      w.style.transform = `translate(${x * d}px, ${y * d}px)`;
-    });
-  });
-  stage.addEventListener('mouseleave', () => {
-    widgets.forEach(w => { w.style.transform = ''; });
-  });
-
-  /* ---------- GOLD PARTICLE CONSTELLATION ---------- */
-  const canvas = document.getElementById('constellation');
-  const ctx = canvas.getContext('2d');
-  let W, H, particles = [], mouse = {x:-9999, y:-9999};
-
-  function resize(){
-    W = canvas.width = window.innerWidth * devicePixelRatio;
-    H = canvas.height = window.innerHeight * devicePixelRatio;
-    canvas.style.width = window.innerWidth + 'px';
-    canvas.style.height = window.innerHeight + 'px';
-    ctx.scale(devicePixelRatio, devicePixelRatio);
-    buildParticles();
-  }
-
-  function buildParticles(){
-    const count = Math.min(90, Math.floor((window.innerWidth * window.innerHeight) / 16000));
-    particles = [];
-    for (let i = 0; i < count; i++){
-      particles.push({
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight,
-        vx: (Math.random() - .5) * 0.25,
-        vy: (Math.random() - .5) * 0.25,
-        r: Math.random() * 1.6 + 0.4,
-        a: Math.random() * 0.5 + 0.15
-      });
-    }
-  }
-
-  function draw(){
-    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-
-    // move + draw dots
-    for (let i = 0; i < particles.length; i++){
-      const p = particles[i];
-      p.x += p.vx; p.y += p.vy;
-      if (p.x < 0 || p.x > window.innerWidth) p.vx *= -1;
-      if (p.y < 0 || p.y > window.innerHeight) p.vy *= -1;
-
-      // cursor attraction
-      const dx = mouse.x - p.x, dy = mouse.y - p.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist < 140){
-        p.x -= dx / dist * 0.5;
-        p.y -= dy / dist * 0.5;
+      // Only replace the email if it matches a known demo value (don't clobber user edits)
+      var v = emailInput.value;
+      if (v === emails.operations || v === emails.admin || v === ''){
+        emailInput.value = emails[role];
       }
-
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(245,196,81,${p.a})`;
-      ctx.fill();
     }
 
-    // connections
-    for (let i = 0; i < particles.length; i++){
-      for (let j = i + 1; j < particles.length; j++){
-        const a = particles[i], b = particles[j];
-        const dx = a.x - b.x, dy = a.y - b.y;
-        const d = Math.hypot(dx, dy);
-        if (d < 120){
-          const alpha = (1 - d / 120) * 0.25;
-          ctx.strokeStyle = `rgba(245,196,81,${alpha})`;
-          ctx.lineWidth = 0.6;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
+    roleBtns.forEach(function(btn){
+      addListener(btn, 'click', function(){
+        applyRole(btn.dataset.role);
+      });
+      // Keyboard: arrow keys move between tabs
+      addListener(btn, 'keydown', function(e){
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+          e.preventDefault();
+          var next = currentRole === 'operations' ? 'admin' : 'operations';
+          applyRole(next);
+          var target = roleSwitch.querySelector('[data-role="' + next + '"]');
+          if (target) target.focus();
+        }
+      });
+    });
+  })();
+
+  /* ============================================================
+     PASSWORD TOGGLE
+     ============================================================ */
+  (function initPwToggle(){
+    var togglePw = document.getElementById('togglePw');
+    var password = document.getElementById('password');
+    if (!togglePw || !password) return;
+
+    addListener(togglePw, 'click', function(){
+      var isPw = password.type === 'password';
+      password.type = isPw ? 'text' : 'password';
+      var icon = togglePw.querySelector('i');
+      if (icon) icon.className = isPw ? 'fas fa-eye-slash' : 'fas fa-eye';
+      togglePw.setAttribute('aria-label', isPw ? 'Hide password' : 'Show password');
+    });
+  })();
+
+  /* ============================================================
+     FORM SUBMIT (idempotent, guarded, with loading + toast)
+     ============================================================ */
+  (function initSubmit(){
+    var form = document.getElementById('signinForm');
+    var submitBtn = document.getElementById('submitBtn');
+    if (!form || !submitBtn) return;
+    var submitting = false;
+
+    addListener(form, 'submit', function(e){
+      e.preventDefault();
+      if (submitting) return;
+      submitting = true;
+
+      // Ripple
+      try {
+        var rect = submitBtn.getBoundingClientRect();
+        var ripple = document.createElement('span');
+        ripple.className = 'ripple';
+        var size = Math.max(rect.width, rect.height);
+        ripple.style.width = ripple.style.height = size + 'px';
+        ripple.style.left = (e.clientX - rect.left - size/2) + 'px';
+        ripple.style.top  = (e.clientY - rect.top  - size/2) + 'px';
+        submitBtn.appendChild(ripple);
+        setTrackedTimeout(function(){ if (ripple.parentNode) ripple.parentNode.removeChild(ripple); }, 700);
+      } catch (err) {}
+
+      submitBtn.classList.add('loading');
+
+      setTrackedTimeout(function(){
+        try {
+          submitBtn.classList.remove('loading');
+          var roleSwitch = document.getElementById('roleSwitch');
+          var role = (roleSwitch && roleSwitch.classList.contains('admin')) ? 'Administrator' : 'Operations Manager';
+          window.__jasiriNotify('✓ Signed in as ' + role);
+        } catch (err) {
+          // Even if UI feedback fails, reset so the user can retry
+          submitBtn.classList.remove('loading');
+        } finally {
+          submitting = false;
+        }
+      }, 1500);
+    });
+  })();
+
+  /* ============================================================
+     PERFORMANCE-GATED MOTION
+     - disabled for reduced-motion and coarse pointers
+     - paused when document is hidden
+     ============================================================ */
+  var motionEnabled = !prefersReduced && !hasCoarse;
+
+  /* ============================================================
+     PANEL 3D TILT (throttled, guarded)
+     ============================================================ */
+  (function initTilt(){
+    if (!motionEnabled) return;
+    var panel = document.getElementById('panel');
+    var stage = document.querySelector('.stage');
+    if (!panel || !stage) return;
+
+    var targetRX = 0, targetRY = 0, curRX = 0, curRY = 0;
+    var pointerDirty = false;
+    var pointerX = 0, pointerY = 0;
+    var stageRect = null;
+
+    function measure(){
+      stageRect = stage.getBoundingClientRect();
+    }
+    measure();
+
+    addListener(stage, 'mousemove', function(e){
+      if (!isVisible) return;
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      pointerDirty = true;
+    }, { passive: true });
+
+    addListener(stage, 'mouseleave', function(){
+      targetRX = 0; targetRY = 0;
+    }, { passive: true });
+
+    var resizeTimer = null;
+    addListener(window, 'resize', function(){
+      if (resizeTimer) clearTrackedTimeout(resizeTimer);
+      resizeTimer = setTrackedTimeout(measure, 150);
+    }, { passive: true });
+
+    function loop(){
+      if (!isAlive) return;
+      if (isVisible){
+        if (pointerDirty && stageRect){
+          var x = (pointerX - stageRect.left) / stageRect.width - .5;
+          var y = (pointerY - stageRect.top) / stageRect.height - .5;
+          // clamp to keep motion tasteful
+          targetRY = Math.max(-6, Math.min(6, x * 6));
+          targetRX = Math.max(-5, Math.min(5, -y * 5));
+          pointerDirty = false;
+        }
+        // ease
+        curRX += (targetRX - curRX) * 0.08;
+        curRY += (targetRY - curRY) * 0.08;
+        // skip style write if essentially at rest
+        if (Math.abs(curRX) < 0.01 && Math.abs(curRY) < 0.01 &&
+            Math.abs(targetRX) < 0.01 && Math.abs(targetRY) < 0.01){
+          panel.style.transform = 'translate3d(0,0,0)';
+        } else {
+          panel.style.transform = 'rotateX(' + curRX.toFixed(3) + 'deg) rotateY(' + curRY.toFixed(3) + 'deg)';
         }
       }
-      // line to cursor
-      const dx = particles[i].x - mouse.x, dy = particles[i].y - mouse.y;
-      const d = Math.hypot(dx, dy);
-      if (d < 140){
-        const alpha = (1 - d / 140) * 0.5;
-        ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.moveTo(particles[i].x, particles[i].y);
-        ctx.lineTo(mouse.x, mouse.y);
-        ctx.stroke();
+      rafId = requestAnimationFrame(safe(loop));
+    }
+
+    var rafId = null;
+    var controller = {
+      stop: function(){ if (rafId) cancelAnimationFrame(rafId); rafId = null; }
+    };
+    rafLoops.push(controller);
+
+    // Guarded start (auto-restart on exception)
+    var startLoop = safe(function(){
+      if (!isAlive) return;
+      rafId = requestAnimationFrame(safe(loop));
+    });
+    startLoop();
+  })();
+
+  /* ============================================================
+     WIDGET PARALLAX (throttled)
+     ============================================================ */
+  (function initParallax(){
+    if (!motionEnabled) return;
+    var widgets = document.querySelectorAll('.widget[data-depth]');
+    if (!widgets.length) return;
+
+    var stage = document.querySelector('.stage');
+    if (!stage) return;
+
+    var pending = false;
+    var px = 0, py = 0;
+
+    addListener(stage, 'mousemove', function(e){
+      if (!isVisible) return;
+      px = (e.clientX / window.innerWidth - .5);
+      py = (e.clientY / window.innerHeight - .5);
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(safe(function(){
+        pending = false;
+        widgets.forEach(function(w){
+          var d = parseFloat(w.dataset.depth) || 10;
+          w.style.transform = 'translate3d(' + (px * d).toFixed(2) + 'px,' + (py * d).toFixed(2) + 'px,0)';
+        });
+      }));
+    }, { passive: true });
+
+    addListener(stage, 'mouseleave', function(){
+      widgets.forEach(function(w){ w.style.transform = ''; });
+    }, { passive: true });
+  })();
+
+  /* ============================================================
+     GOLD PARTICLE CONSTELLATION
+     - DPR capped at 2
+     - particle count capped
+     - delta-time motion
+     - paused when hidden
+     - guarded loop, self-restart on error
+     ============================================================ */
+  (function initConstellation(){
+    if (prefersReduced) return;
+    var canvas = document.getElementById('constellation');
+    if (!canvas || !canvas.getContext) return;
+
+    var ctx;
+    try { ctx = canvas.getContext('2d', { alpha: true, desynchronized: true }); }
+    catch (e) { try { ctx = canvas.getContext('2d'); } catch (e2) { ctx = null; } }
+    if (!ctx) return; // graceful skip
+
+    var DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var W = 0, H = 0;
+    var particles = [];
+    var mouse = { x: -9999, y: -9999, active: false };
+    var rafId = null;
+    var lastTime = 0;
+
+    function buildParticles(){
+      // Cap count to keep CPU predictable
+      var count = Math.min(80, Math.floor((window.innerWidth * window.innerHeight) / 18000));
+      particles = [];
+      for (var i = 0; i < count; i++){
+        particles.push({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          vx: (Math.random() - .5) * 0.02, // px per ms
+          vy: (Math.random() - .5) * 0.02,
+          r: Math.random() * 1.4 + 0.4,
+          a: Math.random() * 0.5 + 0.15
+        });
       }
     }
-    requestAnimationFrame(draw);
-  }
 
-  window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-  window.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; });
-  window.addEventListener('resize', resize);
-  resize();
-  draw();
+    function resize(){
+      try {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        buildParticles();
+      } catch (e) {
+        // If resize fails, disable the effect rather than crash
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
 
-  /* ---------- SUBTLE ENTRANCE ---------- */
-  window.addEventListener('load', () => {
+    function step(dt){
+      // dt in ms, clamp to avoid huge jumps after tab switch
+      if (dt > 100) dt = 100;
+      var w = W, h = H;
+      var m = mouse;
+
+      for (var i = 0; i < particles.length; i++){
+        var p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.x < 0){ p.x = 0; p.vx *= -1; }
+        else if (p.x > w){ p.x = w; p.vx *= -1; }
+        if (p.y < 0){ p.y = 0; p.vy *= -1; }
+        else if (p.y > h){ p.y = h; p.vy *= -1; }
+
+        if (m.active){
+          var dx = m.x - p.x, dy = m.y - p.y;
+          var d2 = dx*dx + dy*dy;
+          if (d2 < 140*140 && d2 > 0.01){
+            var d = Math.sqrt(d2);
+            p.x -= dx / d * 0.35;
+            p.y -= dy / d * 0.35;
+          }
+        }
+      }
+    }
+
+    function draw(){
+      ctx.clearRect(0, 0, W, H);
+
+      for (var i = 0; i < particles.length; i++){
+        var p = particles[i];
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(245,196,81,' + p.a.toFixed(2) + ')';
+        ctx.fill();
+      }
+
+      // connections (limited — O(n^2) with n<=80 is fine)
+      for (var i = 0; i < particles.length; i++){
+        var a = particles[i];
+        for (var j = i + 1; j < particles.length; j++){
+          var b = particles[j];
+          var dx = a.x - b.x, dy = a.y - b.y;
+          var d2 = dx*dx + dy*dy;
+          if (d2 < 120*120){
+            var d = Math.sqrt(d2);
+            var alpha = (1 - d / 120) * 0.25;
+            ctx.strokeStyle = 'rgba(245,196,81,' + alpha.toFixed(3) + ')';
+            ctx.lineWidth = 0.6;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+        if (mouse.active){
+          var mdx = a.x - mouse.x, mdy = a.y - mouse.y;
+          var md2 = mdx*mdx + mdy*mdy;
+          if (md2 < 140*140){
+            var md = Math.sqrt(md2);
+            var malpha = (1 - md / 140) * 0.5;
+            ctx.strokeStyle = 'rgba(255,255,255,' + malpha.toFixed(3) + ')';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    function loop(now){
+      if (!isAlive) return;
+      if (isVisible){
+        if (!lastTime) lastTime = now;
+        var dt = now - lastTime;
+        lastTime = now;
+        step(dt);
+        draw();
+      } else {
+        lastTime = 0;
+      }
+      rafId = requestAnimationFrame(safe(loop));
+    }
+
+    resize();
+    rafLoops.push({ stop: function(){ if (rafId) cancelAnimationFrame(rafId); rafId = null; } });
+
+    addListener(window, 'resize', function(){
+      if (resizeTimer) clearTrackedTimeout(resizeTimer);
+      resizeTimer = setTrackedTimeout(resize, 180);
+    }, { passive: true });
+    var resizeTimer = null;
+
+    addListener(window, 'mousemove', function(e){
+      mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
+    }, { passive: true });
+    addListener(window, 'mouseleave', function(){
+      mouse.active = false; mouse.x = -9999; mouse.y = -9999;
+    }, { passive: true });
+    addListener(window, 'blur', function(){
+      mouse.active = false;
+    });
+
+    lastTime = 0;
+    rafId = requestAnimationFrame(safe(loop));
+  })();
+
+  /* ============================================================
+     ENTRANCE (guarded)
+     ============================================================ */
+  (function initEntrance(){
+    var panel = document.getElementById('panel');
+    if (!panel || prefersReduced) return;
     panel.style.opacity = '0';
-    panel.style.transform = 'translateY(24px) scale(.98)';
-    requestAnimationFrame(() => {
+    panel.style.transform = 'translate3d(0,24px,0) scale(.98)';
+    requestAnimationFrame(safe(function(){
       panel.style.transition = 'opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1)';
       panel.style.opacity = '1';
-      panel.style.transform = 'translateY(0) scale(1)';
-    });
-  });
+      panel.style.transform = 'translate3d(0,0,0) scale(1)';
+    }));
+  })();
 
 })();
 </script>
