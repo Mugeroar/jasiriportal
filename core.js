@@ -33,7 +33,8 @@ export const PATHS = {
   inventory:     'jasiri_portal/shared/inventory',
   orders:        'jasiri_portal/shared/orders',
   approvals:     'jasiri_portal/shared/approvals',
-  audit:         'jasiri_portal/shared/audit'
+  audit:         'jasiri_portal/shared/audit',
+  suppliers:     'jasiri_portal/shared/suppliers'
 };
 
 /* ---------- guards + lifecycle ---------- */
