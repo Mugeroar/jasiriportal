@@ -81,7 +81,7 @@
   .page-head h2{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1.1;color:#fff}
   .page-head h2 span{background:linear-gradient(120deg,#fff 20%,var(--red) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
   .page-head p{font-size:12px;color:var(--muted);margin-top:4px;font-weight:300}
-  .head-meta{display:flex;align-items:center;gap:10px}
+  .head-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .live-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35);color:#b3ffcf;font-size:10.5px;font-weight:600;letter-spacing:.3px}
   .live-pill .dot{width:6px;height:6px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite}
   @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
@@ -91,16 +91,16 @@
     background:linear-gradient(135deg,#ffd0c9 0%,var(--red) 45%,#c95353 100%);
     color:#0a0a0a;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;
     box-shadow:0 10px 28px rgba(255,107,107,.35), inset 0 1px 0 rgba(255,255,255,.7);
-    transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
+    transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s, opacity .25s;
   }
   .btn-add:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(255,107,107,.5)}
   .btn-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  .btn-add.small{padding:7px 14px;font-size:11px;border-radius:9px}
 
-  .tabs{display:flex;gap:6px;margin-bottom:18px}
+  .tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
   .tab{padding:8px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:rgba(244,241,234,.6);font-size:11.5px;font-weight:600;letter-spacing:.3px;cursor:pointer;transition:all .25s;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
   .tab:hover{background:rgba(255,107,107,.08);border-color:rgba(255,107,107,.35);color:#fff}
   .tab.active{background:rgba(255,107,107,.14);border-color:rgba(255,107,107,.55);color:var(--red)}
-  .tab[disabled]{opacity:.5;cursor:not-allowed}
   .tab .cnt{font-size:9px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-weight:700}
 
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
@@ -129,6 +129,7 @@
   .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:#fff;letter-spacing:.3px;display:flex;align-items:center;gap:9px}
   .panel-head h4 i{color:var(--red);font-size:14px}
   .panel-head .count{font-size:10px;padding:3px 9px;border-radius:999px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.35);color:var(--red);font-weight:600;letter-spacing:.3px}
+  .panel-head-actions{display:flex;align-items:center;gap:8px}
 
   .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
     padding:10px 12px;border-radius:12px;
@@ -330,7 +331,7 @@
     </div>
     <div class="head-meta">
       <span class="live-pill"><span class="dot"></span> LIVE</span>
-      <button class="btn-add" id="addWoBtn" type="button"><i class="fas fa-plus"></i> New Work Order</button>
+      <button class="btn-add" id="primaryActionBtn" type="button"><i class="fas fa-plus"></i> <span id="primaryActionLabel">New BOM</span></button>
     </div>
   </div>
 
@@ -366,7 +367,10 @@
   <div class="panel" id="bomPanel">
     <div class="panel-head">
       <h4><i class="fas fa-diagram-project"></i> Bill of Materials</h4>
-      <span class="count" id="bomCount">0 BOMs</span>
+      <div class="panel-head-actions">
+        <span class="count" id="bomCount">0 BOMs</span>
+        <button class="btn-add small" id="addBomBtnPanel" type="button"><i class="fas fa-plus"></i> New BOM</button>
+      </div>
     </div>
 
     <div class="toolbar">
@@ -388,13 +392,16 @@
         <tbody id="bomBody"></tbody>
       </table>
     </div>
-    <div class="empty" id="bomEmpty"><i class="fas fa-diagram-project"></i>No BOMs yet.<br>Create one on the BOM tab to define raw material inputs.</div>
+    <div class="empty" id="bomEmpty"><i class="fas fa-diagram-project"></i>No BOMs yet.<br>Click "+ New BOM" to define what goes into a finished product.</div>
   </div>
 
   <div class="panel" id="woPanel" style="display:none">
     <div class="panel-head">
       <h4><i class="fas fa-clipboard-list"></i> Work Orders</h4>
-      <span class="count" id="woCount">0 WOs</span>
+      <div class="panel-head-actions">
+        <span class="count" id="woCount">0 WOs</span>
+        <button class="btn-add small" id="addWoBtnPanel" type="button"><i class="fas fa-plus"></i> New Work Order</button>
+      </div>
     </div>
 
     <div class="toolbar">
@@ -588,6 +595,8 @@ requireAuth((user, role) => {
   currentUserObj = user;
   renderTopbar('prh', user, role);
   mountConstellation('constellation');
+  bindTabs();
+  bindPrimaryAction();
 });
 
 /* ---------- subscriptions ---------- */
@@ -645,18 +654,48 @@ subscribe(PATHS.inventory, items => {
   populateProductSelect();
 });
 
-/* ---------- tabs ---------- */
-document.querySelectorAll('.tab').forEach(tab => {
-  addListener(tab, 'click', () => {
-    if (tab.disabled) return;
-    activeTab = tab.dataset.tab;
-    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
-    document.getElementById('bomPanel').style.display = activeTab === 'bom' ? '' : 'none';
-    document.getElementById('woPanel').style.display = activeTab === 'workorders' ? '' : 'none';
-    document.getElementById('reqPanel').style.display = activeTab === 'requests' ? '' : 'none';
-    if (activeTab === 'requests') renderRequests();
+/* ---------- tabs + primary action ---------- */
+function setTab(tab){
+  if (tab !== 'bom' && tab !== 'workorders' && tab !== 'requests') return;
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.getElementById('bomPanel').style.display = tab === 'bom' ? '' : 'none';
+  document.getElementById('woPanel').style.display = tab === 'workorders' ? '' : 'none';
+  document.getElementById('reqPanel').style.display = tab === 'requests' ? '' : 'none';
+  if (tab === 'requests') renderRequests();
+  updatePrimaryAction();
+}
+
+function bindTabs(){
+  document.querySelectorAll('.tab').forEach(tab => {
+    addListener(tab, 'click', () => setTab(tab.dataset.tab));
   });
-});
+}
+
+function updatePrimaryAction(){
+  const label = document.getElementById('primaryActionLabel');
+  const btn = document.getElementById('primaryActionBtn');
+  if (!label || !btn) return;
+  if (activeTab === 'bom'){
+    label.textContent = 'New BOM';
+  } else {
+    label.textContent = 'New Work Order';
+  }
+}
+
+function bindPrimaryAction(){
+  const btn = document.getElementById('primaryActionBtn');
+  if (!btn) return;
+  addListener(btn, 'click', () => {
+    if (activeTab === 'bom') openBomModal();
+    else openWoModal();
+  });
+  // Panel-head shortcuts
+  const b1 = document.getElementById('addBomBtnPanel');
+  if (b1) addListener(b1, 'click', openBomModal);
+  const b2 = document.getElementById('addWoBtnPanel');
+  if (b2) addListener(b2, 'click', openWoModal);
+}
 
 /* ---------- KPIs ---------- */
 function recompute(){
@@ -709,7 +748,7 @@ function renderBoms(){
       empty.style.display = '';
       empty.innerHTML = boms.length
         ? '<i class="fas fa-filter"></i>No BOMs match your filters.'
-        : '<i class="fas fa-diagram-project"></i>No BOMs yet.<br>Create one on the BOM tab to define raw material inputs.';
+        : '<i class="fas fa-diagram-project"></i>No BOMs yet.<br>Click "+ New BOM" to define what goes into a finished product.';
     }
     return;
   }
@@ -746,7 +785,7 @@ function renderBoms(){
   }).join('');
 }
 
-/* ---------- Work Order rendering ---------- */
+/* ---------- Work Orders rendering ---------- */
 function applyWoFilters(list){
   const q = (woFilters.q || '').toLowerCase().trim();
   return list.filter(w => {
@@ -962,7 +1001,6 @@ function closeBomModal(){
   bomModal.classList.remove('open');
   bomModal.setAttribute('aria-hidden', 'true');
 }
-addListener(document.getElementById('addBomBtn'), 'click', openBomModal);
 addListener(document.getElementById('bomModalClose'), 'click', closeBomModal);
 addListener(document.getElementById('bomModalCancel'), 'click', closeBomModal);
 addListener(bomModal, 'click', e => { if (e.target === bomModal) closeBomModal(); });
@@ -1071,6 +1109,7 @@ addListener(document.getElementById('bomForm'), 'submit', async (e) => {
     });
     toast('BOM created');
     closeBomModal();
+    setTab('bom');
   } catch(err){
     console.warn('[PRH BOM save]', err);
     showBomError('Create failed: ' + (err && err.code ? err.code : 'unknown') + ' — ' + (err && err.message ? err.message : ''));
@@ -1113,7 +1152,6 @@ function closeWoModal(){
   woModal.classList.remove('open');
   woModal.setAttribute('aria-hidden', 'true');
 }
-addListener(document.getElementById('addWoBtn'), 'click', openWoModal);
 addListener(document.getElementById('woModalClose'), 'click', closeWoModal);
 addListener(document.getElementById('woModalCancel'), 'click', closeWoModal);
 addListener(woModal, 'click', e => { if (e.target === woModal) closeWoModal(); });
@@ -1257,6 +1295,7 @@ addListener(document.getElementById('woForm'), 'submit', async (e) => {
 
     toast('Work order created' + (enough ? '' : ' · awaiting materials'));
     closeWoModal();
+    setTab('workorders');
   } catch(err){
     console.warn('[PRH WO save]', err);
     showWoError('Create failed: ' + (err && err.code ? err.code : 'unknown') + ' — ' + (err && err.message ? err.message : ''));
@@ -1646,7 +1685,6 @@ async function completeProduction(wo){
       reference: wo.woRef || ''
     });
 
-    // Mark linked production request fulfilled
     try {
       const snap = await get(ref(db, PATHS.productionRequests));
       if (snap && snap.exists()){
