@@ -1,5 +1,4 @@
 // core.js — shared toolkit for all Jasiri Portal hubs
-// All paths live under jasiri_portal/ to match the isolated security rules.
 import { auth, db } from './firebase-config.js';
 import {
   onAuthStateChanged,
@@ -172,22 +171,24 @@ export function currentUser(){ return _currentUser; }
 export function requireAuth(onReady){
   initLifecycle();
   try {
-    const unsub = onAuthStateChanged(auth, user => {
+    const unsub = onAuthStateChanged(auth, async user => {
       _currentUser = user || null;
       if (!user){ window.location.replace('index.html'); return; }
+
+      // Ensure token is attached before first DB write
+      try { await user.getIdToken(true); } catch(e){}
+
       writePresence(user, true);
       (async () => {
         let role = 'operations';
         let isAdmin = false;
         try {
-          // role lookup
           const snap = await get(ref(db, PATHS.roles + '/' + user.uid));
           if (snap && snap.exists()){
             const v = snap.val();
             const r = v && (v.role || v);
             if (r === 'admin' || r === 'operations') role = r;
           }
-          // admin lookup
           const adm = await get(ref(db, PATHS.admins + '/' + user.uid));
           if (adm && adm.exists() && adm.val() === true){
             isAdmin = true;
@@ -214,7 +215,7 @@ export function writePresence(user, online){
   try {
     set(ref(db, PATHS.presence + '/' + user.uid), {
       online: !!online,
-      lastSeen: serverTimestamp(),
+      lastSeen: Date.now(),
       email: user.email || null,
       name: user.displayName || (user.email || '').split('@')[0] || 'User'
     }).catch(()=>{});
@@ -233,7 +234,6 @@ export async function doSignOut(){
 export async function addTransaction(tx){
   const id = push(ref(db, PATHS.transactions)).key;
   const payload = Object.assign({
-    id,
     createdAt: Date.now(),
     createdBy: _currentUser ? _currentUser.uid : null,
     createdByEmail: _currentUser ? _currentUser.email : null
@@ -244,7 +244,6 @@ export async function addTransaction(tx){
 export async function addInvoice(inv){
   const id = push(ref(db, PATHS.invoices)).key;
   const payload = Object.assign({
-    id,
     createdAt: Date.now(),
     createdBy: _currentUser ? _currentUser.uid : null
   }, inv);
@@ -254,7 +253,6 @@ export async function addInvoice(inv){
 export async function addPurchase(p){
   const id = push(ref(db, PATHS.purchases)).key;
   const payload = Object.assign({
-    id,
     createdAt: Date.now(),
     createdBy: _currentUser ? _currentUser.uid : null
   }, p);
@@ -265,7 +263,6 @@ export async function addAudit(entry){
   try {
     const id = push(ref(db, PATHS.audit)).key;
     await set(ref(db, PATHS.audit + '/' + id), Object.assign({
-      id,
       at: Date.now(),
       by: _currentUser ? _currentUser.uid : null,
       byEmail: _currentUser ? _currentUser.email : null
