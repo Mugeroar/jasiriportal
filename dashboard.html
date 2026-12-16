@@ -258,7 +258,6 @@
     perspective:1400px;
   }
 
-  /* module tile — an <a> element styled as a floating card */
   .module{
     position:relative;
     display:flex;flex-direction:column;
@@ -304,7 +303,6 @@
     to{opacity:1;transform:translate3d(0,0,0) scale(1)}
   }
 
-  /* corner glow */
   .module::after{
     content:"";position:absolute;top:-1px;right:-1px;width:70px;height:70px;
     background:radial-gradient(circle at 100% 0%, rgba(245,196,81,.28), transparent 70%);
@@ -313,7 +311,6 @@
   }
   .module:hover::after{opacity:1}
 
-  /* sheen sweep */
   .module::before{
     content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none;
     background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.07) 45%,rgba(245,196,81,.12) 50%,transparent 65%);
@@ -323,7 +320,6 @@
   }
   @keyframes sheen{0%,100%{background-position:200% 0}50%{background-position:-100% 0}}
 
-  /* cursor spotlight */
   .module .spot{
     position:absolute;inset:0;border-radius:18px;pointer-events:none;
     background:radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(245,196,81,.16), transparent 55%);
@@ -419,7 +415,6 @@
     color:var(--gold);font-weight:600;letter-spacing:.3px;
   }
 
-  /* locations */
   .loc-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto;padding-right:4px}
   .loc-list::-webkit-scrollbar{width:5px}
   .loc-list::-webkit-scrollbar-thumb{background:rgba(245,196,81,.3);border-radius:3px}
@@ -443,7 +438,6 @@
     font-variant-numeric:tabular-nums;flex-shrink:0;min-width:34px;text-align:right;
   }
 
-  /* users */
   .user-list{display:flex;flex-direction:column;gap:7px;max-height:340px;overflow-y:auto;padding-right:4px}
   .user-list::-webkit-scrollbar{width:5px}
   .user-list::-webkit-scrollbar-thumb{background:rgba(245,196,81,.3);border-radius:3px}
@@ -481,14 +475,12 @@
   }
   .user-role.admin{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
 
-  /* empty state */
   .empty{
     padding:26px 16px;text-align:center;color:rgba(244,241,234,.4);
     font-size:11.5px;line-height:1.6;
   }
   .empty i{display:block;font-size:22px;color:rgba(245,196,81,.35);margin-bottom:8px}
 
-  /* toast */
   .toast{
     position:fixed;bottom:26px;left:50%;transform:translate3d(-50%,20px,0);
     background:rgba(20,20,22,.96);border:1px solid rgba(245,196,81,.4);
@@ -501,7 +493,6 @@
   }
   .toast.show{opacity:1;transform:translate3d(-50%,0,0)}
 
-  /* ============ RESPONSIVE ============ */
   @media (max-width:1240px){
     .modules{grid-template-columns:repeat(3, minmax(0, 1fr));gap:14px}
   }
@@ -649,7 +640,7 @@
     </div>
   </section>
 
-  <!-- MODULES — pure navigation tiles, no data -->
+  <!-- MODULES -->
   <div class="section-title">
     <h3>Operations Modules</h3>
     <div class="line"></div>
@@ -761,7 +752,7 @@
         <span class="count" id="locCount">0 active</span>
       </div>
       <div class="loc-list" id="locList">
-        <div class="empty"><i class="fas fa-map-location-dot"></i>No location data yet.<br>Add entries under <code>dashboard/locations</code>.</div>
+        <div class="empty"><i class="fas fa-map-location-dot"></i>No location data yet.<br>Add entries under <code>jasiri_portal/dashboard/locations</code>.</div>
       </div>
     </div>
 
@@ -784,7 +775,16 @@
 <script type="module">
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
-import { ref, onValue, get, set, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+import { ref, onValue, get, set } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+
+const ROOT = 'jasiri_portal';
+const P = {
+  presence:  `${ROOT}/presence`,
+  roles:     `${ROOT}/roles`,
+  admins:    `${ROOT}/admins`,
+  stats:     `${ROOT}/dashboard/stats`,
+  locations: `${ROOT}/dashboard/locations`
+};
 
 (function(){
   "use strict";
@@ -1012,9 +1012,9 @@ import { ref, onValue, get, set, serverTimestamp } from "https://www.gstatic.com
   function setPresence(uid, online){
     if (!uid || !db) return;
     try {
-      set(ref(db, 'presence/' + uid), {
+      set(ref(db, P.presence + '/' + uid), {
         online: !!online,
-        lastSeen: serverTimestamp(),
+        lastSeen: Date.now(),
         email: (currentUser && currentUser.email) || null,
         name: (currentUser && (currentUser.displayName || (currentUser.email || '').split('@')[0])) || 'User'
       }).catch(function(){});
@@ -1037,12 +1037,14 @@ import { ref, onValue, get, set, serverTimestamp } from "https://www.gstatic.com
         (async function(){
           var role = 'operations';
           try {
-            var snap = await get(ref(db, 'roles/' + user.uid));
+            var snap = await get(ref(db, P.roles + '/' + user.uid));
             if (snap && snap.exists && snap.exists()){
               var v = snap.val();
               var r = v && (v.role || v);
               if (r === 'admin' || r === 'operations') role = r;
             }
+            var adm = await get(ref(db, P.admins + '/' + user.uid));
+            if (adm && adm.exists && adm.exists() && adm.val() === true) role = 'admin';
           } catch(e){}
           setUserUI(user, role);
         })();
@@ -1083,7 +1085,7 @@ import { ref, onValue, get, set, serverTimestamp } from "https://www.gstatic.com
     }
 
     try {
-      var unsub = onValue(ref(db, 'dashboard/stats'), function(snap){
+      var unsub = onValue(ref(db, P.stats), function(snap){
         var v = snap.val() || {};
         setText('statActiveUsers', v.activeUsers != null ? v.activeUsers : '—');
         setText('statOpenOrders', v.openOrders != null ? v.openOrders : '—');
@@ -1108,7 +1110,7 @@ import { ref, onValue, get, set, serverTimestamp } from "https://www.gstatic.com
     function render(items){
       try {
         if (!items || !items.length){
-          list.innerHTML = '<div class="empty"><i class="fas fa-map-location-dot"></i>No location data yet.<br>Add entries under <code>dashboard/locations</code>.</div>';
+          list.innerHTML = '<div class="empty"><i class="fas fa-map-location-dot"></i>No location data yet.<br>Add entries under <code>jasiri_portal/dashboard/locations</code>.</div>';
           if (countEl) countEl.textContent = '0 active';
           return;
         }
@@ -1134,7 +1136,7 @@ import { ref, onValue, get, set, serverTimestamp } from "https://www.gstatic.com
     }
 
     try {
-      var unsub = onValue(ref(db, 'dashboard/locations'), function(snap){
+      var unsub = onValue(ref(db, P.locations), function(snap){
         var v = snap.val() || {};
         var items = Object.keys(v).map(function(k){
           var o = v[k] || {}; o._key = k; return o;
@@ -1188,7 +1190,7 @@ import { ref, onValue, get, set, serverTimestamp } from "https://www.gstatic.com
     }
 
     try {
-      var unsub = onValue(ref(db, 'presence'), function(snap){
+      var unsub = onValue(ref(db, P.presence), function(snap){
         var v = snap.val() || {};
         var items = Object.keys(v).map(function(k){
           var o = v[k] || {}; o._key = k; return o;
