@@ -38,7 +38,6 @@
       radial-gradient(900px 900px at 50% 50%, #0e0e10, #040405 72%);
     contain:strict;
   }
-  /* vignette to recede edges */
   .bg::after{
     content:"";position:absolute;inset:0;pointer-events:none;
     background:radial-gradient(ellipse 85% 75% at 50% 50%, transparent 45%, rgba(0,0,0,.55) 100%);
@@ -53,8 +52,6 @@
     66%{transform:translate3d(-30px,24px,0) scale(.96)}
   }
   #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.7;display:block}
-
-  /* receded grid */
   .grid-floor{
     position:absolute;inset:0;pointer-events:none;
     background-image:linear-gradient(rgba(245,196,81,.035) 1px,transparent 1px),
@@ -67,7 +64,7 @@
   }
   @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
 
-  /* ============ FLOATING WIDGETS (safe corners) ============ */
+  /* ============ FLOATING WIDGETS ============ */
   .widget-layer{position:absolute;inset:0;pointer-events:none;contain:layout paint}
   .widget{
     position:absolute;
@@ -89,7 +86,6 @@
   .widget .w-val{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.5px}
   .widget .w-sub{font-size:9px;color:rgba(255,255,255,.45);margin-top:2px}
 
-  /* corners, with generous safe margins */
   .w-chart  { width:190px; top:clamp(16px,4vh,44px); left:clamp(16px,3vw,44px); animation-duration:13s }
   .w-bars   { width:170px; top:clamp(16px,4vh,44px); right:clamp(16px,3vw,44px); animation-duration:14s; animation-delay:-5s }
   .w-ticker { width:210px; bottom:clamp(16px,4vh,44px); right:clamp(16px,3vw,44px); animation-duration:16s; animation-delay:-7s }
@@ -155,16 +151,11 @@
   @keyframes radialFill{to{stroke-dashoffset:88}}
   @keyframes radialPulse{50%{filter:drop-shadow(0 0 12px rgba(245,196,81,.9))}}
 
-  /* ============ BRAND DOCK (contained, anchored left) ============ */
+  /* ============ BRAND DOCK ============ */
   .brand-screen{
-    position:fixed;
-    top:50%;
-    left:clamp(20px, 3vw, 44px);
-    transform:translateY(-50%);
-    z-index:6;
-    width:320px;
-    padding:24px 22px;
-    border-radius:22px;
+    position:fixed;top:50%;left:clamp(20px, 3vw, 44px);
+    transform:translateY(-50%);z-index:6;width:320px;
+    padding:24px 22px;border-radius:22px;
     background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015) 55%,rgba(245,196,81,.035));
     border:1px solid rgba(245,196,81,.18);
     backdrop-filter:blur(20px) saturate(150%);
@@ -203,7 +194,6 @@
     font-size:8px;letter-spacing:5px;color:var(--muted);font-weight:500;
     display:block;margin-top:4px;
   }
-
   .brand-tagline{
     font-size:12.5px;line-height:1.65;color:rgba(244,241,234,.65);
     font-weight:300;margin-bottom:18px;
@@ -249,7 +239,7 @@
     100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}
   }
 
-  /* ============ CENTER CTA AREA ============ */
+  /* ============ CENTER CTA ============ */
   .cta-zone{
     position:fixed;inset:0;z-index:7;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -288,7 +278,6 @@
     line-height:1.6;margin-bottom:28px;max-width:380px;
   }
 
-  /* hero CTA pill */
   .launcher{
     position:relative;
     display:inline-flex;align-items:center;gap:12px;
@@ -337,7 +326,7 @@
     margin:0 2px;
   }
 
-  /* ============ LOGIN CARD (form-only) ============ */
+  /* ============ LOGIN CARD (slim, on-demand) ============ */
   .card-stage{
     position:fixed;inset:0;z-index:9;
     display:flex;align-items:center;justify-content:center;
@@ -345,9 +334,9 @@
   }
   .card{
     position:relative;
-    width:min(380px,100%);
+    width:min(340px,100%);
     max-height:calc(100vh - 40px);overflow-y:auto;
-    border-radius:22px;
+    border-radius:20px;
     background:linear-gradient(140deg,rgba(255,255,255,.08),rgba(255,255,255,.015) 40%,rgba(245,196,81,.05));
     border:1px solid rgba(245,196,81,.26);
     backdrop-filter:blur(26px) saturate(160%);
@@ -357,7 +346,7 @@
       0 0 0 1px rgba(255,255,255,.04) inset,
       0 1px 0 rgba(255,255,255,.10) inset,
       0 0 60px rgba(245,196,81,.14);
-    padding:26px 24px 22px;
+    padding:24px 22px 20px;
     transform-origin:center bottom;
     transition:opacity .4s ease, transform .45s cubic-bezier(.2,.7,.2,1), visibility .4s;
     pointer-events:auto;
@@ -369,7 +358,7 @@
     .card{background:linear-gradient(140deg,rgba(22,22,24,.96),rgba(10,10,12,.98))}
   }
   .card::before{
-    content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;
+    content:"";position:absolute;inset:0;border-radius:20px;pointer-events:none;
     background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.08) 45%,rgba(245,196,81,.10) 50%,transparent 65%);
     background-size:300% 100%;
     animation:sheen 9s ease-in-out infinite;
@@ -379,11 +368,11 @@
   .card.closed{opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,40px,0) scale(.94)}
 
   .card-close{
-    position:absolute;top:12px;right:12px;z-index:3;
-    width:28px;height:28px;border-radius:50%;
+    position:absolute;top:10px;right:10px;z-index:3;
+    width:26px;height:26px;border-radius:50%;
     background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
     color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;
-    font-size:11px;transition:all .25s;-webkit-tap-highlight-color:transparent;
+    font-size:10px;transition:all .25s;-webkit-tap-highlight-color:transparent;
   }
   .card-close:hover{background:rgba(245,196,81,.15);border-color:rgba(245,196,81,.5);color:var(--gold);transform:rotate(90deg)}
   .card-close:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -391,22 +380,20 @@
   .eyebrow{
     display:inline-flex;align-items:center;gap:7px;
     font-size:9px;letter-spacing:2.4px;text-transform:uppercase;
-    color:var(--gold);font-weight:600;margin-bottom:12px;
+    color:var(--gold);font-weight:600;margin-bottom:10px;
   }
   .eyebrow::before{content:"";width:18px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
   h2.title{
     font-family:'Cormorant Garamond',serif;
-    font-size:24px;font-weight:600;line-height:1.18;letter-spacing:.2px;
-    color:#fff;margin-bottom:4px;
+    font-size:22px;font-weight:600;line-height:1.2;letter-spacing:.2px;
+    color:#fff;margin-bottom:16px;
   }
   h2.title span{
     background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
-  .subtitle{font-size:11.5px;color:var(--muted);font-weight:300;line-height:1.55;margin-bottom:18px}
 
   .role-wrap{position:relative;margin-bottom:14px}
-  .role-label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.85);font-weight:600;margin-bottom:7px;display:block}
   .role-switch{
     position:relative;display:grid;grid-template-columns:1fr 1fr;
     background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);
@@ -427,17 +414,15 @@
   .role-switch.admin .role-indicator{transform:translate3d(100%,0,0)}
   .role-btn{
     position:relative;z-index:1;background:transparent;border:none;cursor:pointer;
-    padding:9px 4px;border-radius:10px;
-    display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:10px 6px;border-radius:10px;
+    display:flex;flex-direction:column;align-items:center;gap:5px;
     color:rgba(244,241,234,.55);font-size:10px;font-weight:500;letter-spacing:.2px;
     transition:color .3s;-webkit-tap-highlight-color:transparent;
   }
   .role-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .role-btn i{font-size:12px;transition:color .3s,transform .3s,filter .3s}
+  .role-btn i{font-size:13px;transition:color .3s,transform .3s,filter .3s}
   .role-btn.active{color:var(--gold)}
   .role-btn.active i{color:var(--gold);filter:drop-shadow(0 0 8px rgba(245,196,81,.8));transform:scale(1.08)}
-  .role-btn .role-sub{font-size:7.5px;opacity:.55;letter-spacing:.3px;font-weight:400}
-  .role-btn.active .role-sub{opacity:.8}
 
   .field{margin-bottom:10px;position:relative}
   .field label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.8);font-weight:600;margin-bottom:6px;display:block}
@@ -472,7 +457,7 @@
   .toggle-pw:hover{color:var(--gold)}
   .toggle-pw:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
 
-  .field-row{display:flex;justify-content:space-between;align-items:center;margin:2px 0 12px;gap:8px;flex-wrap:wrap}
+  .field-row{display:flex;justify-content:space-between;align-items:center;margin:2px 0 14px;gap:8px;flex-wrap:wrap}
   .remember{display:flex;align-items:center;gap:6px;font-size:10.5px;color:rgba(244,241,234,.55);cursor:pointer}
   .remember input{display:none}
   .checkbox{
@@ -520,26 +505,6 @@
   .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:rip .7s ease-out;pointer-events:none}
   @keyframes rip{to{transform:scale(3.5);opacity:0}}
 
-  .divider{display:flex;align-items:center;gap:10px;margin:14px 0 10px}
-  .divider::before,.divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(245,196,81,.25),transparent)}
-  .divider span{font-size:8.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(244,241,234,.35)}
-
-  .sso-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}
-  .sso{
-    display:flex;align-items:center;justify-content:center;gap:6px;
-    padding:9px;border-radius:10px;
-    background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);
-    color:rgba(244,241,234,.75);font-size:10.5px;font-weight:500;letter-spacing:.2px;
-    cursor:pointer;transition:background .3s,border-color .3s,color .3s,transform .3s;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .sso:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .sso:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.4);color:#fff;transform:translate3d(0,-1px,0)}
-  .sso i{font-size:12px;color:var(--gold)}
-  .foot-note{text-align:center;font-size:10px;color:rgba(244,241,234,.4);line-height:1.6}
-  .foot-note a{color:rgba(245,196,81,.85);text-decoration:none;font-weight:500;border-bottom:1px solid rgba(245,196,81,.25);transition:color .2s,border-color .2s}
-  .foot-note a:hover{color:#fff;border-color:#fff}
-
   .auth-status{
     font-size:10.5px;line-height:1.5;border-radius:9px;padding:8px 11px;
     margin-bottom:10px;display:none;align-items:flex-start;gap:7px;
@@ -551,31 +516,13 @@
   .auth-status.success{background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35);color:#b3ffcf}
   .auth-status.success i{color:#3ddc84}
 
-  .signed-in{padding:6px 0 4px;text-align:center;display:none}
-  .signed-in.show{display:block}
-  .signed-in .check-ring{
-    width:56px;height:56px;border-radius:50%;margin:0 auto 12px;
-    display:grid;place-items:center;background:rgba(61,220,132,.12);
-    border:2px solid rgba(61,220,132,.5);
-    animation:popIn .5s cubic-bezier(.3,1.4,.5,1) both;
+  .card-foot{
+    text-align:center;font-size:10px;color:rgba(244,241,234,.38);
+    margin-top:14px;padding-top:12px;
+    border-top:1px solid rgba(255,255,255,.06);
   }
-  @keyframes popIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
-  .signed-in .check-ring i{font-size:22px;color:#3ddc84;filter:drop-shadow(0 0 10px rgba(61,220,132,.7))}
-  .signed-in h3{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:#fff;margin-bottom:4px}
-  .signed-in p{font-size:11px;color:var(--muted);line-height:1.55;margin-bottom:14px}
-  .signed-in .who{
-    display:inline-block;font-size:10px;padding:4px 11px;border-radius:999px;
-    background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.4);
-    color:var(--gold);font-weight:600;letter-spacing:.3px;margin-bottom:14px;
-  }
-  .signed-in .signout-btn{
-    display:inline-flex;align-items:center;gap:7px;
-    padding:9px 16px;border-radius:10px;
-    background:rgba(255,255,255,.05);border:1px solid rgba(245,196,81,.35);
-    color:var(--gold);font-size:11px;font-weight:600;letter-spacing:.3px;
-    cursor:pointer;transition:all .25s;font-family:inherit;
-  }
-  .signed-in .signout-btn:hover{background:rgba(245,196,81,.12);border-color:var(--gold);transform:translateY(-1px)}
+  .card-foot a{color:rgba(245,196,81,.8);text-decoration:none;font-weight:500;transition:color .2s}
+  .card-foot a:hover{color:#fff}
 
   /* ============ RESPONSIVE ============ */
   @media (max-width:1180px){
@@ -594,9 +541,8 @@
     .brand-screen,.cta-zone{padding-top:40px}
   }
   @media (max-width:560px){
-    .card{border-radius:20px;padding:22px 18px 18px}
-    h2.title{font-size:22px}
-    .sso-row{grid-template-columns:1fr}
+    .card{border-radius:18px;padding:20px 18px 16px}
+    h2.title{font-size:20px}
     .launcher{padding:14px 24px 14px 20px;font-size:13px}
     .cta-headline{font-size:26px}
   }
@@ -763,96 +709,69 @@
   </div>
 </div>
 
-<!-- ================= LOGIN CARD ================= -->
+<!-- ================= LOGIN CARD (slim, on-demand) ================= -->
 <div class="card-stage">
   <section class="card closed" id="card" aria-label="Sign in to Jasiri Portal" aria-hidden="true">
     <button class="card-close" id="cardClose" type="button" aria-label="Close sign in">
       <i class="fas fa-times"></i>
     </button>
 
-    <div id="signinView">
-      <div class="eyebrow"><i class="fas fa-fingerprint"></i> Secure sign in</div>
-      <h2 class="title">How would you like<br>to <span>sign in today?</span></h2>
-      <p class="subtitle">Choose your role to continue to the Jasiri Portal workspace.</p>
+    <div class="eyebrow"><i class="fas fa-fingerprint"></i> Secure sign in</div>
+    <h2 class="title">How would you like<br>to <span>sign in today?</span></h2>
 
-      <div class="role-wrap">
-        <span class="role-label">Sign in as</span>
-        <div class="role-switch" id="roleSwitch" role="tablist" aria-label="Sign in role">
-          <div class="role-indicator" aria-hidden="true"></div>
-          <button class="role-btn active" data-role="operations" type="button" role="tab" aria-selected="true">
-            <i class="fas fa-user-tie"></i>
-            <span>Operations Manager</span>
-            <span class="role-sub">Workflows · Fleet</span>
-          </button>
-          <button class="role-btn" data-role="admin" type="button" role="tab" aria-selected="false">
-            <i class="fas fa-user-gear"></i>
-            <span>Administrator</span>
-            <span class="role-sub">Users · Config</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="auth-status" id="authStatus" role="alert" aria-live="assertive"></div>
-
-      <form id="signinForm" autocomplete="on" novalidate>
-        <div class="field">
-          <label for="email">Email address</label>
-          <div class="input-shell">
-            <i class="fas fa-envelope"></i>
-            <input id="email" name="email" type="email" placeholder="you@jasiri.erp" required>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="password">Password</label>
-          <div class="input-shell">
-            <i class="fas fa-lock"></i>
-            <input id="password" name="password" type="password" placeholder="••••••••••" required>
-            <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password">
-              <i class="fas fa-eye"></i>
-            </button>
-          </div>
-        </div>
-
-        <div class="field-row">
-          <label class="remember">
-            <input type="checkbox" id="rememberMe" checked>
-            <span class="checkbox"><i class="fas fa-check"></i></span>
-            <span>Keep me signed in</span>
-          </label>
-          <a href="#" class="forgot">Forgot password?</a>
-        </div>
-
-        <button type="submit" class="submit" id="submitBtn">
-          <span class="btn-text" id="btnText">Continue as Operations Manager</span>
-          <i class="fas fa-arrow-right"></i>
+    <div class="role-wrap">
+      <div class="role-switch" id="roleSwitch" role="tablist" aria-label="Sign in role">
+        <div class="role-indicator" aria-hidden="true"></div>
+        <button class="role-btn active" data-role="operations" type="button" role="tab" aria-selected="true">
+          <i class="fas fa-user-tie"></i>
+          <span>Operations Manager</span>
         </button>
-      </form>
-
-      <div class="divider"><span>or continue with</span></div>
-
-      <div class="sso-row">
-        <button class="sso" type="button" data-sso="microsoft"><i class="fas fa-building-columns"></i> Microsoft Entra</button>
-        <button class="sso" type="button" data-sso="saml"><i class="fas fa-key"></i> SAML SSO</button>
+        <button class="role-btn" data-role="admin" type="button" role="tab" aria-selected="false">
+          <i class="fas fa-user-gear"></i>
+          <span>Administrator</span>
+        </button>
       </div>
-
-      <p class="foot-note">
-        New to Jasiri? <a href="#">Request workspace access</a><br>
-        Protected by enterprise-grade encryption.
-      </p>
     </div>
 
-    <div class="signed-in" id="signedInView">
-      <div class="check-ring"><i class="fas fa-check"></i></div>
-      <h3>Welcome back</h3>
-      <p>You're signed in to the Jasiri Portal.</p>
-      <div class="who" id="whoBadge">—</div>
-      <div>
-        <button class="signout-btn" id="signOutBtn" type="button">
-          <i class="fas fa-arrow-right-from-bracket"></i>
-          <span>Sign out</span>
-        </button>
+    <div class="auth-status" id="authStatus" role="alert" aria-live="assertive"></div>
+
+    <form id="signinForm" autocomplete="on" novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <div class="input-shell">
+          <i class="fas fa-envelope"></i>
+          <input id="email" name="email" type="email" placeholder="you@jasiri.erp" required>
+        </div>
       </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="input-shell">
+          <i class="fas fa-lock"></i>
+          <input id="password" name="password" type="password" placeholder="••••••••••" required>
+          <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label class="remember">
+          <input type="checkbox" id="rememberMe" checked>
+          <span class="checkbox"><i class="fas fa-check"></i></span>
+          <span>Keep me signed in</span>
+        </label>
+        <a href="#" class="forgot">Forgot password?</a>
+      </div>
+
+      <button type="submit" class="submit" id="submitBtn">
+        <span class="btn-text" id="btnText">Sign in as Operations Manager</span>
+        <i class="fas fa-arrow-right"></i>
+      </button>
+    </form>
+
+    <div class="card-foot">
+      Need access? <a href="#">Request workspace</a>
     </div>
   </section>
 </div>
@@ -863,12 +782,11 @@ import { auth, db } from './firebase-config.js';
 import {
   signInWithEmailAndPassword,
   onAuthStateChanged,
-  signOut,
   setPersistence,
   browserLocalPersistence,
   browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
-import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+import { ref, get, set, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
 
 (function(){
   "use strict";
@@ -881,6 +799,7 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
   var timers = new Set();
   var listeners = [];
   var rafLoops = [];
+  var dbUnsubs = [];
   var isVisible = true;
   var isAlive = true;
 
@@ -908,6 +827,7 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     listeners.forEach(function(l){ try { l.target.removeEventListener(l.type, l.handler, l.opts); } catch(e){} });
     listeners = [];
     rafLoops.forEach(function(l){ l.stop(); }); rafLoops = [];
+    dbUnsubs.forEach(function(u){ try { u(); } catch(e){} }); dbUnsubs = [];
   }
   addListener(document, 'visibilitychange', function(){ isVisible = !document.hidden; });
   addListener(window, 'pagehide', teardown, { once: true });
@@ -986,9 +906,7 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
 
     if (cardStage){
       addListener(cardStage, 'click', function(e){
-        if (e.target === cardStage && isOpen){
-          apply(false, true);
-        }
+        if (e.target === cardStage && isOpen) apply(false, true);
       });
     }
 
@@ -998,8 +916,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
         try { launcher.focus(); } catch(err){}
       }
     });
-
-    window.__jasiriOpenCard = function(){ apply(true, true); };
   })();
 
   /* ============ ROLE SWITCH ============ */
@@ -1011,8 +927,8 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     if (!btnText) return;
 
     var labels = {
-      operations: 'Continue as Operations Manager',
-      admin: 'Continue as Administrator'
+      operations: 'Sign in as Operations Manager',
+      admin: 'Sign in as Administrator'
     };
     var currentRole = 'operations';
 
@@ -1097,17 +1013,13 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     }
   }
 
-  /* ============ SIGN-IN FLOW ============ */
+  /* ============ SIGN-IN FLOW → redirect to dashboard ============ */
   (function initAuth(){
     var form = document.getElementById('signinForm');
     var submitBtn = document.getElementById('submitBtn');
     var emailInput = document.getElementById('email');
     var passwordInput = document.getElementById('password');
     var rememberMe = document.getElementById('rememberMe');
-    var signinView = document.getElementById('signinView');
-    var signedInView = document.getElementById('signedInView');
-    var whoBadge = document.getElementById('whoBadge');
-    var signOutBtn = document.getElementById('signOutBtn');
 
     if (!form || !submitBtn || !emailInput || !passwordInput) return;
     var submitting = false;
@@ -1117,20 +1029,24 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
       submitting = on;
     }
 
-    function showSignedIn(user, role){
-      try {
-        if (signinView) signinView.style.display = 'none';
-        if (signedInView) signedInView.classList.add('show');
-        var roleLabel = role === 'admin' ? 'Administrator' : 'Operations Manager';
-        if (whoBadge) whoBadge.textContent = (user && user.email ? user.email : 'Signed in') + ' · ' + roleLabel;
-      } catch(e){}
-    }
-    function showSignIn(){
-      try {
-        if (signinView) signinView.style.display = '';
-        if (signedInView) signedInView.classList.remove('show');
-      } catch(e){}
-    }
+    /* If already signed in, go straight to the dashboard */
+    try {
+      var unsub = onAuthStateChanged(auth, function(user){
+        if (user){
+          // Write initial presence before redirect so dashboard shows us online
+          try {
+            set(ref(db, 'presence/' + user.uid), {
+              online: true,
+              lastSeen: serverTimestamp(),
+              email: user.email || null,
+              name: user.displayName || (user.email || '').split('@')[0] || 'User'
+            }).catch(function(){});
+          } catch(e){}
+          window.location.replace('dashboard.html');
+        }
+      });
+      dbUnsubs.push(unsub);
+    } catch(e){}
 
     addListener(form, 'submit', async function(e){
       e.preventDefault();
@@ -1139,7 +1055,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
 
       var email = (emailInput.value || '').trim();
       var password = passwordInput.value || '';
-      var role = (window.__jasiriCurrentRole && window.__jasiriCurrentRole()) || 'operations';
 
       if (!email){ showAuthStatus('error', 'Please enter your email address.'); emailInput.focus(); return; }
       if (!password){ showAuthStatus('error', 'Please enter your password.'); passwordInput.focus(); return; }
@@ -1174,22 +1089,36 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
         var cred = await signInWithEmailAndPassword(auth, email, password);
         var user = cred && cred.user;
 
-        var resolvedRole = role;
+        // Optional role write (non-fatal)
         try {
+          var role = (window.__jasiriCurrentRole && window.__jasiriCurrentRole()) || 'operations';
           if (db && user && user.uid){
+            // Only seed role if not already set (don't overwrite admin)
             var snap = await get(ref(db, 'roles/' + user.uid));
-            if (snap && snap.exists && snap.exists()){
-              var val = snap.val();
-              var r = (val && (val.role || val)) || null;
-              if (r === 'admin' || r === 'operations') resolvedRole = r;
+            if (!snap || !snap.exists || !snap.exists()){
+              set(ref(db, 'roles/' + user.uid), { role: role }).catch(function(){});
             }
           }
         } catch(dbErr){}
 
+        // Write presence so the dashboard immediately shows this user online
+        try {
+          if (db && user && user.uid){
+            set(ref(db, 'presence/' + user.uid), {
+              online: true,
+              lastSeen: serverTimestamp(),
+              email: user.email || null,
+              name: user.displayName || (user.email || '').split('@')[0] || 'User'
+            }).catch(function(){});
+          }
+        } catch(e){}
+
         clearTrackedTimeout(safetyId);
         setLoading(false);
         clearAuthStatus();
-        showSignedIn(user, resolvedRole);
+
+        // Redirect to the dashboard
+        window.location.replace('dashboard.html');
       } catch(err){
         clearTrackedTimeout(safetyId);
         setLoading(false);
@@ -1197,31 +1126,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
         showAuthStatus('error', mapAuthError(code));
       }
     });
-
-    if (signOutBtn){
-      addListener(signOutBtn, 'click', async function(){
-        try {
-          await signOut(auth);
-          showSignIn();
-          clearAuthStatus();
-          if (passwordInput) passwordInput.value = '';
-          if (window.__jasiriOpenCard) window.__jasiriOpenCard();
-        } catch(err){
-          window.__jasiriNotify('Could not sign out. Please try again.');
-        }
-      });
-    }
-
-    try {
-      onAuthStateChanged(auth, function(user){
-        if (user){
-          var role = (window.__jasiriCurrentRole && window.__jasiriCurrentRole()) || 'operations';
-          showSignedIn(user, role);
-        } else {
-          showSignIn();
-        }
-      });
-    } catch(e){}
   })();
 
   /* ============ MOTION ============ */
