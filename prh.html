@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jasiri Portal — Production Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root{
+    --gold:#F5C451; --gold-2:#C9962E; --gold-3:#8A6A1E;
+    --ink:#060607; --text:#F4F1EA; --muted:rgba(244,241,234,0.55);
+    --ok:#3ddc84; --warn:#f5b942; --bad:#ff6b6b; --red:#ff8c8c;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--ink);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+  input,button,textarea,select{user-select:text;font-family:inherit}
+  button{font-family:inherit}
+
+  .bg{position:fixed;inset:0;z-index:0;overflow:hidden;
+    background:radial-gradient(1200px 700px at 15% 10%, rgba(255,107,107,0.07), transparent 55%),
+               radial-gradient(1000px 800px at 88% 90%, rgba(201,150,46,0.07), transparent 55%),
+               radial-gradient(900px 900px at 50% 50%, #0e0e10, #040405 72%);
+    contain:strict}
+  .bg::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 85% 75% at 50% 50%, transparent 45%, rgba(0,0,0,.55) 100%)}
+  .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;mix-blend-mode:screen;animation:drift 30s ease-in-out infinite;will-change:transform}
+  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(255,107,107,.20),transparent 70%);top:-10%;left:-8%}
+  .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.22),transparent 70%);bottom:-16%;right:-10%;animation-delay:-10s}
+  .orb.o3{width:340px;height:340px;background:radial-gradient(circle,rgba(255,255,255,.07),transparent 70%);top:42%;left:50%;animation-duration:24s;animation-delay:-4s}
+  @keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}33%{transform:translate3d(40px,-30px,0) scale(1.06)}66%{transform:translate3d(-30px,24px,0) scale(.96)}}
+  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.5;display:block}
+  .grid-floor{position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(245,196,81,.03) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(245,196,81,.03) 1px,transparent 1px);
+    background-size:72px 72px;
+    mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
+    -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
+    animation:gridPan 55s linear infinite;contain:layout paint}
+  @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
+
+  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;
+    padding:12px 22px;background:rgba(10,10,12,.55);border-bottom:1px solid rgba(255,107,107,.18);
+    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .topbar{background:rgba(10,10,12,.92)} }
+  .tb-brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .tb-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;box-shadow:0 6px 18px rgba(245,196,81,.4), inset 0 1px 0 rgba(255,255,255,.6)}
+  .tb-mark i{font-size:15px;color:#0a0a0a}
+  .tb-title h1{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:1.5px;line-height:1;background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tb-title span{font-size:7px;letter-spacing:3.5px;color:var(--muted);display:block;margin-top:2px}
+
+  .tb-nav{display:flex;align-items:center;gap:6px;margin-left:14px}
+  .tb-nav-link{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:6px 10px;border-radius:9px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+    color:rgba(244,241,234,.6);font-size:10.5px;font-weight:600;letter-spacing:.3px;
+    text-decoration:none;transition:all .25s;
+  }
+  .tb-nav-link i{font-size:11px;color:rgba(245,196,81,.7)}
+  .tb-nav-link:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.35);color:#fff}
+  .tb-nav-link.active{background:rgba(255,107,107,.14);border-color:rgba(255,107,107,.55);color:var(--red)}
+  .tb-nav-link.active i{color:var(--red)}
+
+  .tb-right{display:flex;align-items:center;gap:10px;flex-shrink:0;margin-left:auto}
+  .tb-clock{font-size:11px;color:rgba(244,241,234,.55);letter-spacing:.4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tb-user{display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  .tb-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;font-size:10px;font-weight:700;color:#0a0a0a}
+  .tb-user-meta{line-height:1.15}
+  .tb-user-meta b{font-size:11px;font-weight:600;color:#fff;display:block}
+  .tb-user-meta span{font-size:9px;color:var(--gold);letter-spacing:.4px}
+  .tb-signout{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:rgba(244,241,234,.6);font-size:12px;cursor:pointer;display:grid;place-items:center;transition:all .25s}
+  .tb-signout:hover{background:rgba(255,80,80,.12);border-color:rgba(255,80,80,.4);color:#ff8c8c}
+
+  .main{position:relative;z-index:5;max-width:1440px;margin:0 auto;padding:22px 22px 60px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;position:relative}
+  .page-head::before{content:"";position:absolute;left:-30px;top:-30px;width:340px;height:130px;background:radial-gradient(ellipse at 30% 40%, rgba(255,107,107,.10), transparent 70%);pointer-events:none;z-index:-1}
+  .page-head h2{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1.1;color:#fff}
+  .page-head h2 span{background:linear-gradient(120deg,#fff 20%,var(--red) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .page-head p{font-size:12px;color:var(--muted);margin-top:4px;font-weight:300}
+  .head-meta{display:flex;align-items:center;gap:10px}
+  .live-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35);color:#b3ffcf;font-size:10.5px;font-weight:600;letter-spacing:.3px}
+  .live-pill .dot{width:6px;height:6px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite}
+  @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+  .btn-add{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 18px;border-radius:11px;border:1px solid rgba(255,255,255,.4);
+    background:linear-gradient(135deg,#ffd0c9 0%,var(--red) 45%,#c95353 100%);
+    color:#0a0a0a;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;
+    box-shadow:0 10px 28px rgba(255,107,107,.35), inset 0 1px 0 rgba(255,255,255,.7);
+    transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
+  }
+  .btn-add:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(255,107,107,.5)}
+  .btn-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+  .tabs{display:flex;gap:6px;margin-bottom:18px}
+  .tab{padding:8px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:rgba(244,241,234,.6);font-size:11.5px;font-weight:600;letter-spacing:.3px;cursor:pointer;transition:all .25s;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+  .tab:hover{background:rgba(255,107,107,.08);border-color:rgba(255,107,107,.35);color:#fff}
+  .tab.active{background:rgba(255,107,107,.14);border-color:rgba(255,107,107,.55);color:var(--red)}
+  .tab[disabled]{opacity:.5;cursor:not-allowed}
+  .tab .cnt{font-size:9px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-weight:700}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .kpi{position:relative;padding:16px 18px 14px;border-radius:16px;
+    background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 55%,rgba(255,107,107,.03));
+    border:1px solid rgba(255,107,107,.18);
+    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+    box-shadow:0 16px 44px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    overflow:hidden;transition:transform .3s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .3s}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .kpi{background:rgba(16,16,18,.94)} }
+  .kpi:hover{transform:translateY(-3px);border-color:rgba(255,107,107,.4);box-shadow:0 22px 54px rgba(0,0,0,.55), 0 0 30px rgba(255,107,107,.10)}
+  .kpi .k-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .kpi .k-label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,107,107,.85);font-weight:600}
+  .kpi .k-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,107,107,.10);border:1px solid rgba(255,107,107,.25);color:var(--red);font-size:12px}
+  .kpi .k-val{font-size:24px;font-weight:800;color:#fff;letter-spacing:-.7px;line-height:1;font-variant-numeric:tabular-nums}
+  .kpi .k-sub{font-size:10px;color:rgba(244,241,234,.45);margin-top:6px}
+
+  .panel{position:relative;padding:18px 18px 14px;border-radius:20px;
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 55%,rgba(255,107,107,.03));
+    border:1px solid rgba(255,107,107,.18);
+    backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+    box-shadow:0 22px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
+    overflow:hidden;margin-bottom:16px}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .panel{background:rgba(16,16,18,.94)} }
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+  .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:#fff;letter-spacing:.3px;display:flex;align-items:center;gap:9px}
+  .panel-head h4 i{color:var(--red);font-size:14px}
+  .panel-head .count{font-size:10px;padding:3px 9px;border-radius:999px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.35);color:var(--red);font-weight:600;letter-spacing:.3px}
+
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:10px 12px;border-radius:12px;
+    background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);
+    margin-bottom:12px}
+  .toolbar label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,107,107,.75);font-weight:600}
+  .toolbar select, .toolbar input{
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
+    border-radius:8px;padding:7px 10px;font-size:11px;color:#fff;outline:none;
+    transition:border-color .25s, background .25s;
+  }
+  .toolbar select:focus, .toolbar input:focus{border-color:rgba(255,107,107,.6);background:rgba(0,0,0,.55)}
+  .toolbar select{appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23ff8c8c'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:9px}
+  .toolbar select option{background:#16161a;color:#fff}
+  .toolbar .spacer{flex:1}
+  .toolbar .tb-reset{font-size:10px;font-weight:600;letter-spacing:.3px;color:rgba(255,107,107,.85);background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;transition:background .2s}
+  .toolbar .tb-reset:hover{background:rgba(255,107,107,.12);color:#fff}
+
+  .table-wrap{position:relative;overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.18)}
+  .table-wrap::-webkit-scrollbar{height:8px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(255,107,107,.3);border-radius:4px}
+  table.data{width:100%;border-collapse:collapse;font-size:11.5px;color:rgba(244,241,234,.85)}
+  table.data thead th{
+    text-align:left;padding:10px 12px;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;
+    color:rgba(255,107,107,.85);font-weight:700;border-bottom:1px solid rgba(255,107,107,.18);
+    background:rgba(255,255,255,.02);white-space:nowrap;user-select:none;
+    cursor:pointer;transition:color .2s,background .2s;
+  }
+  table.data thead th:hover{color:#fff;background:rgba(255,107,107,.06)}
+  table.data thead th.sortable::after{content:" ⇅";font-size:8px;opacity:.5}
+  table.data thead th.sort-asc::after{content:" ▲";opacity:1;color:var(--red)}
+  table.data thead th.sort-desc::after{content:" ▼";opacity:1;color:var(--red)}
+  table.data thead th.no-sort::after{content:""}
+  table.data tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:background .2s}
+  table.data tbody tr:hover{background:rgba(255,107,107,.06)}
+  table.data tbody tr:last-child{border-bottom:none}
+  table.data tbody td{padding:9px 12px;white-space:nowrap;vertical-align:middle}
+  table.data tbody td.wrap{white-space:normal;max-width:280px;line-height:1.4}
+  table.data tbody td.right{text-align:right;font-variant-numeric:tabular-nums}
+
+  .status-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+  .status-badge.active{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .status-badge.inactive{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+  .status-badge.planned{background:rgba(245,196,81,.12);color:var(--gold);border:1px solid rgba(245,196,81,.35)}
+  .status-badge.awaiting-materials{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+  .status-badge.in-progress{background:rgba(100,160,255,.14);color:#8ec0ff;border:1px solid rgba(100,160,255,.4)}
+  .status-badge.completed{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .status-badge.paused{background:rgba(245,185,66,.14);color:#f5b942;border:1px solid rgba(245,185,66,.4)}
+  .status-badge.cancelled{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+
+  .row-actions{display:flex;gap:5px;justify-content:flex-end}
+  .row-btn{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
+  .row-btn:hover{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.4);color:var(--red)}
+
+  .empty{padding:30px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6}
+  .empty i{display:block;font-size:22px;color:rgba(255,107,107,.35);margin-bottom:8px}
+
+  .drawer-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
+  .drawer-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;bottom:0;z-index:91;width:min(500px,100vw);
+    background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
+    border-left:1px solid rgba(255,107,107,.3);box-shadow:-20px 0 80px rgba(0,0,0,.75);
+    transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.7,.2,1);
+    display:flex;flex-direction:column}
+  .drawer.open{transform:translateX(0)}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;
+    padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
+  .drawer-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--red) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .drawer-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s}
+  .drawer-close:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.5);color:var(--red);transform:rotate(90deg)}
+  .drawer-body{padding:18px 20px;overflow-y:auto;flex:1}
+  .drawer-body::-webkit-scrollbar{width:6px}
+  .drawer-body::-webkit-scrollbar-thumb{background:rgba(255,107,107,.3);border-radius:3px}
+  .drawer-kv{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+  .drawer-kv .kv{display:flex;flex-direction:column;gap:4px}
+  .drawer-kv .kv label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,107,107,.75);font-weight:600}
+  .drawer-kv .kv .v{font-size:13px;color:#fff;word-break:break-word;font-weight:500}
+  .drawer-section{border-top:1px solid rgba(255,255,255,.06);padding-top:16px;margin-top:16px}
+  .drawer-section h5{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,107,107,.75);font-weight:600;margin-bottom:10px}
+  .drawer-foot{padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:8px;flex-wrap:wrap}
+  .drawer-btn{flex:1;min-width:90px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.3px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .drawer-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+  .drawer-btn.primary{background:linear-gradient(135deg,#ffd0c9 0%,var(--red) 45%,#c95353 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 22px rgba(255,107,107,.35)}
+  .drawer-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(255,107,107,.5)}
+  .drawer-btn.danger{border-color:rgba(255,107,107,.4);color:#ff8c8c}
+  .drawer-btn.danger:hover{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.6);color:#fff}
+  .drawer-btn.ok{border-color:rgba(61,220,132,.4);color:#3ddc84}
+  .drawer-btn.ok:hover{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.6);color:#fff}
+  .drawer-btn:disabled{opacity:.45;cursor:not-allowed}
+
+  .timeline{display:flex;flex-direction:column;gap:0;position:relative;padding-left:16px}
+  .timeline::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1px;
+    background:linear-gradient(180deg,rgba(255,107,107,.4),rgba(255,107,107,.05))}
+  .timeline-item{position:relative;padding:6px 0 10px 10px;font-size:11px;line-height:1.5}
+  .timeline-item::before{content:"";position:absolute;left:-11px;top:9px;width:7px;height:7px;border-radius:50%;
+    background:var(--red);box-shadow:0 0 6px rgba(255,107,107,.7)}
+  .timeline-item .t-when{font-size:9.5px;color:rgba(244,241,234,.4);letter-spacing:.3px}
+  .timeline-item .t-what{color:#fff;font-weight:500}
+  .timeline-item .t-what b{color:var(--red);font-weight:600;letter-spacing:.2px}
+  .timeline-item .t-by{font-size:10px;color:rgba(244,241,234,.5);margin-top:2px}
+  .timeline-empty{font-size:11px;color:rgba(244,241,234,.4);padding:8px 0;font-style:italic}
+
+  .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
+  .modal-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+  .modal{width:min(560px,100%);border-radius:20px;background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));border:1px solid rgba(255,107,107,.3);box-shadow:0 30px 90px rgba(0,0,0,.8), 0 0 50px rgba(255,107,107,.15), inset 0 1px 0 rgba(255,255,255,.1);padding:22px 22px 20px;transform:translateY(20px) scale(.97);transition:transform .3s cubic-bezier(.2,.7,.2,1);max-height:calc(100vh - 40px);overflow-y:auto}
+  .modal-backdrop.open .modal{transform:translateY(0) scale(1)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .modal-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
+  .modal-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--red) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .modal-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s}
+  .modal-close:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.5);color:var(--red);transform:rotate(90deg)}
+
+  .m-field{margin-bottom:14px}
+  .m-field label{display:block;font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,107,107,.8);font-weight:600;margin-bottom:6px}
+  .m-input{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:11px 13px;font-size:13px;color:#fff;outline:none;transition:border-color .3s,background .3s,box-shadow .3s}
+  .m-input:focus{border-color:rgba(255,107,107,.65);background:rgba(0,0,0,.55);box-shadow:0 0 0 4px rgba(255,107,107,.1)}
+  .m-input::placeholder{color:rgba(255,255,255,.3)}
+  select.m-input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23ff8c8c'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px;padding-right:32px}
+  select.m-input option{background:#16161a;color:#fff}
+
+  .m-foot{display:flex;gap:10px;margin-top:18px}
+  .m-btn{flex:1;padding:11px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(244,241,234,.8);font-size:12px;font-weight:600;cursor:pointer;transition:all .25s}
+  .m-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+  .m-btn.primary{background:linear-gradient(135deg,#ffd0c9 0%,var(--red) 45%,#c95353 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 24px rgba(255,107,107,.35)}
+  .m-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(255,107,107,.5)}
+  .m-btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .m-error{font-size:11px;line-height:1.55;color:#ffb3b3;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.35);border-radius:9px;padding:8px 11px;margin-bottom:12px;display:none}
+  .m-error.show{display:block}
+
+  .mat-check{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:12px;border-radius:11px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08)}
+  .mat-check .mc-row{display:grid;grid-template-columns:1fr 60px 80px 90px;gap:10px;align-items:center;font-size:11.5px}
+  .mat-check .mc-row .mc-sku{font-weight:600;color:#fff}
+  .mat-check .mc-row .mc-num{text-align:right;font-variant-numeric:tabular-nums}
+  .mat-check .mc-row .mc-ok{color:#3ddc84;font-weight:700}
+  .mat-check .mc-row .mc-short{color:#ff8c8c;font-weight:700}
+  .mat-check .mc-header{font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(255,107,107,.75);font-weight:600;display:grid;grid-template-columns:1fr 60px 80px 90px;gap:10px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.06)}
+
+  .m-line-row{display:grid;grid-template-columns:minmax(180px,2fr) 90px 100px 32px;gap:8px;margin-bottom:8px;align-items:center}
+  .m-line-row select, .m-line-row input{margin:0;padding:9px 10px;font-size:12px;width:100%}
+  .m-line-head{display:grid;grid-template-columns:minmax(180px,2fr) 90px 100px 32px;gap:8px;margin-bottom:4px;padding:0 2px}
+  .m-line-head span{font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(244,241,234,.45);font-weight:600}
+  .m-line-remove{width:32px;height:34px;border-radius:8px;border:1px solid rgba(255,107,107,.3);background:rgba(255,107,107,.08);color:#ff8c8c;cursor:pointer;display:grid;place-items:center;font-size:11px}
+  .m-line-remove:hover{background:rgba(255,107,107,.2)}
+
+  @media (max-width:1100px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:820px){
+    .tb-nav{display:none}
+    .tb-clock{display:none}
+    .tb-user-meta{display:none}
+    .tb-user{padding:4px}
+  }
+  @media (max-width:560px){
+    .topbar{padding:10px 14px}
+    .main{padding:16px 14px 50px}
+    .page-head h2{font-size:24px}
+    .kpis{grid-template-columns:1fr;gap:10px}
+    .kpi{padding:13px 14px}
+    .kpi .k-val{font-size:21px}
+    .panel{padding:15px 14px 12px}
+    .btn-add{padding:9px 14px;font-size:11px}
+    .drawer{width:100vw}
+    .m-line-row, .m-line-head{grid-template-columns:1fr 60px 80px 32px}
+    .mat-check .mc-row, .mat-check .mc-header{grid-template-columns:1fr 50px 60px 70px;font-size:10px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+    .orb{animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <canvas id="constellation"></canvas>
+  <div class="grid-floor"></div>
+</div>
+
+<header class="topbar" id="topbar"></header>
+
+<main class="main">
+  <div class="page-head">
+    <div>
+      <h2>Production <span>Hub</span></h2>
+      <p>BOM, Work Orders, material issue and production cost · PRH</p>
+    </div>
+    <div class="head-meta">
+      <span class="live-pill"><span class="dot"></span> LIVE</span>
+      <button class="btn-add" id="addWoBtn" type="button"><i class="fas fa-plus"></i> New Work Order</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="bom">Bill of Materials <span class="cnt" id="tabBomCount">0</span></button>
+    <button class="tab" data-tab="workorders">Work Orders <span class="cnt" id="tabWoCount">0</span></button>
+    <button class="tab" data-tab="requests" disabled title="Coming soon — Production Requests">Requests <span class="cnt">soon</span></button>
+  </div>
+
+  <section class="kpis">
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">BOMs</span><div class="k-ic"><i class="fas fa-diagram-project"></i></div></div>
+      <div class="k-val" id="kpiBoms">—</div>
+      <div class="k-sub">product recipes</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Work Orders</span><div class="k-ic"><i class="fas fa-clipboard-list"></i></div></div>
+      <div class="k-val" id="kpiWos">—</div>
+      <div class="k-sub" id="kpiWosSub">active + planned</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">In Progress</span><div class="k-ic"><i class="fas fa-cogs"></i></div></div>
+      <div class="k-val" id="kpiInProgress">—</div>
+      <div class="k-sub">currently running</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Production Cost</span><div class="k-ic"><i class="fas fa-hand-holding-dollar"></i></div></div>
+      <div class="k-val" id="kpiProdCost">—</div>
+      <div class="k-sub">logged this month</div>
+    </div>
+  </section>
+
+  <!-- BOM panel -->
+  <div class="panel" id="bomPanel">
+    <div class="panel-head">
+      <h4><i class="fas fa-diagram-project"></i> Bill of Materials</h4>
+      <span class="count" id="bomCount">0 BOMs</span>
+    </div>
+
+    <div class="toolbar">
+      <label for="bomFilterActive">Status</label>
+      <select id="bomFilterActive">
+        <option value="">All</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+      <label for="bomSearch">Search</label>
+      <input id="bomSearch" type="search" placeholder="product SKU / name / raw material" style="min-width:200px">
+      <span class="spacer"></span>
+      <button class="tb-reset" id="bomResetFilters" type="button">Reset</button>
+    </div>
+
+    <div class="table-wrap" id="bomTableWrap">
+      <table class="data" id="bomTable">
+        <thead id="bomHead"></thead>
+        <tbody id="bomBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="bomEmpty"><i class="fas fa-diagram-project"></i>No BOMs yet.<br>Create one on the BOM tab to define raw material inputs.</div>
+  </div>
+
+  <!-- Work Orders panel -->
+  <div class="panel" id="woPanel" style="display:none">
+    <div class="panel-head">
+      <h4><i class="fas fa-clipboard-list"></i> Work Orders</h4>
+      <span class="count" id="woCount">0 WOs</span>
+    </div>
+
+    <div class="toolbar">
+      <label for="woFilterStatus">Status</label>
+      <select id="woFilterStatus">
+        <option value="">All</option>
+        <option value="planned">Planned</option>
+        <option value="awaiting-materials">Awaiting materials</option>
+        <option value="in-progress">In progress</option>
+        <option value="completed">Completed</option>
+        <option value="paused">Paused</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+      <label for="woSearch">Search</label>
+      <input id="woSearch" type="search" placeholder="product / WO ref" style="min-width:200px">
+      <span class="spacer"></span>
+      <button class="tb-reset" id="woResetFilters" type="button">Reset</button>
+    </div>
+
+    <div class="table-wrap" id="woTableWrap">
+      <table class="data" id="woTable">
+        <thead id="woHead"></thead>
+        <tbody id="woBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="woEmpty"><i class="fas fa-clipboard-list"></i>No work orders yet.<br>Click "+ New Work Order" to start production.</div>
+  </div>
+</main>
+
+<!-- New BOM modal -->
+<div class="modal-backdrop" id="bomModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bomModalTitle">
+    <div class="modal-head">
+      <h3 id="bomModalTitle">New <span>BOM</span></h3>
+      <button class="modal-close" id="bomModalClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="m-error" id="bomModalError"></div>
+
+    <form id="bomForm" novalidate>
+      <div class="m-field">
+        <label for="fProduct">Finished product (from inventory)</label>
+        <select class="m-input" id="fProduct" required>
+          <option value="">— Select finished product —</option>
+        </select>
+      </div>
+      <div class="m-field">
+        <label for="fOutQty">Output qty (how many units this BOM produces)</label>
+        <input class="m-input" id="fOutQty" type="number" min="1" step="1" value="1" required>
+      </div>
+      <div class="m-field">
+        <label>Raw materials required (per output qty)</label>
+        <div class="m-line-head">
+          <span>Raw material</span><span>Qty</span><span>Unit cost</span><span></span>
+        </div>
+        <div id="rmRows"></div>
+        <button type="button" class="m-rm-add" id="rmAdd" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--red);background:none;border:1px dashed rgba(255,107,107,.4);border-radius:9px;padding:8px 12px;cursor:pointer;margin-top:4px"><i class="fas fa-plus"></i> Add raw material</button>
+      </div>
+      <div class="m-field">
+        <label for="fNotes">Notes (optional)</label>
+        <input class="m-input" id="fNotes" type="text" placeholder="e.g. bake at 180°C for 25 min">
+      </div>
+      <div class="m-field">
+        <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(244,241,234,.65);cursor:pointer;text-transform:none;letter-spacing:0">
+          <input type="checkbox" id="fActive" checked style="width:14px;height:14px;accent-color:#ff8c8c">
+          Active (available for production planning)
+        </label>
+      </div>
+
+      <div class="m-foot">
+        <button type="button" class="m-btn" id="bomModalCancel">Cancel</button>
+        <button type="submit" class="m-btn primary" id="bomModalSave">Create BOM</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- New Work Order modal -->
+<div class="modal-backdrop" id="woModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="woModalTitle">
+    <div class="modal-head">
+      <h3 id="woModalTitle">New <span>Work Order</span></h3>
+      <button class="modal-close" id="woModalClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="m-error" id="woModalError"></div>
+
+    <form id="woForm" novalidate>
+      <div class="m-field">
+        <label for="woBom">BOM</label>
+        <select class="m-input" id="woBom" required>
+          <option value="">— Select BOM —</option>
+        </select>
+      </div>
+      <div class="m-field">
+        <label for="woQty">Quantity to produce</label>
+        <input class="m-input" id="woQty" type="number" min="1" step="1" value="1" required>
+      </div>
+      <div class="m-field">
+        <label for="woDue">Due date (optional)</label>
+        <input class="m-input" id="woDue" type="date">
+      </div>
+      <div class="m-field">
+        <label>Material requirement</label>
+        <div class="mat-check" id="matCheck">
+          <div style="font-size:11px;color:rgba(244,241,234,.45)">Select a BOM to see raw material requirement.</div>
+        </div>
+      </div>
+      <div class="m-field">
+        <label for="woNotes">Notes (optional)</label>
+        <input class="m-input" id="woNotes" type="text" placeholder="e.g. priority batch for Acme Ltd">
+      </div>
+
+      <div class="m-foot">
+        <button type="button" class="m-btn" id="woModalCancel">Cancel</button>
+        <button type="submit" class="m-btn primary" id="woModalSave">Create Work Order</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Detail drawer -->
+<div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">Details</h3>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+
+<script type="module">
+import {
+  PATHS, requireAuth, renderTopbar, mountConstellation,
+  subscribe, addListener, toast,
+  kesFull, fmtDate, relTime, escapeHtml,
+  addAudit, addTransaction,
+  addBOM, updateBOM, removeBOM,
+  addStockMovement
+} from './core.js';
+import { db } from './firebase-config.js';
+import { ref, set, remove, update, push, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+
+const safeText = (s) => (typeof s === 'string' ? s.trim() : '');
+const safeNum  = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
+
+let currentUserObj = null;
+let boms = [];
+let workOrders = [];
+let inventory = [];
+let activeTab = 'bom';
+let openDrawerKey = null;
+let drawerKind = null;
+
+/* BOM state */
+let bomFilters = { active:'', q:'' };
+
+/* Work Order state */
+let woFilters = { status:'', q:'' };
+
+/* Modal state */
+let modalOpen = false;
+let rmRows = [{ sku:'', name:'', qty:1, unitCost:0 }];
+
+requireAuth((user, role) => {
+  currentUserObj = user;
+  renderTopbar('prh', user, role);
+  mountConstellation('constellation');
+});
+
+/* ---------- subscriptions ---------- */
+subscribe(PATHS.bom, items => {
+  boms = items.map(b => Object.assign({}, b, {
+    createdAt: safeNum(b.createdAt),
+    outputQty: safeNum(b.outputQty) || 1,
+    active: b.active !== false,
+    rawMaterials: b.rawMaterials || {}
+  })).sort((a, b) => b.createdAt - a.createdAt);
+  recompute();
+  if (modalOpen) populateBomSelect();
+});
+
+subscribe(PATHS.workOrders, items => {
+  workOrders = items.map(w => Object.assign({}, w, {
+    createdAt: safeNum(w.createdAt),
+    qty: safeNum(w.qty),
+    producedQty: safeNum(w.producedQty),
+    status: (w.status || 'planned').toString().toLowerCase(),
+    productionCost: safeNum(w.productionCost),
+    rawMaterials: w.rawMaterials || {},
+    bomSnapshot: w.bomSnapshot || {}
+  })).sort((a, b) => b.createdAt - a.createdAt);
+  recompute();
+});
+
+subscribe(PATHS.inventory, items => {
+  inventory = items
+    .map(i => Object.assign({}, i, {
+      quantity: safeNum(i.quantity),
+      price: safeNum(i.price),
+      unitCost: safeNum(i.unitCost),
+      sku: safeText(i.sku),
+      name: safeText(i.name)
+    }))
+    .filter(i => i.sku && i.name);
+  if (modalOpen) {
+    renderRmRows();
+    refreshMatCheck();
+  }
+  populateProductSelect();
+});
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab').forEach(tab => {
+  addListener(tab, 'click', () => {
+    if (tab.disabled) return;
+    activeTab = tab.dataset.tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+    document.getElementById('bomPanel').style.display = activeTab === 'bom' ? '' : 'none';
+    document.getElementById('woPanel').style.display = activeTab === 'workorders' ? '' : 'none';
+  });
+});
+
+/* ---------- KPIs ---------- */
+function recompute(){
+  const active = boms.filter(b => b.active).length;
+  const openWos = workOrders.filter(w => w.status !== 'completed' && w.status !== 'cancelled').length;
+  const inProgress = workOrders.filter(w => w.status === 'in-progress').length;
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+  let prodCostMonth = 0;
+  workOrders.forEach(w => { if (w.completedAt && w.completedAt >= monthStart) prodCostMonth += w.productionCost; });
+
+  setText('kpiBoms', String(boms.length));
+  setText('kpiWos', String(openWos));
+  setText('kpiWosSub', workOrders.length ? workOrders.length + ' total' : 'no work orders');
+  setText('kpiInProgress', String(inProgress));
+  setText('kpiProdCost', kesFull(prodCostMonth));
+  setText('tabBomCount', String(boms.length));
+  setText('tabWoCount', String(workOrders.length));
+
+  renderBoms();
+  renderWorkOrders();
+}
+
+/* ---------- BOM rendering ---------- */
+function applyBomFilters(list){
+  const q = (bomFilters.q || '').toLowerCase().trim();
+  return list.filter(b => {
+    if (bomFilters.active === 'active' && !b.active) return false;
+    if (bomFilters.active === 'inactive' && b.active) return false;
+    if (q){
+      const rms = Object.values(b.rawMaterials || {}).map(r => r.sku + ' ' + (r.name || '')).join(' ');
+      const hay = [b.productSku, b.productName, rms].join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+
+function renderBoms(){
+  const head = document.getElementById('bomHead');
+  const body = document.getElementById('bomBody');
+  const empty = document.getElementById('bomEmpty');
+  const wrap = document.getElementById('bomTableWrap');
+  const countEl = document.getElementById('bomCount');
+  if (!head || !body) return;
+
+  const filtered = applyBomFilters(boms);
+  if (countEl) countEl.textContent = filtered.length + ' BOM' + (filtered.length === 1 ? '' : 's');
+  if (!filtered.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty){
+      empty.style.display = '';
+      empty.innerHTML = boms.length
+        ? '<i class="fas fa-filter"></i>No BOMs match your filters.'
+        : '<i class="fas fa-diagram-project"></i>No BOMs yet.<br>Create one on the BOM tab to define raw material inputs.';
+    }
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+
+  const cols = [
+    { key:'productSku', label:'Product SKU', sortable:true },
+    { key:'productName', label:'Product', sortable:true, cls:'wrap' },
+    { key:'outputQty', label:'Output qty', sortable:true, align:'right' },
+    { key:'rawMaterials', label:'Raw materials', sortable:false, cls:'wrap' },
+    { key:'active', label:'Status', sortable:true }
+  ];
+  head.innerHTML = '<tr>' + cols.map(c => {
+    const align = c.align === 'right' ? ' style="text-align:right"' : '';
+    return `<th class="${c.sortable ? 'sortable' : 'no-sort'}"${align}>${c.label}</th>`;
+  }).join('') + '<th class="no-sort" style="text-align:right">Actions</th></tr>';
+
+  body.innerHTML = filtered.map(b => {
+    const key = escapeHtml(b._key || '');
+    const rms = Object.values(b.rawMaterials || {});
+    const rmText = rms.length ? rms.map(r => `${escapeHtml(r.qty)}× ${escapeHtml(r.sku)}`).join(' + ') : '—';
+    const activeCls = b.active ? 'active' : 'inactive';
+    return `
+      <tr data-kind="bom" data-key="${key}" style="cursor:pointer">
+        <td><b>${escapeHtml(b.productSku)}</b></td>
+        <td class="wrap">${escapeHtml(b.productName)}</td>
+        <td class="right">${escapeHtml(b.outputQty)}</td>
+        <td class="wrap">${rmText}</td>
+        <td><span class="status-badge ${activeCls}">${activeCls}</span></td>
+        <td><div class="row-actions"><button class="row-btn" data-open="bom:${key}" title="Open"><i class="fas fa-up-right-from-square"></i></button></div></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+/* ---------- Work Order rendering ---------- */
+function applyWoFilters(list){
+  const q = (woFilters.q || '').toLowerCase().trim();
+  return list.filter(w => {
+    if (woFilters.status && w.status !== woFilters.status) return false;
+    if (q){
+      const hay = [w.woRef, w.productSku, w.productName, w.notes].filter(Boolean).join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+
+function renderWorkOrders(){
+  const head = document.getElementById('woHead');
+  const body = document.getElementById('woBody');
+  const empty = document.getElementById('woEmpty');
+  const wrap = document.getElementById('woTableWrap');
+  const countEl = document.getElementById('woCount');
+  if (!head || !body) return;
+
+  const filtered = applyWoFilters(workOrders);
+  if (countEl) countEl.textContent = filtered.length + ' WO' + (filtered.length === 1 ? '' : 's');
+  if (!filtered.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty){
+      empty.style.display = '';
+      empty.innerHTML = workOrders.length
+        ? '<i class="fas fa-filter"></i>No work orders match your filters.'
+        : '<i class="fas fa-clipboard-list"></i>No work orders yet.<br>Click "+ New Work Order" to start production.';
+    }
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+
+  const cols = [
+    { key:'createdAt', label:'Date', sortable:true },
+    { key:'woRef', label:'WO #', sortable:false },
+    { key:'productName', label:'Product', sortable:true, cls:'wrap' },
+    { key:'qty', label:'Qty', sortable:true, align:'right' },
+    { key:'status', label:'Status', sortable:true },
+    { key:'productionCost', label:'Cost', sortable:true, align:'right' }
+  ];
+  head.innerHTML = '<tr>' + cols.map(c => {
+    const align = c.align === 'right' ? ' style="text-align:right"' : '';
+    return `<th class="${c.sortable ? 'sortable' : 'no-sort'}"${align}>${c.label}</th>`;
+  }).join('') + '<th class="no-sort" style="text-align:right">Actions</th></tr>';
+
+  body.innerHTML = filtered.map(w => {
+    const key = escapeHtml(w._key || '');
+    return `
+      <tr data-kind="wo" data-key="${key}" style="cursor:pointer">
+        <td>${escapeHtml(relTime(w.createdAt))}</td>
+        <td>${escapeHtml(w.woRef || '—')}</td>
+        <td class="wrap">${escapeHtml(w.productName || '—')}</td>
+        <td class="right">${escapeHtml(w.qty)}</td>
+        <td><span class="status-badge ${escapeHtml(w.status)}">${escapeHtml(w.status)}</span></td>
+        <td class="right">${escapeHtml(kesFull(w.productionCost))}</td>
+        <td><div class="row-actions"><button class="row-btn" data-open="wo:${key}" title="Open"><i class="fas fa-up-right-from-square"></i></button></div></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+/* ---------- filters ---------- */
+addListener(document.getElementById('bomFilterActive'), 'change', e => { bomFilters.active = e.target.value || ''; renderBoms(); });
+addListener(document.getElementById('bomSearch'), 'input', e => { bomFilters.q = e.target.value || ''; renderBoms(); });
+addListener(document.getElementById('bomResetFilters'), 'click', () => {
+  bomFilters = { active:'', q:'' };
+  document.getElementById('bomFilterActive').value = '';
+  document.getElementById('bomSearch').value = '';
+  renderBoms();
+});
+addListener(document.getElementById('woFilterStatus'), 'change', e => { woFilters.status = e.target.value || ''; renderWorkOrders(); });
+addListener(document.getElementById('woSearch'), 'input', e => { woFilters.q = e.target.value || ''; renderWorkOrders(); });
+addListener(document.getElementById('woResetFilters'), 'click', () => {
+  woFilters = { status:'', q:'' };
+  document.getElementById('woFilterStatus').value = '';
+  document.getElementById('woSearch').value = '';
+  renderWorkOrders();
+});
+
+/* ---------- row click → drawer ---------- */
+function handleRowClick(e, kind){
+  const openBtn = e.target.closest('[data-open]');
+  const row = e.target.closest('tr[data-key]');
+  const raw = openBtn ? openBtn.dataset.open : (row ? kind + ':' + row.dataset.key : null);
+  if (!raw) return;
+  const [k, key] = raw.split(':');
+  if (k === 'bom'){
+    const b = boms.find(x => x._key === key);
+    if (b) openBomDrawer(b);
+  } else {
+    const w = workOrders.find(x => x._key === key);
+    if (w) openWoDrawer(w);
+  }
+}
+addListener(document.getElementById('bomBody'), 'click', e => handleRowClick(e, 'bom'));
+addListener(document.getElementById('woBody'), 'click', e => handleRowClick(e, 'wo'));
+
+/* ---------- BOM modal ---------- */
+const bomModal = document.getElementById('bomModal');
+const bomModalError = document.getElementById('bomModalError');
+
+function populateProductSelect(){
+  const sel = document.getElementById('fProduct');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Select finished product —</option>' +
+    inventory.map(it => `<option value="${escapeHtml(it._key)}">${escapeHtml(it.name)} — ${escapeHtml(it.sku)} (stock ${escapeHtml(it.quantity)})</option>`).join('');
+  if (cur) sel.value = cur;
+}
+function openBomModal(){
+  modalOpen = true;
+  bomModal.classList.add('open');
+  bomModal.setAttribute('aria-hidden', 'false');
+  bomModalError.classList.remove('show');
+  bomModalError.textContent = '';
+  document.getElementById('bomForm').reset();
+  rmRows = [{ sku:'', name:'', qty:1, unitCost:0 }];
+  renderRmRows();
+  populateProductSelect();
+  document.getElementById('fProduct').focus();
+}
+function closeBomModal(){
+  modalOpen = false;
+  bomModal.classList.remove('open');
+  bomModal.setAttribute('aria-hidden', 'true');
+}
+addListener(document.getElementById('addBomBtn'), 'click', openBomModal);
+addListener(document.getElementById('bomModalClose'), 'click', closeBomModal);
+addListener(document.getElementById('bomModalCancel'), 'click', closeBomModal);
+addListener(bomModal, 'click', e => { if (e.target === bomModal) closeBomModal(); });
+
+function renderRmRows(){
+  const wrap = document.getElementById('rmRows');
+  if (!wrap) return;
+  const opts = ['<option value="">— Select raw material —</option>']
+    .concat(inventory.map(it =>
+      `<option value="${escapeHtml(it._key)}">${escapeHtml(it.name)} — ${escapeHtml(it.sku)} (stock ${escapeHtml(it.quantity)}) — ${escapeHtml(kesFull(it.unitCost))}</option>`
+    )).join('');
+
+  wrap.innerHTML = rmRows.map((rm, idx) => `
+    <div class="m-line-row" data-idx="${idx}">
+      <select class="m-input" data-rm-field="sku">${opts}</select>
+      <input class="m-input" data-rm-field="qty" type="number" min="1" step="1" value="${escapeHtml(rm.qty || 1)}">
+      <input class="m-input" data-rm-field="unitCost" type="number" min="0" step="1" value="${escapeHtml(rm.unitCost || 0)}">
+      <button type="button" class="m-line-remove" data-rm-remove="${idx}"><i class="fas fa-times"></i></button>
+    </div>
+  `).join('');
+
+  wrap.querySelectorAll('select[data-rm-field="sku"]').forEach(sel => {
+    const idx = Number(sel.closest('.m-line-row').dataset.idx);
+    if (rmRows[idx] && rmRows[idx].sku){
+      const m = inventory.find(it => it.sku.toLowerCase() === rmRows[idx].sku.toLowerCase());
+      if (m) sel.value = m._key;
+    }
+    sel.addEventListener('change', e => {
+      const idx = Number(e.target.closest('.m-line-row').dataset.idx);
+      const inv = inventory.find(it => it._key === e.target.value);
+      rmRows[idx].sku = inv ? inv.sku : '';
+      rmRows[idx].name = inv ? inv.name : '';
+      rmRows[idx].unitCost = inv ? safeNum(inv.unitCost) : 0;
+      if (inv && (!rmRows[idx].qty || rmRows[idx].qty < 1)) rmRows[idx].qty = 1;
+      renderRmRows();
+    });
+  });
+  wrap.querySelectorAll('input[data-rm-field="qty"]').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const idx = Number(e.target.closest('.m-line-row').dataset.idx);
+      rmRows[idx].qty = safeNum(e.target.value);
+    });
+  });
+  wrap.querySelectorAll('input[data-rm-field="unitCost"]').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const idx = Number(e.target.closest('.m-line-row').dataset.idx);
+      rmRows[idx].unitCost = safeNum(e.target.value);
+    });
+  });
+  wrap.querySelectorAll('[data-rm-remove]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const idx = Number(e.currentTarget.dataset.rmRemove);
+      rmRows.splice(idx, 1);
+      if (!rmRows.length) rmRows.push({ sku:'', name:'', qty:1, unitCost:0 });
+      renderRmRows();
+    });
+  });
+}
+addListener(document.getElementById('rmAdd'), 'click', () => {
+  rmRows.push({ sku:'', name:'', qty:1, unitCost:0 });
+  renderRmRows();
+});
+
+addListener(document.getElementById('bomForm'), 'submit', async (e) => {
+  e.preventDefault();
+  bomModalError.classList.remove('show');
+  const prodKey = document.getElementById('fProduct').value;
+  const outputQty = safeNum(document.getElementById('fOutQty').value) || 1;
+  const notes = safeText(document.getElementById('fNotes').value);
+  const active = document.getElementById('fActive').checked;
+
+  if (!prodKey){ showBomError('Select a finished product.'); return; }
+  const prod = inventory.find(it => it._key === prodKey);
+  if (!prod){ showBomError('Product not found.'); return; }
+
+  const validRms = rmRows.filter(r => r.sku && safeNum(r.qty) > 0).map(r => ({
+    sku: safeText(r.sku),
+    name: safeText(r.name || r.sku),
+    qty: safeNum(r.qty),
+    unitCost: safeNum(r.unitCost)
+  }));
+  if (!validRms.length){ showBomError('Add at least one raw material.'); return; }
+
+  const saveBtn = document.getElementById('bomModalSave');
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Creating…';
+
+  try {
+    const rmMap = validRms.reduce((acc, r, i) => {
+      acc[i] = { sku: r.sku, name: r.name, qty: r.qty, unitCost: r.unitCost };
+      return acc;
+    }, {});
+    await addBOM({
+      productSku: prod.sku,
+      productName: prod.name,
+      outputQty: outputQty,
+      active: active,
+      notes: notes,
+      rawMaterials: rmMap
+    });
+    await addAudit({
+      module: 'prh',
+      action: 'bom.created',
+      detail: prod.name + ' — ' + validRms.length + ' inputs × ' + outputQty,
+      reference: prod.sku
+    });
+    toast('BOM created');
+    closeBomModal();
+  } catch(err){
+    console.warn('[PRH BOM save]', err);
+    showBomError('Create failed: ' + (err && err.code ? err.code : 'unknown') + ' — ' + (err && err.message ? err.message : ''));
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Create BOM';
+  }
+});
+function showBomError(msg){
+  bomModalError.textContent = msg;
+  bomModalError.classList.add('show');
+}
+
+/* ---------- Work Order modal ---------- */
+const woModal = document.getElementById('woModal');
+const woModalError = document.getElementById('woModalError');
+let woMaterialCheckCache = [];
+
+function populateBomSelect(){
+  const sel = document.getElementById('woBom');
+  if (!sel) return;
+  const cur = sel.value;
+  const active = boms.filter(b => b.active);
+  sel.innerHTML = '<option value="">— Select BOM —</option>' +
+    active.map(b => `<option value="${escapeHtml(b._key)}">${escapeHtml(b.productName)} — ${escapeHtml(b.productSku)} (produces ${escapeHtml(b.outputQty)} per run)</option>`).join('');
+  if (cur) sel.value = cur;
+}
+function openWoModal(){
+  modalOpen = true;
+  woModal.classList.add('open');
+  woModal.setAttribute('aria-hidden', 'false');
+  woModalError.classList.remove('show');
+  woModalError.textContent = '';
+  document.getElementById('woForm').reset();
+  populateBomSelect();
+  refreshMatCheck();
+  document.getElementById('woBom').focus();
+}
+function closeWoModal(){
+  modalOpen = false;
+  woModal.classList.remove('open');
+  woModal.setAttribute('aria-hidden', 'true');
+}
+addListener(document.getElementById('addWoBtn'), 'click', openWoModal);
+addListener(document.getElementById('woModalClose'), 'click', closeWoModal);
+addListener(document.getElementById('woModalCancel'), 'click', closeWoModal);
+addListener(woModal, 'click', e => { if (e.target === woModal) closeWoModal(); });
+
+function refreshMatCheck(){
+  const wrap = document.getElementById('matCheck');
+  if (!wrap) return;
+  const bomKey = document.getElementById('woBom').value;
+  const qty = safeNum(document.getElementById('woQty').value) || 1;
+  if (!bomKey){
+    wrap.innerHTML = '<div style="font-size:11px;color:rgba(244,241,234,.45)">Select a BOM to see raw material requirement.</div>';
+    woMaterialCheckCache = [];
+    return;
+  }
+  const bom = boms.find(b => b._key === bomKey);
+  if (!bom){ wrap.innerHTML = '<div style="font-size:11px;color:rgba(244,241,234,.45)">BOM not found.</div>'; return; }
+  const rms = Object.values(bom.rawMaterials || {});
+  const perUnit = bom.outputQty || 1;
+  let enough = true;
+  const rows = rms.map(r => {
+    const req = (safeNum(r.qty) / perUnit) * qty;
+    const inv = inventory.find(i => i.sku.toLowerCase() === (r.sku || '').toLowerCase());
+    const have = inv ? inv.quantity : 0;
+    const isOk = have >= req;
+    if (!isOk) enough = false;
+    woMaterialCheckCache.push({ sku: r.sku, name: r.name || r.sku, required: req, available: have, ok: isOk });
+    return { ...r, required: req, have, ok: isOk };
+  });
+
+  let html = '<div class="mc-header"><span>Raw material</span><span>Need</span><span>Have</span><span>Status</span></div>';
+  if (!rows.length) html += '<div style="font-size:11px;color:rgba(244,241,234,.45)">BOM has no raw materials.</div>';
+  else html += rows.map(r => `
+    <div class="mc-row">
+      <span class="mc-sku">${escapeHtml(r.sku)}<span style="color:rgba(244,241,234,.5);font-weight:400"> ${escapeHtml(r.name)}</span></span>
+      <span class="mc-num">${r.required.toFixed(2)}</span>
+      <span class="mc-num">${r.have}</span>
+      <span class="${r.ok ? 'mc-ok' : 'mc-short'}">${r.ok ? 'OK' : 'SHORT'}</span>
+    </div>
+  `).join('');
+  html += '<div style="font-size:10.5px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);color:' + (enough ? '#3ddc84' : '#ff8c8c') + '">' +
+    (enough ? '✓ All raw materials available — WO can start immediately.'
+            : '⚠ Some materials are short — WO will be created as awaiting-materials.') +
+    '</div>';
+  wrap.innerHTML = html;
+}
+addListener(document.getElementById('woBom'), 'change', refreshMatCheck);
+addListener(document.getElementById('woQty'), 'input', refreshMatCheck);
+
+addListener(document.getElementById('woForm'), 'submit', async (e) => {
+  e.preventDefault();
+  woModalError.classList.remove('show');
+  const bomKey = document.getElementById('woBom').value;
+  const qty = safeNum(document.getElementById('woQty').value);
+  const dueStr = document.getElementById('woDue').value;
+  const notes = safeText(document.getElementById('woNotes').value);
+  if (!bomKey){ showWoError('Select a BOM.'); return; }
+  if (!qty || qty <= 0){ showWoError('Quantity must be positive.'); return; }
+  const bom = boms.find(b => b._key === bomKey);
+  if (!bom){ showWoError('BOM not found.'); return; }
+
+  const rms = Object.values(bom.rawMaterials || {});
+  const perUnit = bom.outputQty || 1;
+  // Material requirement calculation
+  let enough = true;
+  const reqRows = rms.map(r => {
+    const req = (safeNum(r.qty) / perUnit) * qty;
+    const inv = inventory.find(i => i.sku.toLowerCase() === (r.sku || '').toLowerCase());
+    const have = inv ? inv.quantity : 0;
+    const isOk = have >= req;
+    if (!isOk) enough = false;
+    return {
+      sku: safeText(r.sku),
+      name: safeText(r.name || r.sku),
+      qty: req,
+      unitCost: safeNum(r.unitCost),
+      available: have,
+      inventoryKey: inv ? inv._key : null
+    };
+  });
+
+  // Snapshot of BOM on the WO — so BOM changes later don't break the WO
+  const bomSnapshot = {
+    productSku: bom.productSku,
+    productName: bom.productName,
+    outputQty: bom.outputQty,
+    rawMaterials: bom.rawMaterials
+  };
+
+  const saveBtn = document.getElementById('woModalSave');
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Creating…';
+
+  try {
+    const woId = push(ref(db, PATHS.workOrders)).key;
+    const woRef = 'WO-' + Date.now().toString().slice(-5);
+    const woStatus = enough ? 'planned' : 'awaiting-materials';
+
+    const payload = {
+      woRef: woRef,
+      productSku: bom.productSku,
+      productName: bom.productName,
+      qty: qty,
+      producedQty: 0,
+      status: woStatus,
+      bomSnapshot: bomSnapshot,
+      rawMaterials: reqRows.reduce((acc, r, i) => {
+        acc[i] = { sku: r.sku, name: r.name, qty: r.qty, unitCost: r.unitCost, available: r.available, inventoryKey: r.inventoryKey };
+        return acc;
+      }, {}),
+      productionCost: 0,
+      notes: notes,
+      dueDate: dueStr || null,
+      createdAt: Date.now(),
+      createdBy: currentUserObj ? currentUserObj.uid : null
+    };
+
+    await set(ref(db, PATHS.workOrders + '/' + woId), payload);
+
+    await addAudit({
+      module: 'prh',
+      action: 'wo.created',
+      detail: bom.productName + ' × ' + qty + (enough ? '' : ' (awaiting materials)'),
+      reference: woRef
+    });
+
+    toast('Work order created' + (enough ? '' : ' · awaiting materials'));
+    closeWoModal();
+  } catch(err){
+    console.warn('[PRH WO save]', err);
+    showWoError('Create failed: ' + (err && err.code ? err.code : 'unknown') + ' — ' + (err && err.message ? err.message : ''));
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Create Work Order';
+  }
+});
+function showWoError(msg){
+  woModalError.textContent = msg;
+  woModalError.classList.add('show');
+}
+
+/* ---------- BOM drawer ---------- */
+const drawer = document.getElementById('drawer');
+const drawerBackdrop = document.getElementById('drawerBackdrop');
+const drawerTitle = document.getElementById('drawerTitle');
+const drawerBody = document.getElementById('drawerBody');
+const drawerFoot = document.getElementById('drawerFoot');
+
+function openBomDrawer(bom){
+  openDrawerKey = bom._key;
+  drawerKind = 'bom';
+  drawerTitle.innerHTML = 'BOM <span>details</span>';
+  drawerBackdrop.classList.add('open');
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+  drawerBackdrop.setAttribute('aria-hidden', 'false');
+
+  const rms = Object.values(bom.rawMaterials || {});
+  const cost = rms.reduce((s, r) => s + (safeNum(r.qty) * safeNum(r.unitCost)), 0);
+  const unitCost = bom.outputQty ? cost / bom.outputQty : cost;
+
+  let html = '<div class="drawer-kv">';
+  html += kv('Product SKU', bom.productSku || '—');
+  html += kv('Product', bom.productName || '—');
+  html += kv('Output qty', String(bom.outputQty));
+  html += kv('Total material cost', kesFull(cost));
+  html += kv('Cost per unit', kesFull(unitCost));
+  html += kv('Status', bom.active ? 'ACTIVE' : 'INACTIVE');
+  if (bom.notes) html += kv('Notes', bom.notes);
+  html += '</div>';
+
+  if (rms.length){
+    html += '<div class="drawer-section"><h5>Raw materials</h5>';
+    html += '<div class="table-wrap"><table class="data"><thead><tr><th>SKU</th><th>Name</th><th class="right">Qty</th><th class="right">Unit cost</th><th class="right">Line</th></tr></thead><tbody>';
+    rms.forEach(r => {
+      html += '<tr><td>' + escapeHtml(r.sku) + '</td><td>' + escapeHtml(r.name || '—') + '</td><td class="right">' + escapeHtml(r.qty) + '</td><td class="right">' + escapeHtml(kesFull(r.unitCost)) + '</td><td class="right">' + escapeHtml(kesFull(safeNum(r.qty) * safeNum(r.unitCost))) + '</td></tr>';
+    });
+    html += '</tbody></table></div></div>';
+  }
+  drawerBody.innerHTML = html;
+
+  drawerFoot.innerHTML =
+    '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>' +
+    '<button class="drawer-btn" id="d_toggle"><i class="fas fa-toggle-on"></i> ' + (bom.active ? 'Deactivate' : 'Activate') + '</button>';
+
+  addListener(document.getElementById('d_toggle'), 'click', async () => {
+    const key = openDrawerKey; if (!key) return;
+    try {
+      await updateBOM(key, { active: !bom.active });
+      await addAudit({ module: 'prh', action: 'bom.updated', detail: (bom.productName || bom.productSku) + ' ' + (!bom.active ? 'activated' : 'deactivated'), reference: bom.productSku });
+      toast('BOM ' + (!bom.active ? 'activated' : 'deactivated'));
+      closeDrawer();
+    } catch(err){ toast('Could not update: ' + (err && err.code ? err.code : 'unknown')); }
+  });
+  addListener(document.getElementById('d_del'), 'click', async () => {
+    const key = openDrawerKey; if (!key) return;
+    try {
+      await removeBOM(key);
+      toast('BOM removed');
+      closeDrawer();
+    } catch(err){ toast('Could not remove: ' + (err && err.code ? err.code : 'unknown')); }
+  });
+}
+
+/* ---------- Work Order drawer ---------- */
+function openWoDrawer(wo){
+  openDrawerKey = wo._key;
+  drawerKind = 'wo';
+  drawerTitle.innerHTML = 'Work Order <span>details</span>';
+  drawerBackdrop.classList.add('open');
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+  drawerBackdrop.setAttribute('aria-hidden', 'false');
+
+  const rms = Object.values(wo.rawMaterials || {});
+  const ref = wo.woRef || '';
+
+  let html = '<div class="drawer-kv">';
+  html += kv('WO ref', ref);
+  html += kv('Product SKU', wo.productSku || '—');
+  html += kv('Product', wo.productName || '—');
+  html += kv('Qty', String(wo.qty));
+  html += kv('Produced', String(wo.producedQty || 0));
+  html += kv('Status', (wo.status || '').toUpperCase());
+  html += kv('Production cost', kesFull(wo.productionCost));
+  if (wo.dueDate) html += kv('Due date', wo.dueDate);
+  if (wo.notes) html += kv('Notes', wo.notes);
+  html += '</div>';
+
+  if (rms.length){
+    html += '<div class="drawer-section"><h5>Raw material requirement</h5>';
+    html += '<div class="table-wrap"><table class="data"><thead><tr><th>SKU</th><th class="right">Required</th><th class="right">Available</th><th class="right">Unit cost</th></tr></thead><tbody>';
+    rms.forEach(r => {
+      const ok = safeNum(r.available) >= safeNum(r.qty);
+      html += '<tr><td>' + escapeHtml(r.sku) + '</td><td class="right">' + escapeHtml(safeNum(r.qty).toFixed(2)) + '</td><td class="right" style="color:' + (ok ? '#3ddc84' : '#ff8c8c') + '">' + escapeHtml(r.available) + '</td><td class="right">' + escapeHtml(kesFull(r.unitCost)) + '</td></tr>';
+    });
+    html += '</tbody></table></div></div>';
+  }
+
+  // Production cost input (only when in-progress or planned)
+  if (wo.status === 'planned' || wo.status === 'awaiting-materials' || wo.status === 'in-progress'){
+    html += '<div class="drawer-section"><h5>Production cost</h5>';
+    html += '<div class="drawer-field"><label>Labour / machine cost (KES)</label><input id="d_prodcost" type="number" min="0" step="1" value="' + escapeHtml(wo.productionCost || 0) + '"></div>';
+    html += '</div>';
+  }
+
+  html += '<div class="drawer-section"><h5>Timeline</h5><div id="d_timeline" class="timeline"><div class="timeline-empty">Loading timeline…</div></div></div>';
+
+  drawerBody.innerHTML = html;
+
+  // Foot buttons based on status
+  if (wo.status === 'planned' || wo.status === 'awaiting-materials'){
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Cancel</button>' +
+      '<button class="drawer-btn ok" id="d_start"><i class="fas fa-play"></i> Start production</button>';
+    addListener(document.getElementById('d_start'), 'click', async () => {
+      await startProduction(wo);
+    });
+    addListener(document.getElementById('d_del'), 'click', async () => {
+      await cancelWorkOrder(wo);
+    });
+  } else if (wo.status === 'in-progress'){
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn danger" id="d_pause"><i class="fas fa-pause"></i> Pause</button>' +
+      '<button class="drawer-btn ok" id="d_complete"><i class="fas fa-check"></i> Complete production</button>';
+    addListener(document.getElementById('d_pause'), 'click', async () => {
+      await update(ref(db, PATHS.workOrders + '/' + wo._key), { status: 'paused' });
+      await addAudit({ module: 'prh', action: 'wo.paused', detail: wo.productName, reference: ref });
+      toast('Work order paused');
+      closeDrawer();
+    });
+    addListener(document.getElementById('d_complete'), 'click', async () => {
+      await completeProduction(wo);
+    });
+  } else if (wo.status === 'paused'){
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Cancel</button>' +
+      '<button class="drawer-btn ok" id="d_resume"><i class="fas fa-play"></i> Resume</button>';
+    addListener(document.getElementById('d_resume'), 'click', async () => {
+      await update(ref(db, PATHS.workOrders + '/' + wo._key), { status: 'in-progress' });
+      await addAudit({ module: 'prh', action: 'wo.resumed', detail: wo.productName, reference: ref });
+      toast('Work order resumed');
+      closeDrawer();
+    });
+    addListener(document.getElementById('d_del'), 'click', async () => {
+      await cancelWorkOrder(wo);
+    });
+  } else {
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>';
+    addListener(document.getElementById('d_del'), 'click', async () => {
+      await cancelWorkOrder(wo);
+    });
+  }
+
+  // Timeline
+  const timelineEl = document.getElementById('d_timeline');
+  if (ref){
+    subscribeAuditForRefLite(ref, items => {
+      if (!timelineEl) return;
+      if (!items || !items.length){
+        timelineEl.innerHTML = '<div class="timeline-empty">No activity recorded for this WO yet.</div>';
+        return;
+      }
+      timelineEl.innerHTML = items.map(it => {
+        return '<div class="timeline-item">' +
+          '<div class="t-when">' + escapeHtml(relTime(it.at)) + '</div>' +
+          '<div class="t-what"><b>' + escapeHtml(it.action || 'updated') + '</b>' + (it.detail ? ' — ' + escapeHtml(it.detail) : '') + '</div>' +
+          (it.byEmail ? '<div class="t-by">by ' + escapeHtml(it.byEmail) + '</div>' : '') +
+        '</div>';
+      }).join('');
+    });
+  } else if (timelineEl){
+    timelineEl.innerHTML = '<div class="timeline-empty">No reference — no timeline.</div>';
+  }
+}
+
+/* ---------- Start production (issue raw materials) ---------- */
+async function startProduction(wo){
+  const rms = Object.values(wo.rawMaterials || {});
+  // Refresh inventory from server to get latest quantities
+  let freshInv = {};
+  try {
+    const snap = await get(ref(db, PATHS.inventory));
+    freshInv = snap && snap.exists() ? snap.val() : {};
+  } catch(e){ console.warn(e); }
+
+  // Build sku → key map from fresh data
+  const skuToKey = {};
+  for (const k in freshInv){
+    const it = freshInv[k] || {};
+    if (it.sku) skuToKey[String(it.sku).toLowerCase()] = k;
+  }
+
+  // Check availability with fresh stock
+  let enough = true;
+  for (const r of rms){
+    const key = skuToKey[String(r.sku || '').toLowerCase()];
+    const have = key ? (Number(freshInv[key].quantity) || 0) : 0;
+    if (have < Number(r.qty || 0)){ enough = false; break; }
+  }
+
+  if (!enough){
+    toast('Not enough raw material — WO remains awaiting-materials');
+    return;
+  }
+
+  try {
+    // Issue raw materials: decrement each SKU by required qty, write stock movements
+    for (const r of rms){
+      const key = skuToKey[String(r.sku || '').toLowerCase()];
+      if (!key) continue;
+      const cur = freshInv[key] || {};
+      const next = Math.max(0, (Number(cur.quantity) || 0) - Number(r.qty || 0));
+      await update(ref(db, PATHS.inventory + '/' + key), { quantity: next, updatedAt: Date.now() });
+      await addStockMovement({
+        sku: r.sku,
+        name: r.name || r.sku,
+        qty: -Number(r.qty || 0),
+        type: 'issue',
+        woRef: wo.woRef || '',
+        note: 'Material issue for WO ' + (wo.woRef || ''),
+        at: Date.now()
+      });
+    }
+
+    // Update WO to in-progress
+    await update(ref(db, PATHS.workOrders + '/' + wo._key), {
+      status: 'in-progress',
+      startedAt: Date.now()
+    });
+
+    await addAudit({
+      module: 'prh',
+      action: 'wo.started',
+      detail: wo.productName + ' × ' + wo.qty + ' · materials issued',
+      reference: wo.woRef || ''
+    });
+
+    toast('Production started · materials issued');
+    closeDrawer();
+  } catch(err){
+    console.warn('[PRH start]', err);
+    toast('Start failed: ' + (err && err.code ? err.code : 'unknown'));
+  }
+}
+
+/* ---------- Complete production (output finished goods + cost) ---------- */
+async function completeProduction(wo){
+  const prodCost = safeNum(document.getElementById('d_prodcost') ? document.getElementById('d_prodcost').value : 0);
+
+  try {
+    // Refresh inventory for finished product
+    let freshInv = {};
+    try {
+      const snap = await get(ref(db, PATHS.inventory));
+      freshInv = snap && snap.exists() ? snap.val() : {};
+    } catch(e){}
+
+    // Find finished product key by SKU
+    let prodKey = null;
+    for (const k in freshInv){
+      const it = freshInv[k] || {};
+      if (it.sku && it.sku.toLowerCase() === String(wo.productSku || '').toLowerCase()){ prodKey = k; break; }
+    }
+
+    const produced = safeNum(wo.qty) - safeNum(wo.producedQty);
+    if (prodKey){
+      const cur = freshInv[prodKey] || {};
+      const next = (Number(cur.quantity) || 0) + produced;
+      await update(ref(db, PATHS.inventory + '/' + prodKey), { quantity: next, updatedAt: Date.now() });
+    } else {
+      // Create the finished product in inventory if it doesn't exist
+      const id = push(ref(db, PATHS.inventory)).key;
+      await set(ref(db, PATHS.inventory + '/' + id), {
+        sku: wo.productSku,
+        name: wo.productName,
+        category: 'finished',
+        quantity: produced,
+        unitCost: 0,
+        price: 0,
+        reorderLevel: 0,
+        location: 'unassigned',
+        source: 'prh',
+        createdAt: Date.now(),
+        createdBy: currentUserObj ? currentUserObj.uid : null,
+        updatedAt: Date.now()
+      });
+    }
+
+    await addStockMovement({
+      sku: wo.productSku,
+      name: wo.productName,
+      qty: produced,
+      type: 'receipt',
+      woRef: wo.woRef || '',
+      note: 'Finished goods from WO ' + (wo.woRef || ''),
+      at: Date.now()
+    });
+
+    // Update WO
+    await update(ref(db, PATHS.workOrders + '/' + wo._key), {
+      status: 'completed',
+      producedQty: wo.qty,
+      productionCost: prodCost,
+      completedAt: Date.now()
+    });
+
+    // Post production cost to ledger
+    if (prodCost > 0){
+      await addTransaction({
+        type: 'expense',
+        amount: prodCost,
+        description: 'Production — ' + wo.productName + ' × ' + wo.qty,
+        category: 'production',
+        reference: wo.woRef || '',
+        source: 'prh'
+      });
+    }
+
+    await addAudit({
+      module: 'prh',
+      action: 'wo.completed',
+      detail: wo.productName + ' × ' + produced + ' produced' + (prodCost ? ' · cost ' + kesFull(prodCost) : ''),
+      reference: wo.woRef || ''
+    });
+
+    toast('Work order completed · stock updated' + (prodCost ? ' · cost posted' : ''));
+    closeDrawer();
+  } catch(err){
+    console.warn('[PRH complete]', err);
+    toast('Complete failed: ' + (err && err.code ? err.code : 'unknown'));
+  }
+}
+
+async function cancelWorkOrder(wo){
+  try {
+    await update(ref(db, PATHS.workOrders + '/' + wo._key), {
+      status: 'cancelled',
+      cancelledAt: Date.now()
+    });
+    await addAudit({
+      module: 'prh',
+      action: 'wo.cancelled',
+      detail: wo.productName + ' × ' + wo.qty + ' cancelled',
+      reference: wo.woRef || ''
+    });
+    toast('Work order cancelled');
+    closeDrawer();
+  } catch(err){
+    toast('Cancel failed: ' + (err && err.code ? err.code : 'unknown'));
+  }
+}
+
+/* ---------- lightweight audit subscription by ref ---------- */
+function subscribeAuditForRefLite(reference, cb){
+  try {
+    const q = ref(db, PATHS.audit);
+    // We only need to filter; use onValue once per open. Simpler — fetch on open.
+    get(q).then(snap => {
+      if (!snap || !snap.exists()){ cb([]); return; }
+      const v = snap.val() || {};
+      const items = Object.keys(v)
+        .map(k => Object.assign({ _key: k }, v[k]))
+        .filter(a => a && a.reference === reference)
+        .sort((a, b) => (b.at || 0) - (a.at || 0));
+      cb(items);
+    }).catch(() => cb([]));
+  } catch(e){ cb([]); }
+}
+
+/* ---------- shared drawer helpers ---------- */
+function kv(label, value){
+  return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v">' + escapeHtml(value == null ? '—' : value) + '</div></div>';
+}
+function closeDrawer(){
+  openDrawerKey = null;
+  drawerKind = null;
+  drawer.classList.remove('open');
+  drawerBackdrop.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
+  drawerBackdrop.setAttribute('aria-hidden', 'true');
+}
+addListener(document.getElementById('drawerClose'), 'click', closeDrawer);
+addListener(drawerBackdrop, 'click', closeDrawer);
+addListener(document, 'keydown', e => {
+  if (e.key === 'Escape'){
+    if (bomModal.classList.contains('open')) closeBomModal();
+    if (woModal.classList.contains('open')) closeWoModal();
+    if (drawer.classList.contains('open')) closeDrawer();
+  }
+});
+
+/* ---------- helpers ---------- */
+function setText(id, val){
+  const el = document.getElementById(id);
+  if (el) el.textContent = String(val);
+}
+</script>
+</body>
+</html>
