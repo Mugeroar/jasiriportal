@@ -33,7 +33,7 @@
   input,button{user-select:text}
   button{font-family:inherit}
 
-  /* ============ BACKGROUND STACK ============ */
+  /* ============ BACKGROUND ============ */
   .bg{
     position:fixed;inset:0;z-index:0;overflow:hidden;
     background:
@@ -51,7 +51,6 @@
     33%{transform:translate3d(50px,-40px,0) scale(1.08)}
     66%{transform:translate3d(-40px,30px,0) scale(.95)}
   }
-
   #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.85;display:block}
   .grid-floor{
     position:absolute;inset:0;pointer-events:none;
@@ -65,7 +64,7 @@
   }
   @keyframes gridPan{to{background-position:64px 64px,64px 64px}}
 
-  /* ============ FLOATING WIDGETS — positioned AROUND the centered card ============ */
+  /* ============ FLOATING WIDGETS ============ */
   .widget-layer{position:absolute;inset:0;pointer-events:none;contain:layout paint}
   .widget{
     position:absolute;
@@ -88,19 +87,15 @@
   .widget .w-val{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.5px}
   .widget .w-sub{font-size:9px;color:rgba(255,255,255,.45);margin-top:2px}
 
-  /* Positioned in the four corners + top/bottom center — leaving the middle clear */
   .w-chart  { width:190px; top:8%;   left:5%;  animation-duration:13s }
   .w-gauge  { width:150px; bottom:10%; left:6%;  animation-duration:15s; animation-delay:-3s; text-align:center }
   .w-bars   { width:170px; top:10%;  right:6%; animation-duration:14s; animation-delay:-5s }
   .w-ticker { width:210px; bottom:12%; right:6%; animation-duration:16s; animation-delay:-7s }
-  .w-radial { width:140px; top:50%; right:3%; transform:translateY(-50%); animation-duration:12s; animation-delay:-2s; text-align:center }
-
+  .w-radial { width:140px; top:50%; right:3%; transform:translateY(-50%); animation-duration:12s; animation-delay:-2s; text-align:center; animation-name:floatYCenter }
   @keyframes floatY{
     0%,100%{transform:translate3d(0,0,0) rotate(-.4deg)}
     50%{transform:translate3d(0,-16px,0) rotate(.5deg)}
   }
-  /* radial keeps its vertical centering even during float */
-  .w-radial{ animation-name: floatYCenter; }
   @keyframes floatYCenter{
     0%,100%{transform:translateY(-50%) translate3d(0,0,0) rotate(-.4deg)}
     50%{transform:translateY(-50%) translate3d(0,-16px,0) rotate(.5deg)}
@@ -156,78 +151,28 @@
   @keyframes radialFill{to{stroke-dashoffset:88}}
   @keyframes radialPulse{50%{filter:drop-shadow(0 0 12px rgba(245,196,81,.9))}}
 
-  /* ============ STAGE ============ */
-  .stage{
-    position:relative;z-index:5;height:100vh;width:100%;
-    display:flex;align-items:center;justify-content:center;
-    padding:16px;
-    contain:layout paint;
-  }
-
-  /* ============ COMPACT LOGIN CARD ============ */
-  .panel{
-    position:relative;
-    width:min(440px,100%);
-    border-radius:26px;
-    background:
-      linear-gradient(140deg,rgba(255,255,255,.075),rgba(255,255,255,.015) 40%,rgba(245,196,81,.04) 100%);
-    border:1px solid rgba(245,196,81,.24);
-    backdrop-filter:blur(26px) saturate(160%);
-    -webkit-backdrop-filter:blur(26px) saturate(160%);
-    box-shadow:
-      0 40px 120px rgba(0,0,0,.75),
-      0 0 0 1px rgba(255,255,255,.04) inset,
-      0 1px 0 rgba(255,255,255,.10) inset,
-      0 0 70px rgba(245,196,81,.12);
-    overflow:hidden;
-    transform-origin:bottom center;
-    transition:opacity .4s ease, transform .4s cubic-bezier(.2,.7,.2,1), visibility .4s;
-    contain:layout paint style;
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
-    .panel{background:linear-gradient(140deg,rgba(22,22,24,.96),rgba(10,10,12,.98))}
-  }
-
-  /* specular sheen */
-  .panel::before{
-    content:"";position:absolute;inset:0;border-radius:26px;pointer-events:none;
-    background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.08) 45%,rgba(245,196,81,.10) 50%,transparent 65%);
-    background-size:300% 100%;
-    animation:sheen 9s ease-in-out infinite;
-    mix-blend-mode:overlay;
-    contain:strict;
-  }
-  @keyframes sheen{0%,100%{background-position:200% 0}50%{background-position:-100% 0}}
-
-  /* collapsed state */
-  .panel.collapsed{
-    opacity:0;
-    visibility:hidden;
+  /* ============ BRAND INFO ON SCREEN (always visible) ============ */
+  .brand-screen{
+    position:fixed;
+    top:50%;
+    left:clamp(24px, 6vw, 90px);
+    transform:translateY(-50%);
+    z-index:6;
+    max-width:330px;
     pointer-events:none;
-    transform:translate3d(0,30px,0) scale(.92);
+    padding-right:20px;
   }
-
-  /* header band (brand) */
-  .brand-head{
-    padding:22px 24px 18px;
-    display:flex;align-items:center;gap:12px;
-    border-bottom:1px solid rgba(245,196,81,.14);
-    position:relative;
-  }
-  .brand-head::after{
-    content:"";position:absolute;left:24px;right:24px;bottom:-1px;height:1px;
-    background:linear-gradient(90deg,transparent,rgba(245,196,81,.4),transparent);
-  }
+  .brand-screen .mark{display:flex;align-items:center;gap:12px;margin-bottom:18px}
   .mark-badge{
-    width:44px;height:44px;border-radius:12px;position:relative;flex-shrink:0;
+    width:48px;height:48px;border-radius:12px;position:relative;flex-shrink:0;
     background:linear-gradient(145deg,var(--gold),var(--gold-3));
     display:grid;place-items:center;
     box-shadow:0 8px 24px rgba(245,196,81,.45), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 6px rgba(0,0,0,.4);
     animation:badgeFloat 6s ease-in-out infinite;
     will-change:transform;
   }
-  @keyframes badgeFloat{50%{transform:translate3d(0,-3px,0) rotate(1.5deg)}}
-  .mark-badge i{font-size:20px;color:#0a0a0a;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
+  @keyframes badgeFloat{50%{transform:translate3d(0,-4px,0) rotate(1.5deg)}}
+  .mark-badge i{font-size:22px;color:#0a0a0a;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
   .mark-badge::after{
     content:"";position:absolute;inset:-5px;border-radius:15px;
     border:1px solid rgba(245,196,81,.35);
@@ -237,43 +182,158 @@
 
   .mark-text h1{
     font-family:'Cormorant Garamond',serif;
-    font-size:26px;font-weight:700;letter-spacing:2px;line-height:1;
+    font-size:30px;font-weight:700;letter-spacing:2px;line-height:1;
     background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(0 2px 10px rgba(245,196,81,.35));
+    filter:drop-shadow(0 2px 12px rgba(245,196,81,.35));
   }
   .mark-text span{
-    font-size:8.5px;letter-spacing:5px;color:var(--muted);font-weight:500;
-    display:block;margin-top:4px;
+    font-size:8.5px;letter-spacing:5.5px;color:var(--muted);font-weight:500;
+    display:block;margin-top:5px;
   }
+
   .brand-tagline{
-    font-size:11.5px;line-height:1.55;color:rgba(244,241,234,.55);
-    font-weight:300;padding:14px 24px 0;
+    font-size:13px;line-height:1.7;color:rgba(244,241,234,.62);
+    font-weight:300;margin-bottom:22px;
   }
   .brand-tagline em{color:var(--gold);font-style:normal;font-weight:500}
 
-  /* form body */
-  .form-body{padding:16px 24px 22px}
+  .features{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
+  .feature{
+    display:flex;align-items:center;gap:11px;
+    padding:9px 12px;border-radius:12px;
+    background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.06);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    animation:featureIn .7s both;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .feature{background:rgba(255,255,255,.05)}
+  }
+  .feature:nth-child(1){animation-delay:.1s}
+  .feature:nth-child(2){animation-delay:.2s}
+  .feature:nth-child(3){animation-delay:.3s}
+  .feature:nth-child(4){animation-delay:.4s}
+  @keyframes featureIn{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
+  .feature-ic{
+    width:28px;height:28px;border-radius:8px;flex-shrink:0;
+    display:grid;place-items:center;
+    background:rgba(245,196,81,.10);
+    border:1px solid rgba(245,196,81,.25);
+    color:var(--gold);font-size:11px;
+  }
+  .feature-t{font-size:11.5px;font-weight:500;color:rgba(244,241,234,.85);letter-spacing:.2px}
+  .feature-s{font-size:9.5px;color:rgba(244,241,234,.4);margin-top:1px}
+
+  .brand-foot{display:flex;align-items:center;gap:9px;font-size:10px;color:rgba(244,241,234,.38);letter-spacing:.4px}
+  .status-dot{
+    width:7px;height:7px;border-radius:50%;background:#3ddc84;
+    box-shadow:0 0 0 0 rgba(61,220,132,.6);
+    animation:livePulse 2s infinite;flex-shrink:0;
+  }
+  @keyframes livePulse{
+    0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}
+    70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}
+    100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}
+  }
+
+  /* ============ LOGIN CARD (form-only, on demand) ============ */
+  .card-stage{
+    position:fixed;inset:0;z-index:8;
+    display:flex;align-items:center;justify-content:center;
+    pointer-events:none;
+    padding:20px;
+    perspective:1400px;
+  }
+  .card{
+    position:relative;
+    width:min(380px, 100%);
+    max-height:calc(100vh - 40px);
+    overflow-y:auto;
+    border-radius:22px;
+    background:
+      linear-gradient(140deg,rgba(255,255,255,.075),rgba(255,255,255,.015) 40%,rgba(245,196,81,.04) 100%);
+    border:1px solid rgba(245,196,81,.24);
+    backdrop-filter:blur(26px) saturate(160%);
+    -webkit-backdrop-filter:blur(26px) saturate(160%);
+    box-shadow:
+      0 30px 90px rgba(0,0,0,.75),
+      0 0 0 1px rgba(255,255,255,.04) inset,
+      0 1px 0 rgba(255,255,255,.10) inset,
+      0 0 60px rgba(245,196,81,.12);
+    padding:26px 24px 22px;
+    transform-origin:center bottom;
+    transition:opacity .4s ease, transform .45s cubic-bezier(.2,.7,.2,1), visibility .4s;
+    pointer-events:auto;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(245,196,81,.3) transparent;
+  }
+  .card::-webkit-scrollbar{width:6px}
+  .card::-webkit-scrollbar-thumb{background:rgba(245,196,81,.3);border-radius:3px}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .card{background:linear-gradient(140deg,rgba(22,22,24,.96),rgba(10,10,12,.98))}
+  }
+
+  /* sheen */
+  .card::before{
+    content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;
+    background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.08) 45%,rgba(245,196,81,.10) 50%,transparent 65%);
+    background-size:300% 100%;
+    animation:sheen 9s ease-in-out infinite;
+    mix-blend-mode:overlay;
+    contain:strict;
+  }
+  @keyframes sheen{0%,100%{background-position:200% 0}50%{background-position:-100% 0}}
+
+  /* hidden state — card is NOT rendered until called */
+  .card.closed{
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transform:translate3d(0,40px,0) scale(.94);
+  }
+
+  /* close button */
+  .card-close{
+    position:absolute;top:12px;right:12px;z-index:3;
+    width:28px;height:28px;border-radius:50%;
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.10);
+    color:rgba(255,255,255,.55);
+    cursor:pointer;display:grid;place-items:center;
+    font-size:11px;transition:all .25s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .card-close:hover{background:rgba(245,196,81,.15);border-color:rgba(245,196,81,.5);color:var(--gold);transform:rotate(90deg)}
+  .card-close:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:9px;letter-spacing:2.4px;text-transform:uppercase;
+    color:var(--gold);font-weight:600;margin-bottom:12px;
+  }
+  .eyebrow::before{content:"";width:18px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
 
   h2.title{
     font-family:'Cormorant Garamond',serif;
-    font-size:22px;font-weight:600;line-height:1.2;letter-spacing:.2px;
+    font-size:24px;font-weight:600;line-height:1.18;letter-spacing:.2px;
     color:#fff;margin-bottom:4px;
   }
   h2.title span{
     background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
-  .subtitle{font-size:11.5px;color:var(--muted);font-weight:300;line-height:1.5;margin-bottom:16px}
+  .subtitle{font-size:11.5px;color:var(--muted);font-weight:300;line-height:1.55;margin-bottom:18px}
 
   /* role switch */
-  .role-wrap{position:relative;margin-bottom:16px}
+  .role-wrap{position:relative;margin-bottom:14px}
   .role-label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.85);font-weight:600;margin-bottom:7px;display:block}
   .role-switch{
     position:relative;display:grid;grid-template-columns:1fr 1fr;
     background:rgba(0,0,0,.35);
     border:1px solid rgba(255,255,255,.08);
-    border-radius:14px;padding:4px;
+    border-radius:13px;padding:4px;
     backdrop-filter:blur(10px);
     -webkit-backdrop-filter:blur(10px);
   }
@@ -282,33 +342,32 @@
   }
   .role-indicator{
     position:absolute;top:4px;left:4px;height:calc(100% - 8px);width:calc(50% - 4px);
-    border-radius:11px;
+    border-radius:10px;
     background:linear-gradient(135deg,rgba(245,196,81,.28),rgba(201,150,46,.14));
     border:1px solid rgba(245,196,81,.55);
     box-shadow:0 6px 22px rgba(245,196,81,.28), inset 0 1px 0 rgba(255,255,255,.25);
     transition:transform .45s cubic-bezier(.3,1.4,.5,1);
-    z-index:0;
-    will-change:transform;
+    z-index:0;will-change:transform;
   }
   .role-switch.admin .role-indicator{transform:translate3d(100%,0,0)}
   .role-btn{
     position:relative;z-index:1;background:transparent;border:none;cursor:pointer;
-    padding:10px 6px;border-radius:11px;
-    display:flex;flex-direction:column;align-items:center;gap:5px;
+    padding:9px 4px;border-radius:10px;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
     color:rgba(244,241,234,.55);
-    font-size:10.5px;font-weight:500;letter-spacing:.2px;
+    font-size:10px;font-weight:500;letter-spacing:.2px;
     transition:color .3s;
     -webkit-tap-highlight-color:transparent;
   }
   .role-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .role-btn i{font-size:13px;transition:color .3s,transform .3s,filter .3s}
+  .role-btn i{font-size:12px;transition:color .3s,transform .3s,filter .3s}
   .role-btn.active{color:var(--gold)}
   .role-btn.active i{color:var(--gold);filter:drop-shadow(0 0 8px rgba(245,196,81,.8));transform:scale(1.08)}
-  .role-btn .role-sub{font-size:8px;opacity:.55;letter-spacing:.3px;font-weight:400}
+  .role-btn .role-sub{font-size:7.5px;opacity:.55;letter-spacing:.3px;font-weight:400}
   .role-btn.active .role-sub{opacity:.8}
 
   /* inputs */
-  .field{margin-bottom:12px;position:relative}
+  .field{margin-bottom:10px;position:relative}
   .field label{
     font-size:9px;letter-spacing:1.6px;text-transform:uppercase;
     color:rgba(245,196,81,.8);font-weight:600;margin-bottom:6px;display:block;
@@ -317,12 +376,12 @@
     position:relative;display:flex;align-items:center;
     background:rgba(0,0,0,.35);
     border:1px solid rgba(255,255,255,.10);
-    border-radius:12px;padding:0 14px;
+    border-radius:11px;padding:0 13px;
     transition:border-color .35s,background .35s,box-shadow .35s;
     overflow:hidden;
   }
   .input-shell::before{
-    content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;
+    content:"";position:absolute;inset:0;border-radius:11px;pointer-events:none;
     background:linear-gradient(120deg,transparent,rgba(245,196,81,.10),transparent);
     background-size:200% 100%;background-position:200% 0;
     transition:background-position .6s;
@@ -333,48 +392,48 @@
     box-shadow:0 0 0 4px rgba(245,196,81,.10), 0 8px 30px rgba(245,196,81,.15);
   }
   .input-shell:focus-within::before{background-position:-200% 0}
-  .input-shell i{color:rgba(245,196,81,.75);font-size:13px;margin-right:10px;transition:color .3s,transform .3s}
+  .input-shell i{color:rgba(245,196,81,.75);font-size:12px;margin-right:9px;transition:color .3s,transform .3s}
   .input-shell:focus-within i{color:var(--gold);transform:scale(1.1)}
   .input-shell input{
     flex:1;background:transparent;border:none;outline:none;
-    padding:12px 0;font-size:13px;color:#fff;font-weight:400;
+    padding:11px 0;font-size:12.5px;color:#fff;font-weight:400;
     letter-spacing:.2px;min-width:0;
   }
   .input-shell input::placeholder{color:rgba(255,255,255,.28)}
   .toggle-pw{
     background:none;border:none;color:rgba(255,255,255,.35);cursor:pointer;
-    font-size:12px;padding:6px;transition:color .2s;
+    font-size:11px;padding:5px;transition:color .2s;
     -webkit-tap-highlight-color:transparent;
   }
   .toggle-pw:hover{color:var(--gold)}
   .toggle-pw:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
 
-  .field-row{display:flex;justify-content:space-between;align-items:center;margin:2px 0 14px;gap:10px;flex-wrap:wrap}
-  .remember{display:flex;align-items:center;gap:7px;font-size:11px;color:rgba(244,241,234,.55);cursor:pointer}
+  .field-row{display:flex;justify-content:space-between;align-items:center;margin:2px 0 12px;gap:8px;flex-wrap:wrap}
+  .remember{display:flex;align-items:center;gap:6px;font-size:10.5px;color:rgba(244,241,234,.55);cursor:pointer}
   .remember input{display:none}
   .checkbox{
-    width:14px;height:14px;border-radius:4px;flex-shrink:0;
+    width:13px;height:13px;border-radius:4px;flex-shrink:0;
     border:1px solid rgba(245,196,81,.4);background:rgba(0,0,0,.3);
     display:grid;place-items:center;transition:background .25s,border-color .25s,box-shadow .25s;
   }
-  .checkbox i{font-size:7px;color:#0a0a0a;opacity:0;transform:scale(.5);transition:opacity .25s,transform .25s}
+  .checkbox i{font-size:6px;color:#0a0a0a;opacity:0;transform:scale(.5);transition:opacity .25s,transform .25s}
   .remember input:checked + .checkbox{background:var(--gold);border-color:var(--gold);box-shadow:0 0 12px rgba(245,196,81,.5)}
   .remember input:checked + .checkbox i{opacity:1;transform:scale(1)}
   .remember input:focus-visible + .checkbox{outline:2px solid var(--gold);outline-offset:2px}
-  .forgot{font-size:11px;color:rgba(245,196,81,.8);text-decoration:none;transition:color .2s;font-weight:500}
+  .forgot{font-size:10.5px;color:rgba(245,196,81,.8);text-decoration:none;transition:color .2s;font-weight:500}
   .forgot:hover{color:#fff}
 
   /* submit */
   .submit{
     position:relative;width:100%;border:none;cursor:pointer;
-    padding:13px;border-radius:12px;
-    font-size:12.5px;font-weight:700;letter-spacing:.5px;
+    padding:12px;border-radius:11px;
+    font-size:12px;font-weight:700;letter-spacing:.5px;
     color:#0a0a0a;
     background:linear-gradient(135deg,#FFE08A 0%,var(--gold) 45%,var(--gold-2) 100%);
-    box-shadow:0 10px 30px rgba(245,196,81,.32), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 8px rgba(138,106,30,.5);
+    box-shadow:0 8px 26px rgba(245,196,81,.32), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 8px rgba(138,106,30,.5);
     overflow:hidden;
     transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
-    display:flex;align-items:center;justify-content:center;gap:8px;
+    display:flex;align-items:center;justify-content:center;gap:7px;
     -webkit-tap-highlight-color:transparent;
   }
   .submit:focus-visible{outline:2px solid #fff;outline-offset:3px}
@@ -385,16 +444,16 @@
     animation:shine 4.5s ease-in-out infinite;
   }
   @keyframes shine{0%,70%{left:-120%}100%{left:160%}}
-  .submit:hover{transform:translate3d(0,-2px,0);box-shadow:0 14px 38px rgba(245,196,81,.5), inset 0 1px 0 rgba(255,255,255,.8)}
+  .submit:hover{transform:translate3d(0,-2px,0);box-shadow:0 12px 34px rgba(245,196,81,.5), inset 0 1px 0 rgba(255,255,255,.8)}
   .submit:active{transform:translate3d(0,0,0) scale(.99)}
   .submit .btn-text{position:relative;z-index:1}
-  .submit i{position:relative;z-index:1;font-size:11px;transition:transform .3s}
+  .submit i{position:relative;z-index:1;font-size:10px;transition:transform .3s}
   .submit:hover i{transform:translateX(4px)}
 
   .submit.loading{pointer-events:none;color:transparent}
   .submit.loading .btn-text, .submit.loading i{opacity:0}
   .submit.loading::after{
-    content:"";position:absolute;width:18px;height:18px;border-radius:50%;
+    content:"";position:absolute;width:16px;height:16px;border-radius:50%;
     border:2px solid rgba(10,10,10,.25);border-top-color:#0a0a0a;
     animation:spin .8s linear infinite;
   }
@@ -403,93 +462,77 @@
   .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:rip .7s ease-out;pointer-events:none}
   @keyframes rip{to{transform:scale(3.5);opacity:0}}
 
-  .divider{display:flex;align-items:center;gap:12px;margin:16px 0 12px}
+  .divider{display:flex;align-items:center;gap:10px;margin:14px 0 10px}
   .divider::before,.divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(245,196,81,.25),transparent)}
-  .divider span{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(244,241,234,.35)}
+  .divider span{font-size:8.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(244,241,234,.35)}
 
-  .sso-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .sso-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}
   .sso{
-    display:flex;align-items:center;justify-content:center;gap:7px;
-    padding:10px;border-radius:11px;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    padding:9px;border-radius:10px;
     background:rgba(255,255,255,.035);
     border:1px solid rgba(255,255,255,.09);
-    color:rgba(244,241,234,.75);font-size:11px;font-weight:500;letter-spacing:.2px;
+    color:rgba(244,241,234,.75);font-size:10.5px;font-weight:500;letter-spacing:.2px;
     cursor:pointer;transition:background .3s,border-color .3s,color .3s,transform .3s;
     -webkit-tap-highlight-color:transparent;
   }
   .sso:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .sso:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.4);color:#fff;transform:translate3d(0,-1px,0)}
-  .sso i{font-size:13px;color:var(--gold)}
+  .sso i{font-size:12px;color:var(--gold)}
 
-  .foot-note{text-align:center;font-size:10.5px;color:rgba(244,241,234,.4);line-height:1.6}
+  .foot-note{text-align:center;font-size:10px;color:rgba(244,241,234,.4);line-height:1.6}
   .foot-note a{color:rgba(245,196,81,.85);text-decoration:none;font-weight:500;border-bottom:1px solid rgba(245,196,81,.25);transition:color .2s,border-color .2s}
   .foot-note a:hover{color:#fff;border-color:#fff}
 
-  /* sign-in status (inline) */
+  /* auth status */
   .auth-status{
-    font-size:11px;line-height:1.5;border-radius:10px;
-    padding:9px 12px;margin-bottom:12px;
-    display:none;
-    align-items:flex-start;gap:8px;
+    font-size:10.5px;line-height:1.5;border-radius:9px;
+    padding:8px 11px;margin-bottom:10px;
+    display:none;align-items:flex-start;gap:7px;
   }
   .auth-status.show{display:flex}
-  .auth-status i{font-size:11px;margin-top:2px;flex-shrink:0}
-  .auth-status.error{
-    background:rgba(255,80,80,.10);
-    border:1px solid rgba(255,80,80,.35);
-    color:#ffb3b3;
-  }
+  .auth-status i{font-size:10px;margin-top:2px;flex-shrink:0}
+  .auth-status.error{background:rgba(255,80,80,.10);border:1px solid rgba(255,80,80,.35);color:#ffb3b3}
   .auth-status.error i{color:#ff6b6b}
-  .auth-status.success{
-    background:rgba(61,220,132,.10);
-    border:1px solid rgba(61,220,132,.35);
-    color:#b3ffcf;
-  }
+  .auth-status.success{background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35);color:#b3ffcf}
   .auth-status.success i{color:#3ddc84}
 
   /* signed-in view */
-  .signed-in{
-    padding:26px 24px 28px;
-    text-align:center;
-    display:none;
-  }
+  .signed-in{padding:6px 0 4px;text-align:center;display:none}
   .signed-in.show{display:block}
   .signed-in .check-ring{
-    width:64px;height:64px;border-radius:50%;margin:0 auto 14px;
+    width:56px;height:56px;border-radius:50%;margin:0 auto 12px;
     display:grid;place-items:center;
     background:rgba(61,220,132,.12);
     border:2px solid rgba(61,220,132,.5);
     animation:popIn .5s cubic-bezier(.3,1.4,.5,1) both;
   }
   @keyframes popIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
-  .signed-in .check-ring i{font-size:26px;color:#3ddc84;filter:drop-shadow(0 0 10px rgba(61,220,132,.7))}
-  .signed-in h3{
-    font-family:'Cormorant Garamond',serif;
-    font-size:22px;font-weight:600;color:#fff;margin-bottom:4px;
-  }
-  .signed-in p{font-size:11.5px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+  .signed-in .check-ring i{font-size:22px;color:#3ddc84;filter:drop-shadow(0 0 10px rgba(61,220,132,.7))}
+  .signed-in h3{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:#fff;margin-bottom:4px}
+  .signed-in p{font-size:11px;color:var(--muted);line-height:1.55;margin-bottom:14px}
   .signed-in .who{
-    display:inline-block;font-size:11px;padding:4px 12px;border-radius:999px;
+    display:inline-block;font-size:10px;padding:4px 11px;border-radius:999px;
     background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.4);
-    color:var(--gold);font-weight:600;letter-spacing:.3px;margin-bottom:16px;
+    color:var(--gold);font-weight:600;letter-spacing:.3px;margin-bottom:14px;
   }
   .signed-in .signout-btn{
-    display:inline-flex;align-items:center;gap:8px;
-    padding:10px 18px;border-radius:11px;
+    display:inline-flex;align-items:center;gap:7px;
+    padding:9px 16px;border-radius:10px;
     background:rgba(255,255,255,.05);border:1px solid rgba(245,196,81,.35);
-    color:var(--gold);font-size:12px;font-weight:600;letter-spacing:.3px;
+    color:var(--gold);font-size:11px;font-weight:600;letter-spacing:.3px;
     cursor:pointer;transition:all .25s;font-family:inherit;
   }
   .signed-in .signout-btn:hover{background:rgba(245,196,81,.12);border-color:var(--gold);transform:translateY(-1px)}
 
-  /* ============ LAUNCHER PILL (bottom center) ============ */
+  /* ============ LAUNCHER PILL ============ */
   .launcher{
     position:fixed;bottom:24px;left:50%;transform:translate3d(-50%,0,0);
     z-index:20;
-    display:inline-flex;align-items:center;gap:10px;
-    padding:11px 20px 11px 16px;
+    display:inline-flex;align-items:center;gap:9px;
+    padding:11px 20px 11px 15px;
     border-radius:999px;
-    background:linear-gradient(135deg,rgba(245,196,81,.92),rgba(201,150,46,.92));
+    background:linear-gradient(135deg,rgba(245,196,81,.95),rgba(201,150,46,.95));
     border:1px solid rgba(255,255,255,.35);
     color:#0a0a0a;
     font-size:12.5px;font-weight:700;letter-spacing:.4px;
@@ -499,7 +542,7 @@
     -webkit-tap-highlight-color:transparent;
     font-family:inherit;
   }
-  .launcher i{font-size:13px}
+  .launcher i{font-size:12px}
   .launcher:hover{transform:translate3d(-50%,-2px,0);box-shadow:0 18px 50px rgba(245,196,81,.6), inset 0 1px 0 rgba(255,255,255,.8)}
   .launcher:active{transform:translate3d(-50%,0,0) scale(.97)}
   .launcher:focus-visible{outline:2px solid #fff;outline-offset:4px}
@@ -516,22 +559,34 @@
   }
 
   /* ============ RESPONSIVE ============ */
+  @media (max-width:1100px){
+    .brand-screen{max-width:280px}
+    .brand-tagline{font-size:12px}
+  }
   @media (max-width:920px){
     .w-chart,.w-bars,.w-gauge,.w-ticker,.w-radial{display:none}
+    .brand-screen{
+      position:static;transform:none;max-width:100%;
+      padding:16px 18px;pointer-events:auto;
+      display:flex;flex-direction:column;align-items:center;text-align:center;
+    }
+    .brand-screen .mark{justify-content:center}
+    .features{display:none}
+    .brand-foot{justify-content:center}
+    .card-stage{padding:12px}
+    .card{width:min(420px,100%);padding:24px 20px 20px}
   }
   @media (max-width:560px){
-    .stage{padding:10px}
-    .panel{border-radius:20px}
-    .brand-head{padding:18px 18px 14px}
-    .brand-tagline{padding:12px 18px 0}
-    .form-body{padding:14px 18px 18px}
-    h2.title{font-size:20px}
-    .mark-text h1{font-size:22px}
+    .card{border-radius:20px}
+    h2.title{font-size:22px}
     .sso-row{grid-template-columns:1fr}
     .launcher{bottom:16px;padding:10px 16px 10px 13px;font-size:11.5px}
+    .brand-screen .mark-text h1{font-size:26px}
+    .mark-badge{width:42px;height:42px}
+    .mark-badge i{font-size:19px}
   }
 
-  /* ============ REDUCED MOTION ============ */
+  /* reduced motion */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{
       animation-duration:.001ms!important;
@@ -541,7 +596,7 @@
     }
     .orb,.widget,.mark-badge{animation:none!important}
     .ticker-track{animation:none!important}
-    .panel{transition:none!important}
+    .card{transition:none!important}
   }
 
   .no-js .widget-layer, .no-js #constellation{display:none}
@@ -632,22 +687,67 @@
   </div>
 </div>
 
-<!-- ================= STAGE / CARD ================= -->
-<main class="stage">
-  <section class="panel" id="panel" aria-label="Sign in to Jasiri Portal">
-    <!-- header -->
-    <div class="brand-head">
-      <div class="mark-badge" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
-      <div class="mark-text">
-        <h1>JASIRI</h1>
-        <span>PORTAL</span>
+<!-- ================= BRAND INFO ON SCREEN (always visible) ================= -->
+<aside class="brand-screen" aria-label="About Jasiri Portal">
+  <div class="mark">
+    <div class="mark-badge" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
+    <div class="mark-text">
+      <h1>JASIRI</h1>
+      <span>PORTAL</span>
+    </div>
+  </div>
+
+  <p class="brand-tagline">
+    The central hub for all <em>KazInni</em> operations management.
+  </p>
+
+  <div class="features">
+    <div class="feature">
+      <div class="feature-ic"><i class="fas fa-bolt"></i></div>
+      <div>
+        <div class="feature-t">Real-time sync</div>
+        <div class="feature-s">Every node, every second</div>
       </div>
     </div>
+    <div class="feature">
+      <div class="feature-ic"><i class="fas fa-chart-pie"></i></div>
+      <div>
+        <div class="feature-t">Unified dashboards</div>
+        <div class="feature-s">Finance · Ops · Supply</div>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feature-ic"><i class="fas fa-shield-halved"></i></div>
+      <div>
+        <div class="feature-t">Enterprise security</div>
+        <div class="feature-s">SSO · audit trails · roles</div>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feature-ic"><i class="fas fa-cloud"></i></div>
+      <div>
+        <div class="feature-t">Cloud native</div>
+        <div class="feature-s">99.99% uptime SLA</div>
+      </div>
+    </div>
+  </div>
 
-    <p class="brand-tagline">The central hub for all <em>KazInni</em> operations management.</p>
+  <div class="brand-foot">
+    <span class="status-dot"></span>
+    <span>All systems operational · v4.2.1</span>
+  </div>
+</aside>
+
+<!-- ================= LOGIN CARD (form-only, on demand) ================= -->
+<div class="card-stage">
+  <section class="card closed" id="card" aria-label="Sign in to Jasiri Portal" aria-hidden="true">
+    <button class="card-close" id="cardClose" type="button" aria-label="Close sign in">
+      <i class="fas fa-times"></i>
+    </button>
 
     <!-- SIGN-IN VIEW -->
-    <div class="form-body" id="signinView">
+    <div id="signinView">
+      <div class="eyebrow"><i class="fas fa-fingerprint"></i> Secure sign in</div>
       <h2 class="title">How would you like<br>to <span>sign in today?</span></h2>
       <p class="subtitle">Choose your role to continue to the Jasiri Portal workspace.</p>
 
@@ -732,13 +832,13 @@
       </div>
     </div>
   </section>
-</main>
+</div>
 
 <!-- ================= LAUNCHER PILL ================= -->
-<button class="launcher hidden" id="launcher" type="button" aria-expanded="false" aria-controls="panel">
+<button class="launcher" id="launcher" type="button" aria-expanded="false" aria-controls="card">
   <span class="pulse-dot" aria-hidden="true"></span>
   <i class="fas fa-lock" aria-hidden="true"></i>
-  <span id="launcherLabel">Open sign in</span>
+  <span id="launcherLabel">Sign in</span>
 </button>
 
 <!-- ================= APP SCRIPT ================= -->
@@ -754,9 +854,6 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
 
-/* ============================================================
-   STABILITY CORE
-   ============================================================ */
 (function(){
   "use strict";
 
@@ -806,7 +903,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     try {
       if (!statusPill){
         statusPill = document.createElement('div');
-        statusPill.className = 'status-pill';
         statusPill.setAttribute('role', 'status');
         statusPill.setAttribute('aria-live', 'polite');
         Object.assign(statusPill.style, {
@@ -833,47 +929,67 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     } catch(e){}
   };
 
-  /* ============ COLLAPSE / LAUNCHER ============ */
-  (function initCollapse(){
-    var panel = document.getElementById('panel');
+  /* ============ CARD OPEN / CLOSE ============ */
+  (function initCard(){
+    var card = document.getElementById('card');
     var launcher = document.getElementById('launcher');
-    var launcherLabel = document.getElementById('launcherLabel');
-    if (!panel || !launcher) return;
+    var closeBtn = document.getElementById('cardClose');
+    var cardStage = document.querySelector('.card-stage');
+    if (!card || !launcher) return;
 
-    var STORAGE_KEY = 'jasiri.panel.collapsed';
-    var collapsed = false;
-    try {
-      collapsed = sessionStorage.getItem(STORAGE_KEY) === '1';
-    } catch(e){}
+    var STORAGE_KEY = 'jasiri.card.open';
+    var isOpen = false;
+    try { isOpen = sessionStorage.getItem(STORAGE_KEY) === '1'; } catch(e){}
+    // Default: closed. Only open if user previously opened it in this session.
+    if (sessionStorage.getItem(STORAGE_KEY) === null) isOpen = false;
 
-    function applyCollapsed(next, persist){
-      collapsed = !!next;
-      panel.classList.toggle('collapsed', collapsed);
-      launcher.classList.toggle('hidden', !collapsed);
-      launcher.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-      launcher.setAttribute('aria-label', collapsed ? 'Open sign in' : 'Close sign in');
+    function apply(next, persist){
+      isOpen = !!next;
+      card.classList.toggle('closed', !isOpen);
+      card.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+      launcher.classList.toggle('hidden', isOpen);
+      launcher.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       if (persist){
-        try { sessionStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0'); } catch(e){}
+        try { sessionStorage.setItem(STORAGE_KEY, isOpen ? '1' : '0'); } catch(e){}
       }
     }
 
-    // initial
-    applyCollapsed(collapsed, false);
+    apply(isOpen, false);
 
     addListener(launcher, 'click', function(){
-      applyCollapsed(false, true);
-      // focus first input
+      apply(true, true);
       var email = document.getElementById('email');
       if (email) setTrackedTimeout(function(){ try{ email.focus(); }catch(e){} }, 450);
     });
 
-    // Escape collapses (when panel is open)
+    if (closeBtn){
+      addListener(closeBtn, 'click', function(){
+        apply(false, true);
+        try { launcher.focus(); } catch(e){}
+      });
+    }
+
+    // Click on the empty stage area closes the card (but not clicks inside)
+    if (cardStage){
+      addListener(cardStage, 'click', function(e){
+        if (e.target === cardStage && isOpen){
+          apply(false, true);
+        }
+      });
+    }
+
+    // Esc closes
     addListener(document, 'keydown', function(e){
-      if (e.key === 'Escape' && !collapsed){
-        applyCollapsed(true, true);
+      if (e.key === 'Escape' && isOpen){
+        apply(false, true);
         try { launcher.focus(); } catch(err){}
       }
     });
+
+    // expose for auth flow (to auto-open on sign-out so user can re-auth)
+    window.__jasiriOpenCard = function(){
+      apply(true, true);
+    };
   })();
 
   /* ============ ROLE SWITCH ============ */
@@ -916,7 +1032,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
       });
     });
 
-    // expose for auth flow
     window.__jasiriCurrentRole = function(){ return currentRole; };
   })();
 
@@ -949,7 +1064,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     authStatusEl.innerHTML = '';
   }
 
-  /* ============ AUTH ERROR MAPPING ============ */
   function mapAuthError(code){
     switch(code){
       case 'auth/invalid-credential':
@@ -1002,7 +1116,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
         if (whoBadge) whoBadge.textContent = (user && user.email ? user.email : 'Signed in') + ' · ' + roleLabel;
       } catch(e){}
     }
-
     function showSignIn(){
       try {
         if (signinView) signinView.style.display = '';
@@ -1010,7 +1123,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
       } catch(e){}
     }
 
-    /* --- submit --- */
     addListener(form, 'submit', async function(e){
       e.preventDefault();
       if (submitting) return;
@@ -1023,7 +1135,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
       if (!email){ showAuthStatus('error', 'Please enter your email address.'); emailInput.focus(); return; }
       if (!password){ showAuthStatus('error', 'Please enter your password.'); passwordInput.focus(); return; }
 
-      // ripple
       try {
         var rect = submitBtn.getBoundingClientRect();
         var ripple = document.createElement('span');
@@ -1038,7 +1149,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
 
       setLoading(true);
 
-      // safety timeout so button never gets stuck
       var safetyId = setTrackedTimeout(function(){
         if (submitting){
           setLoading(false);
@@ -1047,17 +1157,14 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
       }, 20000);
 
       try {
-        // persistence: local vs session
         var persistence = (rememberMe && rememberMe.checked)
           ? browserLocalPersistence
           : browserSessionPersistence;
-        try { await setPersistence(auth, persistence); } catch(perr){ /* non-fatal */ }
+        try { await setPersistence(auth, persistence); } catch(perr){}
 
-        // sign in
         var cred = await signInWithEmailAndPassword(auth, email, password);
         var user = cred && cred.user;
 
-        // optional role check (non-fatal)
         var resolvedRole = role;
         try {
           if (db && user && user.uid){
@@ -1068,12 +1175,13 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
               if (r === 'admin' || r === 'operations') resolvedRole = r;
             }
           }
-        } catch(dbErr){ /* rules may block this — ignore */ }
+        } catch(dbErr){}
 
         clearTrackedTimeout(safetyId);
         setLoading(false);
         clearAuthStatus();
         showSignedIn(user, resolvedRole);
+        // keep card open to show welcome
       } catch(err){
         clearTrackedTimeout(safetyId);
         setLoading(false);
@@ -1082,7 +1190,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
       }
     });
 
-    /* --- sign out --- */
     if (signOutBtn){
       addListener(signOutBtn, 'click', async function(){
         try {
@@ -1090,16 +1197,19 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
           showSignIn();
           clearAuthStatus();
           if (passwordInput) passwordInput.value = '';
+          // Re-open card so user sees the sign-in form
+          if (window.__jasiriOpenCard) window.__jasiriOpenCard();
         } catch(err){
           window.__jasiriNotify('Could not sign out. Please try again.');
         }
       });
     }
 
-    /* --- restore session --- */
     try {
       onAuthStateChanged(auth, function(user){
         if (user){
+          // User is already signed in — do NOT auto-open the card.
+          // If they open the card, show the welcome view.
           var role = (window.__jasiriCurrentRole && window.__jasiriCurrentRole()) || 'operations';
           showSignedIn(user, role);
         } else {
@@ -1109,10 +1219,9 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     } catch(e){}
   })();
 
-  /* ============ MOTION (unchanged, hardened) ============ */
+  /* ============ MOTION ============ */
   var motionEnabled = !prefersReduced && !hasCoarse;
 
-  /* --- constellation --- */
   (function initConstellation(){
     if (prefersReduced) return;
     var canvas = document.getElementById('constellation');
@@ -1236,15 +1345,12 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
     rafId = requestAnimationFrame(safe(loop));
   })();
 
-  /* --- parallax widgets --- */
   (function initParallax(){
     if (!motionEnabled) return;
     var widgets = document.querySelectorAll('.widget[data-depth]');
     if (!widgets.length) return;
-    var stage = document.querySelector('.stage');
-    if (!stage) return;
     var pending = false, px = 0, py = 0;
-    addListener(stage, 'mousemove', function(e){
+    addListener(document, 'mousemove', function(e){
       if (!isVisible) return;
       px = (e.clientX / window.innerWidth - .5);
       py = (e.clientY / window.innerHeight - .5);
@@ -1258,72 +1364,6 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-da
         });
       }));
     }, { passive: true });
-    addListener(stage, 'mouseleave', function(){
-      widgets.forEach(function(w){ w.style.transform = ''; });
-    }, { passive: true });
-  })();
-
-  /* --- panel subtle tilt (small, since card is compact) --- */
-  (function initTilt(){
-    if (!motionEnabled) return;
-    var panel = document.getElementById('panel');
-    var stage = document.querySelector('.stage');
-    if (!panel || !stage) return;
-
-    var targetRX = 0, targetRY = 0, curRX = 0, curRY = 0;
-    var pointerDirty = false, pointerX = 0, pointerY = 0;
-    var stageRect = null;
-    function measure(){ stageRect = stage.getBoundingClientRect(); }
-    measure();
-
-    addListener(stage, 'mousemove', function(e){
-      if (!isVisible) return;
-      pointerX = e.clientX; pointerY = e.clientY; pointerDirty = true;
-    }, { passive: true });
-    addListener(stage, 'mouseleave', function(){ targetRX = 0; targetRY = 0; }, { passive: true });
-    var resizeTimer = null;
-    addListener(window, 'resize', function(){
-      if (resizeTimer) clearTrackedTimeout(resizeTimer);
-      resizeTimer = setTrackedTimeout(measure, 150);
-    }, { passive: true });
-
-    function loop(){
-      if (!isAlive) return;
-      if (isVisible){
-        if (pointerDirty && stageRect){
-          var x = (pointerX - stageRect.left) / stageRect.width - .5;
-          var y = (pointerY - stageRect.top) / stageRect.height - .5;
-          targetRY = Math.max(-3, Math.min(3, x * 3));
-          targetRX = Math.max(-3, Math.min(3, -y * 3));
-          pointerDirty = false;
-        }
-        curRX += (targetRX - curRX) * 0.08;
-        curRY += (targetRY - curRY) * 0.08;
-        if (Math.abs(curRX) < 0.01 && Math.abs(curRY) < 0.01 &&
-            Math.abs(targetRX) < 0.01 && Math.abs(targetRY) < 0.01){
-          panel.style.transform = 'translate3d(0,0,0)';
-        } else {
-          panel.style.transform = 'rotateX(' + curRX.toFixed(3) + 'deg) rotateY(' + curRY.toFixed(3) + 'deg)';
-        }
-      }
-      rafId = requestAnimationFrame(safe(loop));
-    }
-    var rafId = null;
-    rafLoops.push({ stop: function(){ if (rafId) cancelAnimationFrame(rafId); rafId = null; } });
-    rafId = requestAnimationFrame(safe(loop));
-  })();
-
-  /* --- entrance --- */
-  (function initEntrance(){
-    var panel = document.getElementById('panel');
-    if (!panel || prefersReduced) return;
-    panel.style.opacity = '0';
-    panel.style.transform = 'translate3d(0,24px,0) scale(.98)';
-    requestAnimationFrame(safe(function(){
-      panel.style.transition = 'opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1)';
-      panel.style.opacity = '1';
-      panel.style.transform = 'translate3d(0,0,0) scale(1)';
-    }));
   })();
 
 })();
