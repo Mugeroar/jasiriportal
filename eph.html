@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jasiri Portal — Procurement Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root{
+    --gold:#F5C451; --gold-2:#C9962E; --gold-3:#8A6A1E;
+    --ink:#060607; --text:#F4F1EA; --muted:rgba(244,241,234,0.55);
+    --ok:#3ddc84; --warn:#f5b942; --bad:#ff6b6b; --orange:#ffb066;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--ink);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+  input,button,textarea,select{user-select:text;font-family:inherit}
+  button{font-family:inherit}
+
+  .bg{position:fixed;inset:0;z-index:0;overflow:hidden;
+    background:radial-gradient(1200px 700px at 15% 10%, rgba(255,160,80,0.07), transparent 55%),
+               radial-gradient(1000px 800px at 88% 90%, rgba(201,150,46,0.07), transparent 55%),
+               radial-gradient(900px 900px at 50% 50%, #0e0e10, #040405 72%);
+    contain:strict}
+  .bg::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 85% 75% at 50% 50%, transparent 45%, rgba(0,0,0,.55) 100%)}
+  .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;mix-blend-mode:screen;animation:drift 30s ease-in-out infinite;will-change:transform}
+  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(255,160,80,.22),transparent 70%);top:-10%;left:-8%}
+  .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.22),transparent 70%);bottom:-16%;right:-10%;animation-delay:-10s}
+  .orb.o3{width:340px;height:340px;background:radial-gradient(circle,rgba(255,255,255,.07),transparent 70%);top:42%;left:50%;animation-duration:24s;animation-delay:-4s}
+  @keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}33%{transform:translate3d(40px,-30px,0) scale(1.06)}66%{transform:translate3d(-30px,24px,0) scale(.96)}}
+  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.5;display:block}
+  .grid-floor{position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(245,196,81,.03) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(245,196,81,.03) 1px,transparent 1px);
+    background-size:72px 72px;
+    mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
+    -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
+    animation:gridPan 55s linear infinite;contain:layout paint}
+  @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
+
+  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;
+    padding:12px 22px;background:rgba(10,10,12,.55);border-bottom:1px solid rgba(255,160,80,.18);
+    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .topbar{background:rgba(10,10,12,.92)} }
+  .tb-brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .tb-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;box-shadow:0 6px 18px rgba(245,196,81,.4), inset 0 1px 0 rgba(255,255,255,.6)}
+  .tb-mark i{font-size:15px;color:#0a0a0a}
+  .tb-title h1{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:1.5px;line-height:1;background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tb-title span{font-size:7px;letter-spacing:3.5px;color:var(--muted);display:block;margin-top:2px}
+
+  .tb-nav{display:flex;align-items:center;gap:6px;margin-left:14px}
+  .tb-nav-link{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:6px 10px;border-radius:9px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+    color:rgba(244,241,234,.6);font-size:10.5px;font-weight:600;letter-spacing:.3px;
+    text-decoration:none;transition:all .25s;
+  }
+  .tb-nav-link i{font-size:11px;color:rgba(245,196,81,.7)}
+  .tb-nav-link:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.35);color:#fff}
+  .tb-nav-link.active{background:rgba(255,160,80,.14);border-color:rgba(255,160,80,.55);color:var(--orange)}
+  .tb-nav-link.active i{color:var(--orange)}
+
+  .tb-right{display:flex;align-items:center;gap:10px;flex-shrink:0;margin-left:auto}
+  .tb-clock{font-size:11px;color:rgba(244,241,234,.55);letter-spacing:.4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tb-user{display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  .tb-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;font-size:10px;font-weight:700;color:#0a0a0a}
+  .tb-user-meta{line-height:1.15}
+  .tb-user-meta b{font-size:11px;font-weight:600;color:#fff;display:block}
+  .tb-user-meta span{font-size:9px;color:var(--gold);letter-spacing:.4px}
+  .tb-signout{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:rgba(244,241,234,.6);font-size:12px;cursor:pointer;display:grid;place-items:center;transition:all .25s}
+  .tb-signout:hover{background:rgba(255,80,80,.12);border-color:rgba(255,80,80,.4);color:#ff8c8c}
+
+  .main{position:relative;z-index:5;max-width:1440px;margin:0 auto;padding:22px 22px 60px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;position:relative}
+  .page-head::before{content:"";position:absolute;left:-30px;top:-30px;width:340px;height:130px;background:radial-gradient(ellipse at 30% 40%, rgba(255,160,80,.10), transparent 70%);pointer-events:none;z-index:-1}
+  .page-head h2{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1.1;color:#fff}
+  .page-head h2 span{background:linear-gradient(120deg,#fff 20%,var(--orange) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .page-head p{font-size:12px;color:var(--muted);margin-top:4px;font-weight:300}
+  .head-meta{display:flex;align-items:center;gap:10px}
+  .live-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35);color:#b3ffcf;font-size:10.5px;font-weight:600;letter-spacing:.3px}
+  .live-pill .dot{width:6px;height:6px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite}
+  @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+  .btn-add{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 18px;border-radius:11px;border:1px solid rgba(255,255,255,.4);
+    background:linear-gradient(135deg,#FFE08A 0%,var(--orange) 45%,#c97720 100%);
+    color:#0a0a0a;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;
+    box-shadow:0 10px 28px rgba(255,160,80,.35), inset 0 1px 0 rgba(255,255,255,.7);
+    transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
+  }
+  .btn-add:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(255,160,80,.5)}
+  .btn-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .kpi{position:relative;padding:16px 18px 14px;border-radius:16px;
+    background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 55%,rgba(255,160,80,.03));
+    border:1px solid rgba(255,160,80,.18);
+    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+    box-shadow:0 16px 44px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    overflow:hidden;transition:transform .3s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .3s}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .kpi{background:rgba(16,16,18,.94)} }
+  .kpi:hover{transform:translateY(-3px);border-color:rgba(255,160,80,.4);box-shadow:0 22px 54px rgba(0,0,0,.55), 0 0 30px rgba(255,160,80,.10)}
+  .kpi .k-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .kpi .k-label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,160,80,.85);font-weight:600}
+  .kpi .k-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,160,80,.10);border:1px solid rgba(255,160,80,.25);color:var(--orange);font-size:12px}
+  .kpi .k-val{font-size:24px;font-weight:800;color:#fff;letter-spacing:-.7px;line-height:1;font-variant-numeric:tabular-nums}
+  .kpi .k-sub{font-size:10px;color:rgba(244,241,234,.45);margin-top:6px}
+
+  .grid-2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}
+  .panel{position:relative;padding:18px 18px 14px;border-radius:20px;
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 55%,rgba(255,160,80,.03));
+    border:1px solid rgba(255,160,80,.18);
+    backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+    box-shadow:0 22px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
+    overflow:hidden}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .panel{background:rgba(16,16,18,.94)} }
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+  .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:#fff;letter-spacing:.3px;display:flex;align-items:center;gap:9px}
+  .panel-head h4 i{color:var(--orange);font-size:14px}
+  .panel-head .count{font-size:10px;padding:3px 9px;border-radius:999px;background:rgba(255,160,80,.12);border:1px solid rgba(255,160,80,.35);color:var(--orange);font-weight:600;letter-spacing:.3px}
+
+  .toolbar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:10px 12px;border-radius:12px;
+    background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);
+    margin-bottom:12px;
+  }
+  .toolbar label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,160,80,.75);font-weight:600}
+  .toolbar select, .toolbar input{
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
+    border-radius:8px;padding:7px 10px;font-size:11px;color:#fff;outline:none;
+    transition:border-color .25s, background .25s;
+  }
+  .toolbar select:focus, .toolbar input:focus{border-color:rgba(255,160,80,.6);background:rgba(0,0,0,.55)}
+  .toolbar select{appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23ffb066'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:9px}
+  .toolbar select option{background:#16161a;color:#fff}
+  .toolbar .spacer{flex:1}
+  .toolbar .tb-reset{
+    font-size:10px;font-weight:600;letter-spacing:.3px;
+    color:rgba(255,160,80,.85);background:none;border:none;cursor:pointer;
+    padding:4px 8px;border-radius:6px;transition:background .2s;
+  }
+  .toolbar .tb-reset:hover{background:rgba(255,160,80,.12);color:#fff}
+
+  .table-wrap{position:relative;overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.18)}
+  .table-wrap::-webkit-scrollbar{height:8px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(255,160,80,.3);border-radius:4px}
+  table.data{width:100%;border-collapse:collapse;font-size:11.5px;color:rgba(244,241,234,.85)}
+  table.data thead th{
+    text-align:left;padding:10px 12px;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;
+    color:rgba(255,160,80,.85);font-weight:700;border-bottom:1px solid rgba(255,160,80,.18);
+    background:rgba(255,255,255,.02);white-space:nowrap;user-select:none;
+    cursor:pointer;transition:color .2s,background .2s;
+  }
+  table.data thead th:hover{color:#fff;background:rgba(255,160,80,.06)}
+  table.data thead th.sortable::after{content:" ⇅";font-size:8px;opacity:.5}
+  table.data thead th.sort-asc::after{content:" ▲";opacity:1;color:var(--orange)}
+  table.data thead th.sort-desc::after{content:" ▼";opacity:1;color:var(--orange)}
+  table.data thead th.no-sort::after{content:""}
+  table.data tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:background .2s}
+  table.data tbody tr:hover{background:rgba(255,160,80,.06)}
+  table.data tbody tr:last-child{border-bottom:none}
+  table.data tbody td{padding:9px 12px;white-space:nowrap;vertical-align:middle}
+  table.data tbody td.wrap{white-space:normal;max-width:280px;line-height:1.4}
+  table.data tbody td.right{text-align:right;font-variant-numeric:tabular-nums}
+
+  .status-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+  .status-badge.active{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .status-badge.inactive{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+  .status-badge.ordered{background:rgba(255,160,80,.12);color:var(--orange);border:1px solid rgba(255,160,80,.35)}
+  .status-badge.draft{background:rgba(245,196,81,.12);color:var(--gold);border:1px solid rgba(245,196,81,.35)}
+  .status-badge.received{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .status-badge.cancelled{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+  .status-badge.paid{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .status-badge.unpaid{background:rgba(245,196,81,.12);color:var(--gold);border:1px solid rgba(245,196,81,.35)}
+
+  .row-actions{display:flex;gap:5px;justify-content:flex-end}
+  .row-btn{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
+  .row-btn:hover{background:rgba(255,160,80,.12);border-color:rgba(255,160,80,.4);color:var(--orange)}
+  .row-btn.ok:hover{background:rgba(61,220,132,.15);border-color:rgba(61,220,132,.5);color:#3ddc84}
+  .row-btn.bad:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.5);color:#ff8c8c}
+
+  .empty{padding:30px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6}
+  .empty i{display:block;font-size:22px;color:rgba(255,160,80,.35);margin-bottom:8px}
+
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tab{padding:7px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:rgba(244,241,234,.6);font-size:11px;font-weight:600;letter-spacing:.3px;cursor:pointer;transition:all .25s}
+  .tab:hover{background:rgba(255,160,80,.08);border-color:rgba(255,160,80,.35);color:#fff}
+  .tab.active{background:rgba(255,160,80,.14);border-color:rgba(255,160,80,.55);color:var(--orange)}
+
+  .drawer-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
+  .drawer-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+  .drawer{
+    position:fixed;top:0;right:0;bottom:0;z-index:91;
+    width:min(460px,100vw);
+    background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
+    border-left:1px solid rgba(255,160,80,.3);
+    box-shadow:-20px 0 80px rgba(0,0,0,.75);
+    transform:translateX(100%);
+    transition:transform .35s cubic-bezier(.2,.7,.2,1);
+    display:flex;flex-direction:column;
+  }
+  .drawer.open{transform:translateX(0)}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;
+    padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
+  .drawer-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--orange) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .drawer-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s}
+  .drawer-close:hover{background:rgba(255,160,80,.15);border-color:rgba(255,160,80,.5);color:var(--orange);transform:rotate(90deg)}
+  .drawer-body{padding:18px 20px;overflow-y:auto;flex:1}
+  .drawer-body::-webkit-scrollbar{width:6px}
+  .drawer-body::-webkit-scrollbar-thumb{background:rgba(255,160,80,.3);border-radius:3px}
+  .drawer-kv{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+  .drawer-kv .kv{display:flex;flex-direction:column;gap:4px}
+  .drawer-kv .kv label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,160,80,.75);font-weight:600}
+  .drawer-kv .kv .v{font-size:13px;color:#fff;word-break:break-word;font-weight:500}
+  .drawer-section{border-top:1px solid rgba(255,255,255,.06);padding-top:16px;margin-top:16px}
+  .drawer-section h5{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,160,80,.75);font-weight:600;margin-bottom:10px}
+  .drawer-field{margin-bottom:12px}
+  .drawer-field label{display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,160,80,.75);font-weight:600;margin-bottom:5px}
+  .drawer-field input, .drawer-field select{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:9px 11px;font-size:12px;color:#fff;outline:none;transition:border-color .25s, background .25s}
+  .drawer-field input:focus, .drawer-field select:focus{border-color:rgba(255,160,80,.6);background:rgba(0,0,0,.55)}
+  .drawer-foot{padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:8px;flex-wrap:wrap}
+  .drawer-btn{flex:1;min-width:90px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.3px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .drawer-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+  .drawer-btn.primary{background:linear-gradient(135deg,#FFE08A 0%,var(--orange) 45%,#c97720 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 22px rgba(255,160,80,.35)}
+  .drawer-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(255,160,80,.5)}
+  .drawer-btn.ok{border-color:rgba(61,220,132,.4);color:#3ddc84}
+  .drawer-btn.ok:hover{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.6);color:#fff}
+  .drawer-btn.danger{border-color:rgba(255,107,107,.4);color:#ff8c8c}
+  .drawer-btn.danger:hover{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.6);color:#fff}
+
+  .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
+  .modal-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+  .modal{width:min(520px,100%);border-radius:20px;background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));border:1px solid rgba(255,160,80,.3);box-shadow:0 30px 90px rgba(0,0,0,.8), 0 0 50px rgba(255,160,80,.15), inset 0 1px 0 rgba(255,255,255,.1);padding:22px 22px 20px;transform:translateY(20px) scale(.97);transition:transform .3s cubic-bezier(.2,.7,.2,1);max-height:calc(100vh - 40px);overflow-y:auto}
+  .modal-backdrop.open .modal{transform:translateY(0) scale(1)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .modal-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
+  .modal-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--orange) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .modal-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s}
+  .modal-close:hover{background:rgba(255,160,80,.15);border-color:rgba(255,160,80,.5);color:var(--orange);transform:rotate(90deg)}
+
+  .m-field{margin-bottom:14px}
+  .m-field label{display:block;font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,160,80,.8);font-weight:600;margin-bottom:6px}
+  .m-input{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:11px 13px;font-size:13px;color:#fff;outline:none;transition:border-color .3s,background .3s,box-shadow .3s}
+  .m-input:focus{border-color:rgba(255,160,80,.65);background:rgba(0,0,0,.55);box-shadow:0 0 0 4px rgba(255,160,80,.1)}
+  .m-input::placeholder{color:rgba(255,255,255,.3)}
+  select.m-input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23ffb066'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px;padding-right:32px}
+  select.m-input option{background:#16161a;color:#fff}
+
+  .m-line-row{display:grid;grid-template-columns:1.5fr 0.6fr 0.9fr 30px;gap:8px;margin-bottom:8px;align-items:center}
+  .m-line-row input{margin:0}
+  .m-line-remove{width:30px;height:34px;border-radius:8px;border:1px solid rgba(255,107,107,.3);background:rgba(255,107,107,.08);color:#ff8c8c;cursor:pointer;display:grid;place-items:center;font-size:11px}
+  .m-line-remove:hover{background:rgba(255,107,107,.2)}
+  .m-line-add{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--orange);background:none;border:1px dashed rgba(255,160,80,.4);border-radius:9px;padding:8px 12px;cursor:pointer;transition:all .2s;margin-top:4px}
+  .m-line-add:hover{background:rgba(255,160,80,.1);border-style:solid}
+  .m-total{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:10px;background:rgba(255,160,80,.06);border:1px solid rgba(255,160,80,.25);margin-top:12px;font-size:13px}
+  .m-total b{color:var(--orange);font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+
+  .m-foot{display:flex;gap:10px;margin-top:18px}
+  .m-btn{flex:1;padding:11px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(244,241,234,.8);font-size:12px;font-weight:600;cursor:pointer;transition:all .25s}
+  .m-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+  .m-btn.primary{background:linear-gradient(135deg,#FFE08A 0%,var(--orange) 45%,#c97720 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 24px rgba(255,160,80,.35)}
+  .m-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(255,160,80,.5)}
+  .m-btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .m-error{font-size:11px;line-height:1.55;color:#ffb3b3;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.35);border-radius:9px;padding:8px 11px;margin-bottom:12px;display:none}
+  .m-error.show{display:block}
+
+  @media (max-width:1100px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid-2{grid-template-columns:1fr}
+  }
+  @media (max-width:820px){
+    .tb-nav{display:none}
+    .tb-clock{display:none}
+    .tb-user-meta{display:none}
+    .tb-user{padding:4px}
+  }
+  @media (max-width:560px){
+    .topbar{padding:10px 14px}
+    .main{padding:16px 14px 50px}
+    .page-head h2{font-size:24px}
+    .kpis{grid-template-columns:1fr;gap:10px}
+    .kpi{padding:13px 14px}
+    .kpi .k-val{font-size:21px}
+    .panel{padding:15px 14px 12px}
+    .btn-add{padding:9px 14px;font-size:11px}
+    .drawer{width:100vw}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+    .orb{animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <canvas id="constellation"></canvas>
+  <div class="grid-floor"></div>
+</div>
+
+<header class="topbar" id="topbar"></header>
+
+<main class="main">
+  <div class="page-head">
+    <div>
+      <h2>Procurement <span>Hub</span></h2>
+      <p>Suppliers, purchase orders and sourcing · EPH</p>
+    </div>
+    <div class="head-meta">
+      <span class="live-pill"><span class="dot"></span> LIVE</span>
+      <button class="btn-add" id="addPOBtn" type="button"><i class="fas fa-plus"></i> New PO</button>
+    </div>
+  </div>
+
+  <section class="kpis" aria-label="Procurement KPIs">
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Open POs</span><div class="k-ic"><i class="fas fa-file-invoice"></i></div></div>
+      <div class="k-val" id="kpiOpenPOs">—</div>
+      <div class="k-sub" id="kpiOpenPOsSub">draft or ordered</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Spend Today</span><div class="k-ic"><i class="fas fa-arrow-trend-up"></i></div></div>
+      <div class="k-val" id="kpiSpendToday">—</div>
+      <div class="k-sub" id="kpiSpendTodaySub">received today</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Suppliers</span><div class="k-ic"><i class="fas fa-truck-field"></i></div></div>
+      <div class="k-val" id="kpiSuppliers">—</div>
+      <div class="k-sub" id="kpiSuppliersSub">active</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Products Received</span><div class="k-ic"><i class="fas fa-boxes-stacked"></i></div></div>
+      <div class="k-val" id="kpiProductsReceived">—</div>
+      <div class="k-sub" id="kpiProductsReceivedSub">units via EPH</div>
+    </div>
+  </section>
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-head">
+      <h4><i class="fas fa-list-ul"></i> Purchase Orders</h4>
+      <span class="count" id="poCount">0 orders</span>
+    </div>
+
+    <div class="toolbar" id="poToolbar">
+      <label for="filterStatus">Status</label>
+      <select id="filterStatus">
+        <option value="">All</option>
+        <option value="draft">Draft</option>
+        <option value="ordered">Ordered</option>
+        <option value="received">Received</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+      <label for="filterSearch">Search</label>
+      <input id="filterSearch" type="search" placeholder="supplier / ref" style="min-width:170px">
+      <span class="spacer"></span>
+      <button class="tb-reset" id="resetFilters" type="button">Reset</button>
+    </div>
+
+    <div class="table-wrap" id="poTableWrap">
+      <table class="data" id="poTable">
+        <thead id="poHead"></thead>
+        <tbody id="poBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="poEmpty"><i class="fas fa-file-invoice"></i>No purchase orders yet.<br>Click "+ New PO" to create one.</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h4><i class="fas fa-truck-field"></i> Suppliers</h4>
+      <span class="count" id="supCount">0 suppliers</span>
+    </div>
+
+    <div class="toolbar" id="supToolbar">
+      <label for="supFilterStatus">Status</label>
+      <select id="supFilterStatus">
+        <option value="">All</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+      <label for="supSearch">Search</label>
+      <input id="supSearch" type="search" placeholder="name / category" style="min-width:170px">
+      <span class="spacer"></span>
+      <button class="btn-add" id="addSupBtn" type="button" style="padding:7px 14px;font-size:11px"><i class="fas fa-plus"></i> New supplier</button>
+    </div>
+
+    <div class="table-wrap" id="supTableWrap">
+      <table class="data" id="supTable">
+        <thead id="supHead"></thead>
+        <tbody id="supBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="supEmpty"><i class="fas fa-truck-field"></i>No suppliers yet.<br>Click "New supplier" to add one.</div>
+  </div>
+</main>
+
+<!-- New PO modal -->
+<div class="modal-backdrop" id="poModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="poModalTitle">
+    <div class="modal-head">
+      <h3 id="poModalTitle">New <span>purchase order</span></h3>
+      <button class="modal-close" id="poModalClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+
+    <div class="m-error" id="poModalError"></div>
+
+    <form id="poForm" novalidate>
+      <div class="m-field">
+        <label for="poSupplier">Supplier</label>
+        <select class="m-input" id="poSupplier" required>
+          <option value="">— Select supplier —</option>
+        </select>
+      </div>
+      <div class="m-field">
+        <label for="poNumber">PO Number (auto if blank)</label>
+        <input class="m-input" id="poNumber" type="text" placeholder="PO-8832">
+      </div>
+
+      <div class="m-field">
+        <label>Line items</label>
+        <div id="poLines"></div>
+        <button type="button" class="m-line-add" id="poAddLine"><i class="fas fa-plus"></i> Add line</button>
+      </div>
+
+      <div class="m-total">
+        <span>Total</span>
+        <b id="poTotalDisplay">KES 0</b>
+      </div>
+
+      <div class="m-foot">
+        <button type="button" class="m-btn" id="poModalCancel">Cancel</button>
+        <button type="submit" class="m-btn primary" id="poModalSave">Create PO</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- New supplier modal -->
+<div class="modal-backdrop" id="supModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="supModalTitle">
+    <div class="modal-head">
+      <h3 id="supModalTitle">New <span>supplier</span></h3>
+      <button class="modal-close" id="supModalClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+
+    <div class="m-error" id="supModalError"></div>
+
+    <form id="supForm" novalidate>
+      <div class="m-field">
+        <label for="supName">Supplier name</label>
+        <input class="m-input" id="supName" type="text" placeholder="Acme Supplies Ltd" required>
+      </div>
+      <div class="m-field">
+        <label for="supContact">Contact name (optional)</label>
+        <input class="m-input" id="supContact" type="text" placeholder="Jane Doe">
+      </div>
+      <div class="m-field">
+        <label for="supEmail">Email (optional)</label>
+        <input class="m-input" id="supEmail" type="email" placeholder="sales@acme.com">
+      </div>
+      <div class="m-field">
+        <label for="supPhone">Phone (optional)</label>
+        <input class="m-input" id="supPhone" type="text" placeholder="+254 700 000 000">
+      </div>
+      <div class="m-field">
+        <label for="supCategory">Category</label>
+        <select class="m-input" id="supCategory">
+          <option value="general">General</option>
+          <option value="raw-materials">Raw materials</option>
+          <option value="packaging">Packaging</option>
+          <option value="services">Services</option>
+          <option value="logistics">Logistics</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div class="m-foot">
+        <button type="button" class="m-btn" id="supModalCancel">Cancel</button>
+        <button type="submit" class="m-btn primary" id="supModalSave">Add supplier</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Detail drawer -->
+<div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">PO <span>details</span></h3>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+
+<script type="module">
+import {
+  PATHS, requireAuth, renderTopbar, mountConstellation,
+  subscribe, addListener, toast,
+  kesFull, fmtDate, relTime, escapeHtml,
+  addTransaction, addAudit,
+  createPurchaseOrder, receivePurchaseOrder, postPurchaseToInventory,
+  addSupplier, updateSupplier, removeSupplier
+} from './core.js';
+import { db } from './firebase-config.js';
+import { ref, remove, update, push } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+
+/* ---------- state ---------- */
+let currentRole = 'operations';
+let currentUserObj = null;
+let purchases = [];
+let suppliers = [];
+let inventory = [];
+let transactions = [];
+
+let poSort = { col: 'createdAt', dir: 'desc' };
+let poFilters = { status: '', q: '' };
+let supSort = { col: 'createdAt', dir: 'desc' };
+let supFilters = { status: '', q: '' };
+let openDrawerKey = null;
+
+/* ---------- mount chrome ---------- */
+requireAuth((user, role) => {
+  currentUserObj = user;
+  currentRole = role;
+  renderTopbar('eph', user, role);
+  mountConstellation('constellation');
+});
+
+/* ---------- subscriptions ---------- */
+subscribe(PATHS.purchases, items => {
+  purchases = items.map(p => Object.assign({}, p, {
+    createdAt: p.createdAt || 0,
+    amount: Number(p.amount) || 0,
+    paid: !!p.paid,
+    status: (p.status || (p.paid ? 'received' : 'ordered')).toLowerCase(),
+    source: (p.source || 'eph').toLowerCase()
+  })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  recompute();
+});
+subscribe(PATHS.suppliers, items => {
+  suppliers = items.map(s => Object.assign({}, s, {
+    createdAt: s.createdAt || 0,
+    status: (s.status || 'active').toLowerCase()
+  })).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  recompute();
+  renderSuppliers();
+});
+subscribe(PATHS.inventory, items => {
+  inventory = items.map(i => Object.assign({}, i, { quantity: Number(i.quantity) || 0 }));
+  recompute();
+});
+subscribe(PATHS.transactions, items => {
+  transactions = items.map(t => Object.assign({}, t, {
+    createdAt: t.createdAt || t.at || 0,
+    amount: Number(t.amount) || 0,
+    source: (t.source || 'efh').toLowerCase()
+  }));
+  recompute();
+});
+
+/* ---------- KPIs ---------- */
+function recompute(){
+  const now = new Date();
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+  let openPOs = 0;
+  let spendToday = 0;
+  let unitsReceived = 0;
+
+  for (const p of purchases){
+    if (p.status === 'draft' || p.status === 'ordered') openPOs++;
+    if (p.status === 'received'){
+      const ts = p.receivedAt || p.createdAt || 0;
+      if (ts >= dayStart) spendToday += p.amount;
+      const lines = Object.values(p.lines || {});
+      for (const line of lines) unitsReceived += Number(line.qty) || 0;
+    }
+  }
+
+  const activeSuppliers = suppliers.filter(s => s.status === 'active').length;
+
+  setText('kpiOpenPOs', String(openPOs));
+  setText('kpiOpenPOsSub', openPOs ? 'awaiting delivery' : 'nothing open');
+  setText('kpiSpendToday', kesFull(spendToday));
+  setText('kpiSpendTodaySub', spendToday ? 'received today' : 'no spend today');
+  setText('kpiSuppliers', String(activeSuppliers));
+  setText('kpiSuppliersSub', suppliers.length + ' total');
+  setText('kpiProductsReceived', String(unitsReceived));
+  setText('kpiProductsReceivedSub', 'units via EPH');
+
+  renderPOs();
+}
+
+/* ---------- POs table ---------- */
+function applyFilters(list, f){
+  const q = (f.q || '').toLowerCase().trim();
+  return list.filter(x => {
+    if (f.status && (x.status || '').toLowerCase() !== f.status) return false;
+    if (q){
+      const hay = [x.supplier, x.number, x.title, x.reference].filter(Boolean).join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+function sortList(list, sort){
+  const dir = sort.dir === 'asc' ? 1 : -1;
+  const col = sort.col;
+  return list.slice().sort((a, b) => {
+    let av = a[col], bv = b[col];
+    if (av == null) av = '';
+    if (bv == null) bv = '';
+    if (col === 'amount' || col === 'createdAt') return (Number(av) - Number(bv)) * dir;
+    return String(av).localeCompare(String(bv)) * dir;
+  });
+}
+
+function renderPOs(){
+  const head = document.getElementById('poHead');
+  const body = document.getElementById('poBody');
+  const empty = document.getElementById('poEmpty');
+  const wrap = document.getElementById('poTableWrap');
+  const countEl = document.getElementById('poCount');
+  if (!head || !body) return;
+
+  const filtered = applyFilters(purchases, poFilters);
+  const sorted = sortList(filtered, poSort);
+
+  if (countEl) countEl.textContent = filtered.length + ' order' + (filtered.length === 1 ? '' : 's');
+
+  if (!sorted.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty){
+      empty.style.display = '';
+      empty.innerHTML = purchases.length
+        ? '<i class="fas fa-filter"></i>No POs match your filters.'
+        : '<i class="fas fa-file-invoice"></i>No purchase orders yet.<br>Click "+ New PO" to create one.';
+    }
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+
+  const cols = [
+    { key:'createdAt', label:'Date', sortable:true },
+    { key:'number', label:'PO #', sortable:false },
+    { key:'supplier', label:'Supplier', sortable:true, cls:'wrap' },
+    { key:'amount', label:'Amount', sortable:true, align:'right' },
+    { key:'status', label:'Status', sortable:true },
+    { key:'paid', label:'Paid', sortable:false }
+  ];
+
+  head.innerHTML = '<tr>' + cols.map(c => {
+    const isSort = poSort.col === c.key;
+    const cls = (c.sortable ? 'sortable ' : 'no-sort ') + (isSort ? ('sort-' + poSort.dir) : '');
+    const align = c.align === 'right' ? ' style="text-align:right"' : '';
+    return `<th class="${cls.trim()}" data-sort="${c.key}"${align}>${c.label}</th>`;
+  }).join('') + '<th class="no-sort" style="text-align:right">Actions</th></tr>';
+
+  body.innerHTML = sorted.map(p => {
+    const key = escapeHtml(p._key || '');
+    const statusCls = (p.status || 'ordered').toLowerCase();
+    const paidCls = p.paid ? 'paid' : 'unpaid';
+    return `
+      <tr data-key="${key}" style="cursor:pointer">
+        <td>${escapeHtml(relTime(p.createdAt))}</td>
+        <td>${escapeHtml(p.number || '—')}</td>
+        <td class="wrap">${escapeHtml(p.supplier || '—')}</td>
+        <td class="right">${escapeHtml(kesFull(p.amount))}</td>
+        <td><span class="status-badge ${statusCls}">${escapeHtml(statusCls)}</span></td>
+        <td><span class="status-badge ${paidCls}">${paidCls}</span></td>
+        <td>
+          <div class="row-actions">
+            <button class="row-btn" data-open="${key}" title="Open"><i class="fas fa-up-right-from-square"></i></button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+/* ---------- Suppliers table ---------- */
+function renderSuppliers(){
+  const head = document.getElementById('supHead');
+  const body = document.getElementById('supBody');
+  const empty = document.getElementById('supEmpty');
+  const wrap = document.getElementById('supTableWrap');
+  const countEl = document.getElementById('supCount');
+  if (!head || !body) return;
+
+  const filtered = applyFilters(suppliers, supFilters);
+  const sorted = sortList(filtered, supSort);
+
+  if (countEl) countEl.textContent = filtered.length + ' supplier' + (filtered.length === 1 ? '' : 's');
+
+  if (!sorted.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty){
+      empty.style.display = '';
+      empty.innerHTML = suppliers.length
+        ? '<i class="fas fa-filter"></i>No suppliers match your filters.'
+        : '<i class="fas fa-truck-field"></i>No suppliers yet.<br>Click "New supplier" to add one.';
+    }
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+
+  const cols = [
+    { key:'name', label:'Name', sortable:true },
+    { key:'contactName', label:'Contact', sortable:false },
+    { key:'email', label:'Email', sortable:false },
+    { key:'category', label:'Category', sortable:true },
+    { key:'status', label:'Status', sortable:true }
+  ];
+
+  head.innerHTML = '<tr>' + cols.map(c => {
+    const isSort = supSort.col === c.key;
+    const cls = (c.sortable ? 'sortable ' : 'no-sort ') + (isSort ? ('sort-' + supSort.dir) : '');
+    return `<th class="${cls.trim()}" data-sort="${c.key}">${c.label}</th>`;
+  }).join('') + '<th class="no-sort" style="text-align:right">Actions</th></tr>';
+
+  body.innerHTML = sorted.map(s => {
+    const key = escapeHtml(s._key || '');
+    const statusCls = (s.status || 'active').toLowerCase();
+    return `
+      <tr data-key="${key}" data-kind="supplier" style="cursor:pointer">
+        <td><b>${escapeHtml(s.name || '—')}</b></td>
+        <td>${escapeHtml(s.contactName || '—')}</td>
+        <td>${escapeHtml(s.email || '—')}</td>
+        <td>${escapeHtml(s.category || '—')}</td>
+        <td><span class="status-badge ${statusCls}">${escapeHtml(statusCls)}</span></td>
+        <td>
+          <div class="row-actions">
+            <button class="row-btn" data-sup-open="${key}" title="Open"><i class="fas fa-up-right-from-square"></i></button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+/* ---------- sort/filter listeners ---------- */
+addListener(document.getElementById('poHead'), 'click', e => {
+  const th = e.target.closest('th[data-sort]');
+  if (!th) return;
+  const key = th.dataset.sort;
+  poSort = (poSort.col === key && poSort.dir === 'desc')
+    ? { col: key, dir: 'asc' }
+    : { col: key, dir: 'desc' };
+  renderPOs();
+});
+addListener(document.getElementById('supHead'), 'click', e => {
+  const th = e.target.closest('th[data-sort]');
+  if (!th) return;
+  const key = th.dataset.sort;
+  supSort = (supSort.col === key && supSort.dir === 'desc')
+    ? { col: key, dir: 'asc' }
+    : { col: key, dir: 'desc' };
+  renderSuppliers();
+});
+addListener(document.getElementById('filterStatus'), 'change', e => { poFilters.status = e.target.value || ''; renderPOs(); });
+addListener(document.getElementById('filterSearch'), 'input', e => { poFilters.q = e.target.value || ''; renderPOs(); });
+addListener(document.getElementById('resetFilters'), 'click', () => {
+  poFilters = { status:'', q:'' };
+  document.getElementById('filterStatus').value = '';
+  document.getElementById('filterSearch').value = '';
+  renderPOs();
+});
+addListener(document.getElementById('supFilterStatus'), 'change', e => { supFilters.status = e.target.value || ''; renderSuppliers(); });
+addListener(document.getElementById('supSearch'), 'input', e => { supFilters.q = e.target.value || ''; renderSuppliers(); });
+
+/* ---------- row clicks ---------- */
+addListener(document.getElementById('poBody'), 'click', e => {
+  const openBtn = e.target.closest('[data-open]');
+  const row = e.target.closest('tr[data-key]');
+  const key = openBtn ? openBtn.dataset.open : (row ? row.dataset.key : null);
+  if (!key) return;
+  const po = purchases.find(x => x._key === key);
+  if (po) openPODrawer(po);
+});
+addListener(document.getElementById('supBody'), 'click', e => {
+  const openBtn = e.target.closest('[data-sup-open]');
+  const row = e.target.closest('tr[data-key]');
+  const key = openBtn ? openBtn.dataset.supOpen : (row ? row.dataset.key : null);
+  if (!key) return;
+  const sup = suppliers.find(x => x._key === key);
+  if (sup) openSupplierDrawer(sup);
+});
+
+/* ---------- New PO modal ---------- */
+const poModal = document.getElementById('poModal');
+const poModalError = document.getElementById('poModalError');
+let poLines = [];
+
+function openPOModal(){
+  poModal.classList.add('open');
+  poModal.setAttribute('aria-hidden', 'false');
+  poModalError.classList.remove('show');
+  document.getElementById('poForm').reset();
+  poLines = [{ sku: '', name: '', qty: 1, unitCost: 0 }];
+  renderPOLines();
+  populateSupplierSelect();
+  document.getElementById('poSupplier').focus();
+}
+function closePOModal(){
+  poModal.classList.remove('open');
+  poModal.setAttribute('aria-hidden', 'true');
+}
+function populateSupplierSelect(){
+  const sel = document.getElementById('poSupplier');
+  if (!sel) return;
+  const cur = sel.value;
+  const active = suppliers.filter(s => s.status === 'active');
+  sel.innerHTML = '<option value="">— Select supplier —</option>' +
+    active.map(s => `<option value="${escapeHtml(s._key)}">${escapeHtml(s.name)}</option>`).join('');
+  if (cur) sel.value = cur;
+}
+function renderPOLines(){
+  const wrap = document.getElementById('poLines');
+  if (!wrap) return;
+  wrap.innerHTML = poLines.map((line, idx) => `
+    <div class="m-line-row" data-idx="${idx}">
+      <input class="m-input" data-line-field="sku" value="${escapeHtml(line.sku || '')}" placeholder="SKU (e.g. WID-001)">
+      <input class="m-input" data-line-field="qty" type="number" min="1" step="1" value="${escapeHtml(line.qty || 1)}" placeholder="Qty">
+      <input class="m-input" data-line-field="unitCost" type="number" min="0" step="1" value="${escapeHtml(line.unitCost || 0)}" placeholder="Unit cost">
+      <button type="button" class="m-line-remove" data-line-remove="${idx}"><i class="fas fa-times"></i></button>
+    </div>
+  `).join('');
+  updatePOTotal();
+
+  wrap.querySelectorAll('input[data-line-field]').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const idx = Number(e.target.closest('.m-line-row').dataset.idx);
+      const field = e.target.dataset.lineField;
+      poLines[idx][field] = e.target.value;
+      if (field === 'sku' && e.target.value && !poLines[idx].name) poLines[idx].name = e.target.value;
+      updatePOTotal();
+    });
+  });
+  wrap.querySelectorAll('[data-line-remove]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const idx = Number(e.currentTarget.dataset.lineRemove);
+      poLines.splice(idx, 1);
+      if (!poLines.length) poLines.push({ sku:'', name:'', qty:1, unitCost:0 });
+      renderPOLines();
+    });
+  });
+}
+function updatePOTotal(){
+  const total = poLines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unitCost) || 0), 0);
+  const el = document.getElementById('poTotalDisplay');
+  if (el) el.textContent = kesFull(total);
+}
+addListener(document.getElementById('poAddLine'), 'click', () => {
+  poLines.push({ sku:'', name:'', qty:1, unitCost:0 });
+  renderPOLines();
+});
+addListener(document.getElementById('addPOBtn'), 'click', openPOModal);
+addListener(document.getElementById('poModalClose'), 'click', closePOModal);
+addListener(document.getElementById('poModalCancel'), 'click', closePOModal);
+addListener(poModal, 'click', e => { if (e.target === poModal) closePOModal(); });
+
+addListener(document.getElementById('poForm'), 'submit', async (e) => {
+  e.preventDefault();
+  poModalError.classList.remove('show');
+  const supplierId = document.getElementById('poSupplier').value;
+  const number = document.getElementById('poNumber').value.trim();
+  if (!supplierId){ showPOError('Select a supplier.'); return; }
+  const supplier = suppliers.find(s => s._key === supplierId);
+  if (!supplier){ showPOError('Supplier not found.'); return; }
+
+  const validLines = poLines.filter(l => l.sku && Number(l.qty) > 0).map(l => ({
+    sku: l.sku.trim(),
+    name: (l.name || l.sku).trim(),
+    qty: Number(l.qty),
+    unitCost: Number(l.unitCost) || 0,
+    lineTotal: (Number(l.qty) || 0) * (Number(l.unitCost) || 0)
+  }));
+  if (!validLines.length){ showPOError('Add at least one valid line (sku + qty).'); return; }
+
+  const total = validLines.reduce((s, l) => s + l.lineTotal, 0);
+  const ref = number || ('PO-' + Date.now().toString().slice(-5));
+
+  const saveBtn = document.getElementById('poModalSave');
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Creating…';
+
+  try {
+    await createPurchaseOrder({
+      supplier: supplier.name,
+      supplierId: supplier._key,
+      number: ref,
+      amount: total,
+      status: 'ordered',
+      dueDate: Date.now() + 7 * 86400000,
+      lines: validLines,
+      paid: false
+    });
+    await addAudit({
+      module: 'eph',
+      action: 'po.created',
+      detail: supplier.name + ' — ' + kesFull(total),
+      reference: ref
+    });
+    toast('PO created');
+    closePOModal();
+  } catch(err){
+    console.warn('[EPH PO save]', err);
+    showPOError('Create failed: ' + (err && err.code ? err.code : 'unknown'));
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Create PO';
+  }
+});
+function showPOError(msg){
+  poModalError.textContent = msg;
+  poModalError.classList.add('show');
+}
+
+/* ---------- New supplier modal ---------- */
+const supModal = document.getElementById('supModal');
+const supModalError = document.getElementById('supModalError');
+function openSupplierModal(){
+  supModal.classList.add('open');
+  supModal.setAttribute('aria-hidden', 'false');
+  supModalError.classList.remove('show');
+  document.getElementById('supForm').reset();
+  document.getElementById('supName').focus();
+}
+function closeSupplierModal(){
+  supModal.classList.remove('open');
+  supModal.setAttribute('aria-hidden', 'true');
+}
+addListener(document.getElementById('addSupBtn'), 'click', openSupplierModal);
+addListener(document.getElementById('supModalClose'), 'click', closeSupplierModal);
+addListener(document.getElementById('supModalCancel'), 'click', closeSupplierModal);
+addListener(supModal, 'click', e => { if (e.target === supModal) closeSupplierModal(); });
+
+addListener(document.getElementById('supForm'), 'submit', async (e) => {
+  e.preventDefault();
+  supModalError.classList.remove('show');
+  const name = document.getElementById('supName').value.trim();
+  const contactName = document.getElementById('supContact').value.trim();
+  const email = document.getElementById('supEmail').value.trim();
+  const phone = document.getElementById('supPhone').value.trim();
+  const category = document.getElementById('supCategory').value;
+  if (!name){ showSupError('Enter supplier name.'); return; }
+
+  const saveBtn = document.getElementById('supModalSave');
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Adding…';
+
+  try {
+    await addSupplier({
+      name: name,
+      contactName: contactName,
+      email: email,
+      phone: phone,
+      category: category,
+      status: 'active'
+    });
+    await addAudit({
+      module: 'eph',
+      action: 'supplier.created',
+      detail: name,
+      reference: null
+    });
+    toast('Supplier added');
+    closeSupplierModal();
+  } catch(err){
+    console.warn('[EPH supplier save]', err);
+    showSupError('Add failed: ' + (err && err.code ? err.code : 'unknown'));
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Add supplier';
+  }
+});
+function showSupError(msg){
+  supModalError.textContent = msg;
+  supModalError.classList.add('show');
+}
+
+/* ---------- drawers ---------- */
+const drawer = document.getElementById('drawer');
+const drawerBackdrop = document.getElementById('drawerBackdrop');
+const drawerTitle = document.getElementById('drawerTitle');
+const drawerBody = document.getElementById('drawerBody');
+const drawerFoot = document.getElementById('drawerFoot');
+
+function openPODrawer(po){
+  openDrawerKey = { key: po._key, kind: 'po' };
+  drawerTitle.innerHTML = 'PO <span>details</span>';
+  drawerBackdrop.classList.add('open');
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+  drawerBackdrop.setAttribute('aria-hidden', 'false');
+
+  const status = (po.status || 'ordered').toLowerCase();
+  const lines = Object.values(po.lines || {});
+
+  let html = '<div class="drawer-kv">';
+  html += kv('Date', relTime(po.createdAt));
+  html += kv('PO #', po.number || '—');
+  html += kv('Supplier', po.supplier || '—');
+  html += kv('Amount', kesFull(po.amount));
+  html += kv('Status', status.toUpperCase());
+  html += kv('Paid', po.paid ? 'Paid' : 'Unpaid');
+  html += '</div>';
+
+  if (lines.length){
+    html += '<div class="drawer-section"><h5>Line items</h5>';
+    html += '<div class="table-wrap"><table class="data"><thead><tr>' +
+      '<th>SKU</th><th>Qty</th><th class="right">Unit cost</th><th class="right">Total</th>' +
+      '</tr></thead><tbody>' +
+      lines.map(l => (
+        '<tr><td>' + escapeHtml(l.sku || '—') + '</td>' +
+        '<td>' + escapeHtml(l.qty || 0) + '</td>' +
+        '<td class="right">' + escapeHtml(kesFull(l.unitCost)) + '</td>' +
+        '<td class="right">' + escapeHtml(kesFull(l.lineTotal)) + '</td></tr>'
+      )).join('') +
+      '</tbody></table></div></div>';
+  }
+
+  drawerBody.innerHTML = html;
+
+  if (status === 'ordered' || status === 'draft'){
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>' +
+      '<button class="drawer-btn ok" id="d_receive"><i class="fas fa-check"></i> Receive &amp; post to inventory</button>';
+    addListener(document.getElementById('d_receive'), 'click', async () => {
+      try {
+        await postPurchaseToInventory(po);
+        await receivePurchaseOrder(po._key, po);
+        // Write an expense transaction so EFH sees it
+        await addTransaction({
+          type: 'expense',
+          amount: po.amount,
+          description: 'PO received — ' + (po.supplier || 'supplier'),
+          category: 'procurement',
+          reference: po.number || '',
+          source: 'eph'
+        });
+        await addAudit({
+          module: 'eph',
+          action: 'po.received',
+          detail: (po.supplier || 'PO') + ' — ' + kesFull(po.amount),
+          reference: po.number || ''
+        });
+        toast('PO received · stock posted');
+        closeDrawer();
+      } catch(err){
+        console.warn('[EPH receive]', err);
+        toast('Receive failed: ' + (err && err.code ? err.code : 'unknown'));
+      }
+    });
+  } else {
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>';
+  }
+  addListener(document.getElementById('d_del'), 'click', async () => {
+    if (!openDrawerKey) return;
+    try {
+      await remove(ref(db, PATHS.purchases + '/' + openDrawerKey.key));
+      toast('PO deleted');
+      closeDrawer();
+    } catch(err){ toast('Could not delete'); }
+  });
+}
+
+function openSupplierDrawer(sup){
+  openDrawerKey = { key: sup._key, kind: 'supplier' };
+  drawerTitle.innerHTML = 'Supplier <span>details</span>';
+  drawerBackdrop.classList.add('open');
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+  drawerBackdrop.setAttribute('aria-hidden', 'false');
+
+  let html = '<div class="drawer-kv">';
+  html += kv('Name', sup.name || '—');
+  html += kv('Contact', sup.contactName || '—');
+  html += kv('Email', sup.email || '—');
+  html += kv('Phone', sup.phone || '—');
+  html += kv('Category', sup.category || '—');
+  html += kv('Status', (sup.status || 'active').toUpperCase());
+  html += '</div>';
+
+  html += '<div class="drawer-section"><h5>Update</h5>';
+  html += '<div class="drawer-field"><label>Name</label><input id="ds_name" type="text" value="' + escapeHtml(sup.name || '') + '"></div>';
+  html += '<div class="drawer-field"><label>Contact name</label><input id="ds_contact" type="text" value="' + escapeHtml(sup.contactName || '') + '"></div>';
+  html += '<div class="drawer-field"><label>Email</label><input id="ds_email" type="email" value="' + escapeHtml(sup.email || '') + '"></div>';
+  html += '<div class="drawer-field"><label>Phone</label><input id="ds_phone" type="text" value="' + escapeHtml(sup.phone || '') + '"></div>';
+  html += '<div class="drawer-field"><label>Status</label><select id="ds_status">' +
+    ['active','inactive'].map(s =>
+      '<option value="' + s + '"' + (s === (sup.status || 'active') ? ' selected' : '') + '>' + s + '</option>'
+    ).join('') + '</select></div>';
+  html += '</div>';
+
+  drawerBody.innerHTML = html;
+
+  drawerFoot.innerHTML =
+    '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>' +
+    '<button class="drawer-btn primary" id="d_save"><i class="fas fa-save"></i> Save changes</button>';
+
+  addListener(document.getElementById('d_save'), 'click', async () => {
+    const key = openDrawerKey && openDrawerKey.key;
+    if (!key) return;
+    const name = (document.getElementById('ds_name').value || '').trim();
+    if (!name){ toast('Name required'); return; }
+    try {
+      await updateSupplier(key, {
+        name: name,
+        contactName: (document.getElementById('ds_contact').value || '').trim(),
+        email: (document.getElementById('ds_email').value || '').trim(),
+        phone: (document.getElementById('ds_phone').value || '').trim(),
+        status: document.getElementById('ds_status').value
+      });
+      toast('Saved');
+      closeDrawer();
+    } catch(err){ toast('Could not save'); }
+  });
+
+  addListener(document.getElementById('d_del'), 'click', async () => {
+    const key = openDrawerKey && openDrawerKey.key;
+    if (!key) return;
+    try {
+      await removeSupplier(key);
+      toast('Supplier removed');
+      closeDrawer();
+    } catch(err){ toast('Could not remove'); }
+  });
+}
+
+function kv(label, value){
+  return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v">' + escapeHtml(value == null ? '—' : value) + '</div></div>';
+}
+function closeDrawer(){
+  openDrawerKey = null;
+  drawer.classList.remove('open');
+  drawerBackdrop.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
+  drawerBackdrop.setAttribute('aria-hidden', 'true');
+}
+addListener(document.getElementById('drawerClose'), 'click', closeDrawer);
+addListener(drawerBackdrop, 'click', closeDrawer);
+addListener(document, 'keydown', e => {
+  if (e.key === 'Escape'){
+    if (poModal.classList.contains('open')) closePOModal();
+    if (supModal.classList.contains('open')) closeSupplierModal();
+    if (drawer.classList.contains('open')) closeDrawer();
+  }
+});
+
+/* ---------- helpers ---------- */
+function setText(id, val){
+  const el = document.getElementById(id);
+  if (el) el.textContent = String(val);
+}
+</script>
+</body>
+</html>
