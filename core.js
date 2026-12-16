@@ -1,0 +1,443 @@
+// core.js — shared toolkit for all Jasiri Portal hubs
+import { auth, db } from './firebase-config.js';
+import {
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+import {
+  ref, onValue, get, set, push, update, remove, serverTimestamp, off
+} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+
+/* ---------- constants ---------- */
+export const MODULES = {
+  efh: { code: 'EFH', name: 'Finance Hub',     icon: 'fa-coins',          href: 'efh.html', tone: 'gold'   },
+  elh: { code: 'ELH', name: 'Logistics Hub',   icon: 'fa-truck-fast',     href: 'elh.html', tone: 'blue'   },
+  erh: { code: 'ERH', name: 'Resource Hub',    icon: 'fa-warehouse',      href: 'erh.html', tone: 'teal'   },
+  esh: { code: 'ESH', name: 'Sales Hub',       icon: 'fa-chart-line',     href: 'esh.html', tone: 'green'  },
+  emh: { code: 'EMH', name: 'Management Hub',  icon: 'fa-user-tie',       href: 'emh.html', tone: 'purple' },
+  eph: { code: 'EPH', name: 'Procurement Hub', icon: 'fa-cart-shopping',  href: 'eph.html', tone: 'orange' }
+};
+
+export const PATHS = {
+  roles:         'roles',
+  presence:      'presence',
+  dashboard:     'dashboard',
+  transactions:  'shared/transactions',
+  invoices:      'shared/invoices',
+  purchases:     'shared/purchases',
+  shipments:     'shared/shipments',
+  inventory:     'shared/inventory',
+  orders:        'shared/orders',
+  approvals:     'shared/approvals',
+  audit:         'shared/audit',
+  locations:     'dashboard/locations'
+};
+
+/* ---------- guards + lifecycle ---------- */
+const _timers = new Set();
+const _listeners = [];
+const _unsubs = [];
+let _alive = true;
+
+export function safe(fn, ctx){
+  return function(){
+    try { return fn.apply(ctx || this, arguments); }
+    catch (err) { if (window.console && console.warn) console.warn('[Jasiri core]', err); }
+  };
+}
+export function addListener(target, type, handler, opts){
+  if (!target || !target.addEventListener) return;
+  const wrapped = safe(handler, target);
+  target.addEventListener(type, wrapped, opts);
+  _listeners.push({ target, type, handler: wrapped, opts });
+}
+export function setTimer(fn, ms){
+  const id = setTimeout(safe(fn), ms);
+  _timers.add(id);
+  return id;
+}
+export function clearTimer(id){ clearTimeout(id); _timers.delete(id); }
+export function trackUnsub(fn){ if (typeof fn === 'function') _unsubs.push(fn); }
+
+export function initLifecycle(){
+  addListener(document, 'visibilitychange', () => {
+    document.documentElement.dataset.hidden = document.hidden ? '1' : '0';
+  });
+  const clean = safe(() => {
+    _alive = false;
+    _timers.forEach(clearTimeout); _timers.clear();
+    _listeners.forEach(l => { try { l.target.removeEventListener(l.type, l.handler, l.opts); } catch(e){} });
+    _listeners.length = 0;
+    _unsubs.forEach(u => { try { u(); } catch(e){} }); _unsubs.length = 0;
+  });
+  addListener(window, 'pagehide', clean, { once: true });
+  addListener(window, 'beforeunload', clean, { once: true });
+}
+export function isAlive(){ return _alive; }
+
+/* ---------- global error net + toast ---------- */
+let _toastEl = null, _toastTimer = null;
+export function toast(msg, ms){
+  try {
+    if (!_toastEl){
+      _toastEl = document.createElement('div');
+      _toastEl.setAttribute('role', 'status');
+      _toastEl.setAttribute('aria-live', 'polite');
+      Object.assign(_toastEl.style, {
+        position:'fixed', bottom:'26px', left:'50%', transform:'translate3d(-50%,20px,0)',
+        background:'rgba(20,20,22,.96)', border:'1px solid rgba(245,196,81,.4)',
+        color:'#F4F1EA', padding:'11px 20px', borderRadius:'12px',
+        fontSize:'12px', fontWeight:'500', letterSpacing:'.3px',
+        boxShadow:'0 14px 40px rgba(0,0,0,.6)', opacity:'0', pointerEvents:'none',
+        zIndex:'9999', transition:'opacity .3s, transform .3s',
+        maxWidth:'calc(100vw - 32px)', textAlign:'center'
+      });
+      document.body.appendChild(_toastEl);
+    }
+    _toastEl.textContent = msg;
+    _toastEl.style.opacity = '1';
+    _toastEl.style.transform = 'translate3d(-50%,0,0)';
+    if (_toastTimer) clearTimer(_toastTimer);
+    _toastTimer = setTimer(() => {
+      if (_toastEl){
+        _toastEl.style.opacity = '0';
+        _toastEl.style.transform = 'translate3d(-50%,20px,0)';
+      }
+    }, ms || 2600);
+  } catch(e){}
+}
+window.addEventListener('error', () => toast('Something went wrong — please retry.'), true);
+window.addEventListener('unhandledrejection', () => toast('Something went wrong — please retry.'));
+
+/* ---------- formatting ---------- */
+export function kes(v){
+  if (v == null || isNaN(Number(v))) return '—';
+  const n = Number(v);
+  const abs = Math.abs(n);
+  let out;
+  if (abs >= 1e6) out = (n/1e6).toFixed(2) + 'M';
+  else if (abs >= 1e3) out = (n/1e3).toFixed(1) + 'K';
+  else out = n.toFixed(0);
+  return 'KES ' + out;
+}
+export function kesFull(v){
+  if (v == null || isNaN(Number(v))) return '—';
+  return 'KES ' + Number(v).toLocaleString('en-KE', { maximumFractionDigits: 0 });
+}
+export function fmtDate(ts){
+  if (!ts) return '—';
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-KE', { day:'2-digit', month:'short', year:'numeric' });
+}
+export function fmtDateTime(ts){
+  if (!ts) return '—';
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-KE', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+}
+export function relTime(ts){
+  if (!ts) return '—';
+  const d = new Date(ts).getTime();
+  if (isNaN(d)) return '—';
+  const diff = Date.now() - d;
+  const s = Math.floor(diff / 1000);
+  if (s < 60) return 'just now';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + 'm ago';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + 'h ago';
+  const day = Math.floor(h / 24);
+  return day + 'd ago';
+}
+export function initialsFrom(name, email){
+  const src = (name || email || 'U').trim();
+  const parts = src.split(/[\s@.]+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return src.slice(0, 2).toUpperCase();
+}
+export function escapeHtml(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+/* ---------- auth + presence + user ui ---------- */
+let _currentUser = null;
+export function currentUser(){ return _currentUser; }
+
+export function requireAuth(onReady){
+  initLifecycle();
+  try {
+    const unsub = onAuthStateChanged(auth, user => {
+      _currentUser = user || null;
+      if (!user){ window.location.replace('index.html'); return; }
+      writePresence(user, true);
+      (async () => {
+        let role = 'operations';
+        try {
+          const snap = await get(ref(db, PATHS.roles + '/' + user.uid));
+          if (snap && snap.exists()){
+            const v = snap.val();
+            const r = v && (v.role || v);
+            if (r === 'admin' || r === 'operations') role = r;
+          }
+        } catch(e){}
+        try { onReady && onReady(user, role); } catch(e){ console.warn(e); }
+      })();
+    });
+    trackUnsub(unsub);
+  } catch(e){
+    window.location.replace('index.html');
+  }
+  addListener(document, 'visibilitychange', () => {
+    if (_currentUser) writePresence(_currentUser, !document.hidden);
+  });
+  addListener(window, 'beforeunload', () => {
+    if (_currentUser) writePresence(_currentUser, false);
+  });
+}
+
+export function writePresence(user, online){
+  if (!user || !user.uid) return;
+  try {
+    set(ref(db, PATHS.presence + '/' + user.uid), {
+      online: !!online,
+      lastSeen: serverTimestamp(),
+      email: user.email || null,
+      name: user.displayName || (user.email || '').split('@')[0] || 'User'
+    }).catch(()=>{});
+  } catch(e){}
+}
+
+export async function doSignOut(){
+  try {
+    if (_currentUser) writePresence(_currentUser, false);
+    await signOut(auth);
+    window.location.replace('index.html');
+  } catch(e){ toast('Could not sign out. Please try again.'); }
+}
+
+/* ---------- shared writes (cross-module contract) ---------- */
+export async function addTransaction(tx){
+  const id = push(ref(db, PATHS.transactions)).key;
+  const payload = Object.assign({
+    id,
+    createdAt: serverTimestamp(),
+    createdBy: _currentUser ? _currentUser.uid : null,
+    createdByEmail: _currentUser ? _currentUser.email : null
+  }, tx);
+  await set(ref(db, PATHS.transactions + '/' + id), payload);
+  return id;
+}
+export async function addInvoice(inv){
+  const id = push(ref(db, PATHS.invoices)).key;
+  const payload = Object.assign({
+    id,
+    createdAt: serverTimestamp(),
+    createdBy: _currentUser ? _currentUser.uid : null
+  }, inv);
+  await set(ref(db, PATHS.invoices + '/' + id), payload);
+  return id;
+}
+export async function addPurchase(p){
+  const id = push(ref(db, PATHS.purchases)).key;
+  const payload = Object.assign({
+    id,
+    createdAt: serverTimestamp(),
+    createdBy: _currentUser ? _currentUser.uid : null
+  }, p);
+  await set(ref(db, PATHS.purchases + '/' + id), payload);
+  return id;
+}
+export async function addAudit(entry){
+  try {
+    const id = push(ref(db, PATHS.audit)).key;
+    await set(ref(db, PATHS.audit + '/' + id), Object.assign({
+      id,
+      at: serverTimestamp(),
+      by: _currentUser ? _currentUser.uid : null,
+      byEmail: _currentUser ? _currentUser.email : null
+    }, entry));
+  } catch(e){}
+}
+
+/* ---------- live readers ---------- */
+export function subscribe(path, onData, onErr){
+  try {
+    const r = ref(db, path);
+    const unsub = onValue(r, snap => {
+      const v = snap.val() || {};
+      const items = Object.keys(v).map(k => {
+        const o = v[k] || {};
+        o._key = k;
+        return o;
+      });
+      try { onData(items, snap); } catch(e){ console.warn(e); }
+    }, err => { if (onErr) onErr(err); });
+    trackUnsub(unsub);
+    return unsub;
+  } catch(e){ return null; }
+}
+export function subscribeRaw(path, onData, onErr){
+  try {
+    const unsub = onValue(ref(db, path), snap => {
+      try { onData(snap.val(), snap); } catch(e){ console.warn(e); }
+    }, err => { if (onErr) onErr(err); });
+    trackUnsub(unsub);
+    return unsub;
+  } catch(e){ return null; }
+}
+
+/* ---------- topbar builder (shared chrome) ---------- */
+export function renderTopbar(activeModule, user, role){
+  const bar = document.getElementById('topbar');
+  if (!bar) return;
+  const mod = MODULES[activeModule] || null;
+  const navLinks = Object.values(MODULES).map(m =>
+    `<a class="tb-nav-link ${m.code === (mod && mod.code) ? 'active' : ''}" href="${m.href}" title="${m.name}">
+       <i class="fas ${m.icon}"></i><span>${m.code}</span>
+     </a>`
+  ).join('');
+  bar.innerHTML = `
+    <div class="tb-brand">
+      <div class="tb-mark" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
+      <div class="tb-title">
+        <h1>JASIRI</h1>
+        <span>${mod ? mod.name.toUpperCase() : 'PORTAL'}</span>
+      </div>
+    </div>
+    <nav class="tb-nav" aria-label="Modules">${navLinks}</nav>
+    <div class="tb-right">
+      <div class="tb-clock" id="tb-clock">—</div>
+      <div class="tb-user">
+        <div class="tb-avatar">${escapeHtml(initialsFrom(user.displayName, user.email))}</div>
+        <div class="tb-user-meta">
+          <b>${escapeHtml((user.displayName || (user.email || '').split('@')[0]))}</b>
+          <span>${role === 'admin' ? 'Administrator' : 'Operations Manager'}</span>
+        </div>
+      </div>
+      <button class="tb-signout" id="tb-signout" type="button" aria-label="Sign out" title="Sign out">
+        <i class="fas fa-arrow-right-from-bracket"></i>
+      </button>
+    </div>
+  `;
+  const clock = document.getElementById('tb-clock');
+  if (clock){
+    const tick = () => {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      const ss = String(d.getSeconds()).padStart(2,'0');
+      clock.textContent = hh + ':' + mm + ':' + ss;
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    _timers.add(id);
+  }
+  const out = document.getElementById('tb-signout');
+  if (out) addListener(out, 'click', doSignOut);
+}
+
+/* ---------- reusable background constellation ---------- */
+export function mountConstellation(canvasId){
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced) return;
+  const canvas = document.getElementById(canvasId || 'constellation');
+  if (!canvas || !canvas.getContext) return;
+  let ctx;
+  try { ctx = canvas.getContext('2d', { alpha: true, desynchronized: true }); }
+  catch(e){ try { ctx = canvas.getContext('2d'); } catch(e2){ ctx = null; } }
+  if (!ctx) return;
+
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  let W = 0, H = 0, particles = [];
+  const mouse = { x: -9999, y: -9999, active: false };
+  let rafId = null, lastTime = 0, resizeTimer = null;
+
+  function build(){
+    const count = Math.min(70, Math.floor((window.innerWidth * window.innerHeight) / 20000));
+    particles = [];
+    for (let i = 0; i < count; i++){
+      particles.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vx: (Math.random() - .5) * 0.018,
+        vy: (Math.random() - .5) * 0.018,
+        r: Math.random() * 1.3 + 0.4,
+        a: Math.random() * 0.4 + 0.12
+      });
+    }
+  }
+  function resize(){
+    try {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      build();
+    } catch(e){ if (rafId) cancelAnimationFrame(rafId); rafId = null; }
+  }
+  function step(dt){
+    if (dt > 100) dt = 100;
+    for (let i = 0; i < particles.length; i++){
+      const p = particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.x < 0){ p.x = 0; p.vx *= -1; } else if (p.x > W){ p.x = W; p.vx *= -1; }
+      if (p.y < 0){ p.y = 0; p.vy *= -1; } else if (p.y > H){ p.y = H; p.vy *= -1; }
+      if (mouse.active){
+        const dx = mouse.x - p.x, dy = mouse.y - p.y;
+        const d2 = dx*dx + dy*dy;
+        if (d2 < 130*130 && d2 > 0.01){
+          const d = Math.sqrt(d2);
+          p.x -= dx / d * 0.3; p.y -= dy / d * 0.3;
+        }
+      }
+    }
+  }
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < particles.length; i++){
+      const p = particles[i];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245,196,81,' + p.a.toFixed(2) + ')';
+      ctx.fill();
+    }
+    for (let i = 0; i < particles.length; i++){
+      const a = particles[i];
+      for (let j = i + 1; j < particles.length; j++){
+        const b = particles[j];
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const d2 = dx*dx + dy*dy;
+        if (d2 < 110*110){
+          const d = Math.sqrt(d2);
+          const alpha = (1 - d / 110) * 0.22;
+          ctx.strokeStyle = 'rgba(245,196,81,' + alpha.toFixed(3) + ')';
+          ctx.lineWidth = 0.55;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+    }
+  }
+  function loop(now){
+    if (!_alive) return;
+    if (!document.hidden){
+      if (!lastTime) lastTime = now;
+      const dt = now - lastTime; lastTime = now;
+      step(dt); draw();
+    } else { lastTime = 0; }
+    rafId = requestAnimationFrame(safe(loop));
+  }
+  resize();
+  _unsubs.push(() => { if (rafId) cancelAnimationFrame(rafId); rafId = null; });
+  addListener(window, 'resize', () => {
+    if (resizeTimer) clearTimer(resizeTimer);
+    resizeTimer = setTimer(resize, 180);
+  }, { passive: true });
+  addListener(window, 'mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; }, { passive: true });
+  addListener(window, 'mouseleave', () => { mouse.active = false; mouse.x = -9999; mouse.y = -9999; }, { passive: true });
+  lastTime = 0;
+  rafId = requestAnimationFrame(safe(loop));
+}
