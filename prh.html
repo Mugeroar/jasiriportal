@@ -178,6 +178,9 @@
   .status-badge.completed{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
   .status-badge.paused{background:rgba(245,185,66,.14);color:#f5b942;border:1px solid rgba(245,185,66,.4)}
   .status-badge.cancelled{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+  .status-badge.pending{background:rgba(245,196,81,.12);color:var(--gold);border:1px solid rgba(245,196,81,.35)}
+  .status-badge.in-production{background:rgba(100,160,255,.14);color:#8ec0ff;border:1px solid rgba(100,160,255,.4)}
+  .status-badge.fulfilled{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
 
   .row-actions{display:flex;gap:5px;justify-content:flex-end}
   .row-btn{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
@@ -211,6 +214,10 @@
   .drawer-kv .kv .v{font-size:13px;color:#fff;word-break:break-word;font-weight:500}
   .drawer-section{border-top:1px solid rgba(255,255,255,.06);padding-top:16px;margin-top:16px}
   .drawer-section h5{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,107,107,.75);font-weight:600;margin-bottom:10px}
+  .drawer-field{margin-bottom:12px}
+  .drawer-field label{display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,107,107,.75);font-weight:600;margin-bottom:5px}
+  .drawer-field input, .drawer-field select{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:9px 11px;font-size:12px;color:#fff;outline:none;transition:border-color .25s, background .25s}
+  .drawer-field input:focus, .drawer-field select:focus{border-color:rgba(255,107,107,.6);background:rgba(0,0,0,.55)}
   .drawer-foot{padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:8px;flex-wrap:wrap}
   .drawer-btn{flex:1;min-width:90px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.3px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
   .drawer-btn:hover{background:rgba(255,255,255,.09);color:#fff}
@@ -319,7 +326,7 @@
   <div class="page-head">
     <div>
       <h2>Production <span>Hub</span></h2>
-      <p>BOM, Work Orders, material issue and production cost · PRH</p>
+      <p>BOM, Work Orders, Production Requests · PRH</p>
     </div>
     <div class="head-meta">
       <span class="live-pill"><span class="dot"></span> LIVE</span>
@@ -330,7 +337,7 @@
   <div class="tabs">
     <button class="tab active" data-tab="bom">Bill of Materials <span class="cnt" id="tabBomCount">0</span></button>
     <button class="tab" data-tab="workorders">Work Orders <span class="cnt" id="tabWoCount">0</span></button>
-    <button class="tab" data-tab="requests" disabled title="Coming soon — Production Requests">Requests <span class="cnt">soon</span></button>
+    <button class="tab" data-tab="requests">Requests <span class="cnt" id="tabReqCount">0</span></button>
   </div>
 
   <section class="kpis">
@@ -356,7 +363,6 @@
     </div>
   </section>
 
-  <!-- BOM panel -->
   <div class="panel" id="bomPanel">
     <div class="panel-head">
       <h4><i class="fas fa-diagram-project"></i> Bill of Materials</h4>
@@ -385,7 +391,6 @@
     <div class="empty" id="bomEmpty"><i class="fas fa-diagram-project"></i>No BOMs yet.<br>Create one on the BOM tab to define raw material inputs.</div>
   </div>
 
-  <!-- Work Orders panel -->
   <div class="panel" id="woPanel" style="display:none">
     <div class="panel-head">
       <h4><i class="fas fa-clipboard-list"></i> Work Orders</h4>
@@ -417,6 +422,36 @@
     </div>
     <div class="empty" id="woEmpty"><i class="fas fa-clipboard-list"></i>No work orders yet.<br>Click "+ New Work Order" to start production.</div>
   </div>
+
+  <div class="panel" id="reqPanel" style="display:none">
+    <div class="panel-head">
+      <h4><i class="fas fa-industry"></i> Production Requests</h4>
+      <span class="count" id="reqCount">0 requests</span>
+    </div>
+
+    <div class="toolbar">
+      <label for="reqFilterStatus">Status</label>
+      <select id="reqFilterStatus">
+        <option value="">All</option>
+        <option value="pending">Pending</option>
+        <option value="in-production">In production</option>
+        <option value="fulfilled">Fulfilled</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+      <label for="reqSearch">Search</label>
+      <input id="reqSearch" type="search" placeholder="order ref / customer / SKU" style="min-width:200px">
+      <span class="spacer"></span>
+      <button class="tb-reset" id="reqResetFilters" type="button">Reset</button>
+    </div>
+
+    <div class="table-wrap" id="reqTableWrap">
+      <table class="data" id="reqTable">
+        <thead id="reqHead"></thead>
+        <tbody id="reqBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="reqEmpty"><i class="fas fa-industry"></i>No production requests yet.<br>Sales (ESH) raises them when stock is short.</div>
+  </div>
 </main>
 
 <!-- New BOM modal -->
@@ -445,7 +480,7 @@
           <span>Raw material</span><span>Qty</span><span>Unit cost</span><span></span>
         </div>
         <div id="rmRows"></div>
-        <button type="button" class="m-rm-add" id="rmAdd" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--red);background:none;border:1px dashed rgba(255,107,107,.4);border-radius:9px;padding:8px 12px;cursor:pointer;margin-top:4px"><i class="fas fa-plus"></i> Add raw material</button>
+        <button type="button" id="rmAdd" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--red);background:none;border:1px dashed rgba(255,107,107,.4);border-radius:9px;padding:8px 12px;cursor:pointer;margin-top:4px"><i class="fas fa-plus"></i> Add raw material</button>
       </div>
       <div class="m-field">
         <label for="fNotes">Notes (optional)</label>
@@ -539,17 +574,13 @@ let currentUserObj = null;
 let boms = [];
 let workOrders = [];
 let inventory = [];
+let productionRequests = [];
 let activeTab = 'bom';
 let openDrawerKey = null;
 let drawerKind = null;
-
-/* BOM state */
 let bomFilters = { active:'', q:'' };
-
-/* Work Order state */
 let woFilters = { status:'', q:'' };
-
-/* Modal state */
+let reqFilters = { status:'', q:'' };
 let modalOpen = false;
 let rmRows = [{ sku:'', name:'', qty:1, unitCost:0 }];
 
@@ -584,6 +615,19 @@ subscribe(PATHS.workOrders, items => {
   recompute();
 });
 
+subscribe(PATHS.productionRequests, items => {
+  productionRequests = items.map(r => Object.assign({}, r, {
+    createdAt: safeNum(r.createdAt),
+    status: (r.status || 'pending').toString().toLowerCase(),
+    orderRef: r.orderRef || '',
+    customer: r.customer || '',
+    lines: r.lines || {}
+  })).sort((a, b) => b.createdAt - a.createdAt);
+  setText('tabReqCount', String(productionRequests.filter(r => r.status === 'pending').length));
+  renderRequests();
+  recompute();
+});
+
 subscribe(PATHS.inventory, items => {
   inventory = items
     .map(i => Object.assign({}, i, {
@@ -609,6 +653,8 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
     document.getElementById('bomPanel').style.display = activeTab === 'bom' ? '' : 'none';
     document.getElementById('woPanel').style.display = activeTab === 'workorders' ? '' : 'none';
+    document.getElementById('reqPanel').style.display = activeTab === 'requests' ? '' : 'none';
+    if (activeTab === 'requests') renderRequests();
   });
 });
 
@@ -647,7 +693,6 @@ function applyBomFilters(list){
     return true;
   });
 }
-
 function renderBoms(){
   const head = document.getElementById('bomHead');
   const body = document.getElementById('bomBody');
@@ -713,7 +758,6 @@ function applyWoFilters(list){
     return true;
   });
 }
-
 function renderWorkOrders(){
   const head = document.getElementById('woHead');
   const body = document.getElementById('woBody');
@@ -766,6 +810,67 @@ function renderWorkOrders(){
   }).join('');
 }
 
+/* ---------- Requests rendering ---------- */
+function applyReqFilters(list){
+  const q = (reqFilters.q || '').toLowerCase().trim();
+  return list.filter(r => {
+    if (reqFilters.status && r.status !== reqFilters.status) return false;
+    if (q){
+      const lines = Object.values(r.lines || {}).map(l => l.sku + ' ' + (l.name || '')).join(' ');
+      const hay = [r.orderRef, r.customer, lines].join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+function renderRequests(){
+  const head = document.getElementById('reqHead');
+  const body = document.getElementById('reqBody');
+  const empty = document.getElementById('reqEmpty');
+  const wrap = document.getElementById('reqTableWrap');
+  const countEl = document.getElementById('reqCount');
+  if (!head || !body) return;
+
+  const filtered = applyReqFilters(productionRequests);
+  if (countEl) countEl.textContent = filtered.length + ' request' + (filtered.length === 1 ? '' : 's');
+  if (!filtered.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty){
+      empty.style.display = '';
+      empty.innerHTML = productionRequests.length
+        ? '<i class="fas fa-filter"></i>No requests match your filters.'
+        : '<i class="fas fa-industry"></i>No production requests yet.<br>Sales (ESH) raises them when stock is short.';
+    }
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+
+  head.innerHTML = '<tr><th>Date</th><th>Order ref</th><th>Customer</th><th>SKUs</th><th>Status</th><th>WO</th><th style="text-align:right">Actions</th></tr>';
+  body.innerHTML = filtered.map(r => {
+    const lines = Object.values(r.lines || {});
+    const skuSummary = lines.map(l => `${escapeHtml(l.qty)}× ${escapeHtml(l.sku)}`).join(' + ') || '—';
+    const key = escapeHtml(r._key || '');
+    const canConvert = r.status === 'pending' || r.status === 'in-production';
+    return `
+      <tr data-key="${key}" data-kind="request" style="cursor:pointer">
+        <td>${escapeHtml(relTime(r.createdAt))}</td>
+        <td><b>${escapeHtml(r.orderRef)}</b></td>
+        <td>${escapeHtml(r.customer || '—')}</td>
+        <td>${skuSummary}</td>
+        <td><span class="status-badge ${escapeHtml(r.status)}">${escapeHtml(r.status)}</span></td>
+        <td>${r.woRef ? escapeHtml(r.woRef) : '—'}</td>
+        <td>
+          <div class="row-actions">
+            ${canConvert ? `<button class="row-btn" data-wo-from-req="${key}" title="Create WO"><i class="fas fa-plus"></i></button>` : ''}
+            <button class="row-btn" data-open="request:${key}" title="Open"><i class="fas fa-up-right-from-square"></i></button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
 /* ---------- filters ---------- */
 addListener(document.getElementById('bomFilterActive'), 'change', e => { bomFilters.active = e.target.value || ''; renderBoms(); });
 addListener(document.getElementById('bomSearch'), 'input', e => { bomFilters.q = e.target.value || ''; renderBoms(); });
@@ -783,24 +888,50 @@ addListener(document.getElementById('woResetFilters'), 'click', () => {
   document.getElementById('woSearch').value = '';
   renderWorkOrders();
 });
+addListener(document.getElementById('reqFilterStatus'), 'change', e => { reqFilters.status = e.target.value || ''; renderRequests(); });
+addListener(document.getElementById('reqSearch'), 'input', e => { reqFilters.q = e.target.value || ''; renderRequests(); });
+addListener(document.getElementById('reqResetFilters'), 'click', () => {
+  reqFilters = { status:'', q:'' };
+  document.getElementById('reqFilterStatus').value = '';
+  document.getElementById('reqSearch').value = '';
+  renderRequests();
+});
 
 /* ---------- row click → drawer ---------- */
-function handleRowClick(e, kind){
+addListener(document.getElementById('bomBody'), 'click', e => {
   const openBtn = e.target.closest('[data-open]');
   const row = e.target.closest('tr[data-key]');
-  const raw = openBtn ? openBtn.dataset.open : (row ? kind + ':' + row.dataset.key : null);
+  const raw = openBtn ? openBtn.dataset.open : (row ? 'bom:' + row.dataset.key : null);
   if (!raw) return;
   const [k, key] = raw.split(':');
-  if (k === 'bom'){
-    const b = boms.find(x => x._key === key);
-    if (b) openBomDrawer(b);
-  } else {
-    const w = workOrders.find(x => x._key === key);
-    if (w) openWoDrawer(w);
+  const b = boms.find(x => x._key === key);
+  if (b) openBomDrawer(b);
+});
+addListener(document.getElementById('woBody'), 'click', e => {
+  const openBtn = e.target.closest('[data-open]');
+  const row = e.target.closest('tr[data-key]');
+  const raw = openBtn ? openBtn.dataset.open : (row ? 'wo:' + row.dataset.key : null);
+  if (!raw) return;
+  const [k, key] = raw.split(':');
+  const w = workOrders.find(x => x._key === key);
+  if (w) openWoDrawer(w);
+});
+addListener(document.getElementById('reqBody'), 'click', async e => {
+  const woBtn = e.target.closest('[data-wo-from-req]');
+  if (woBtn){
+    e.stopPropagation();
+    const req = productionRequests.find(r => r._key === woBtn.dataset.woFromReq);
+    if (req) await createWOFromRequest(req);
+    return;
   }
-}
-addListener(document.getElementById('bomBody'), 'click', e => handleRowClick(e, 'bom'));
-addListener(document.getElementById('woBody'), 'click', e => handleRowClick(e, 'wo'));
+  const openBtn = e.target.closest('[data-open]');
+  const row = e.target.closest('tr[data-key]');
+  const raw = openBtn ? openBtn.dataset.open : (row ? 'request:' + row.dataset.key : null);
+  if (!raw) return;
+  const [k, key] = raw.split(':');
+  const req = productionRequests.find(x => x._key === key);
+  if (req) openRequestDrawer(req);
+});
 
 /* ---------- BOM modal ---------- */
 const bomModal = document.getElementById('bomModal');
@@ -956,7 +1087,6 @@ function showBomError(msg){
 /* ---------- Work Order modal ---------- */
 const woModal = document.getElementById('woModal');
 const woModalError = document.getElementById('woModalError');
-let woMaterialCheckCache = [];
 
 function populateBomSelect(){
   const sel = document.getElementById('woBom');
@@ -995,7 +1125,6 @@ function refreshMatCheck(){
   const qty = safeNum(document.getElementById('woQty').value) || 1;
   if (!bomKey){
     wrap.innerHTML = '<div style="font-size:11px;color:rgba(244,241,234,.45)">Select a BOM to see raw material requirement.</div>';
-    woMaterialCheckCache = [];
     return;
   }
   const bom = boms.find(b => b._key === bomKey);
@@ -1009,7 +1138,6 @@ function refreshMatCheck(){
     const have = inv ? inv.quantity : 0;
     const isOk = have >= req;
     if (!isOk) enough = false;
-    woMaterialCheckCache.push({ sku: r.sku, name: r.name || r.sku, required: req, available: have, ok: isOk });
     return { ...r, required: req, have, ok: isOk };
   });
 
@@ -1046,7 +1174,6 @@ addListener(document.getElementById('woForm'), 'submit', async (e) => {
 
   const rms = Object.values(bom.rawMaterials || {});
   const perUnit = bom.outputQty || 1;
-  // Material requirement calculation
   let enough = true;
   const reqRows = rms.map(r => {
     const req = (safeNum(r.qty) / perUnit) * qty;
@@ -1064,7 +1191,6 @@ addListener(document.getElementById('woForm'), 'submit', async (e) => {
     };
   });
 
-  // Snapshot of BOM on the WO — so BOM changes later don't break the WO
   const bomSnapshot = {
     productSku: bom.productSku,
     productName: bom.productName,
@@ -1109,6 +1235,26 @@ addListener(document.getElementById('woForm'), 'submit', async (e) => {
       reference: woRef
     });
 
+    // Link to production request if created from one
+    const fromReqKey = document.getElementById('woForm').dataset.fromRequest;
+    if (fromReqKey){
+      try {
+        await update(ref(db, PATHS.productionRequests + '/' + fromReqKey), {
+          status: 'in-production',
+          woRef: woRef,
+          woKey: woId
+        });
+        await addAudit({
+          module: 'prh',
+          action: 'request.linked',
+          detail: 'WO ' + woRef + ' created from request',
+          reference: woRef
+        });
+      } catch(e){ console.warn('[PRH link request]', e); }
+      delete document.getElementById('woForm').dataset.fromRequest;
+      delete document.getElementById('woForm').dataset.fromRequestRef;
+    }
+
     toast('Work order created' + (enough ? '' : ' · awaiting materials'));
     closeWoModal();
   } catch(err){
@@ -1124,13 +1270,38 @@ function showWoError(msg){
   woModalError.classList.add('show');
 }
 
-/* ---------- BOM drawer ---------- */
+/* ---------- Create WO from request ---------- */
+async function createWOFromRequest(req){
+  const lines = Object.values(req.lines || {});
+  if (!lines.length){ toast('Request has no lines'); return; }
+  const line = lines[0];
+  const bom = boms.find(b => b.active && String(b.productSku || '').toLowerCase() === String(line.sku || '').toLowerCase());
+  if (!bom){
+    toast('No active BOM found for SKU ' + line.sku + ' — create one first');
+    return;
+  }
+  openWoModal();
+  setTimeout(() => {
+    const sel = document.getElementById('woBom');
+    if (sel) sel.value = bom._key;
+    refreshMatCheck();
+    const qtyEl = document.getElementById('woQty');
+    if (qtyEl) qtyEl.value = String(Math.max(1, safeNum(line.qty)));
+    const notesEl = document.getElementById('woNotes');
+    if (notesEl) notesEl.value = 'From request ' + req.orderRef;
+    document.getElementById('woForm').dataset.fromRequest = req._key;
+    document.getElementById('woForm').dataset.fromRequestRef = req.orderRef;
+  }, 150);
+}
+
+/* ---------- Drawers ---------- */
 const drawer = document.getElementById('drawer');
 const drawerBackdrop = document.getElementById('drawerBackdrop');
 const drawerTitle = document.getElementById('drawerTitle');
 const drawerBody = document.getElementById('drawerBody');
 const drawerFoot = document.getElementById('drawerFoot');
 
+/* BOM drawer */
 function openBomDrawer(bom){
   openDrawerKey = bom._key;
   drawerKind = 'bom';
@@ -1187,7 +1358,7 @@ function openBomDrawer(bom){
   });
 }
 
-/* ---------- Work Order drawer ---------- */
+/* Work Order drawer */
 function openWoDrawer(wo){
   openDrawerKey = wo._key;
   drawerKind = 'wo';
@@ -1222,7 +1393,6 @@ function openWoDrawer(wo){
     html += '</tbody></table></div></div>';
   }
 
-  // Production cost input (only when in-progress or planned)
   if (wo.status === 'planned' || wo.status === 'awaiting-materials' || wo.status === 'in-progress'){
     html += '<div class="drawer-section"><h5>Production cost</h5>';
     html += '<div class="drawer-field"><label>Labour / machine cost (KES)</label><input id="d_prodcost" type="number" min="0" step="1" value="' + escapeHtml(wo.productionCost || 0) + '"></div>';
@@ -1230,20 +1400,14 @@ function openWoDrawer(wo){
   }
 
   html += '<div class="drawer-section"><h5>Timeline</h5><div id="d_timeline" class="timeline"><div class="timeline-empty">Loading timeline…</div></div></div>';
-
   drawerBody.innerHTML = html;
 
-  // Foot buttons based on status
   if (wo.status === 'planned' || wo.status === 'awaiting-materials'){
     drawerFoot.innerHTML =
       '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Cancel</button>' +
       '<button class="drawer-btn ok" id="d_start"><i class="fas fa-play"></i> Start production</button>';
-    addListener(document.getElementById('d_start'), 'click', async () => {
-      await startProduction(wo);
-    });
-    addListener(document.getElementById('d_del'), 'click', async () => {
-      await cancelWorkOrder(wo);
-    });
+    addListener(document.getElementById('d_start'), 'click', async () => { await startProduction(wo); });
+    addListener(document.getElementById('d_del'), 'click', async () => { await cancelWorkOrder(wo); });
   } else if (wo.status === 'in-progress'){
     drawerFoot.innerHTML =
       '<button class="drawer-btn danger" id="d_pause"><i class="fas fa-pause"></i> Pause</button>' +
@@ -1254,9 +1418,7 @@ function openWoDrawer(wo){
       toast('Work order paused');
       closeDrawer();
     });
-    addListener(document.getElementById('d_complete'), 'click', async () => {
-      await completeProduction(wo);
-    });
+    addListener(document.getElementById('d_complete'), 'click', async () => { await completeProduction(wo); });
   } else if (wo.status === 'paused'){
     drawerFoot.innerHTML =
       '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Cancel</button>' +
@@ -1267,18 +1429,12 @@ function openWoDrawer(wo){
       toast('Work order resumed');
       closeDrawer();
     });
-    addListener(document.getElementById('d_del'), 'click', async () => {
-      await cancelWorkOrder(wo);
-    });
+    addListener(document.getElementById('d_del'), 'click', async () => { await cancelWorkOrder(wo); });
   } else {
-    drawerFoot.innerHTML =
-      '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>';
-    addListener(document.getElementById('d_del'), 'click', async () => {
-      await cancelWorkOrder(wo);
-    });
+    drawerFoot.innerHTML = '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>';
+    addListener(document.getElementById('d_del'), 'click', async () => { await cancelWorkOrder(wo); });
   }
 
-  // Timeline
   const timelineEl = document.getElementById('d_timeline');
   if (ref){
     subscribeAuditForRefLite(ref, items => {
@@ -1300,24 +1456,72 @@ function openWoDrawer(wo){
   }
 }
 
-/* ---------- Start production (issue raw materials) ---------- */
+/* Request drawer */
+function openRequestDrawer(req){
+  openDrawerKey = req._key;
+  drawerKind = 'request';
+  drawerTitle.innerHTML = 'Request <span>details</span>';
+  drawerBackdrop.classList.add('open');
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+  drawerBackdrop.setAttribute('aria-hidden', 'false');
+
+  const lines = Object.values(req.lines || {});
+  let html = '<div class="drawer-kv">';
+  html += kv('Order ref', req.orderRef);
+  html += kv('Customer', req.customer || '—');
+  html += kv('Status', (req.status || '').toUpperCase());
+  html += kv('Created', relTime(req.createdAt));
+  if (req.dueDate) html += kv('Due date', req.dueDate);
+  if (req.woRef) html += kv('Linked WO', req.woRef);
+  if (req.requestedByEmail) html += kv('Requested by', req.requestedByEmail);
+  html += '</div>';
+  if (lines.length){
+    html += '<div class="drawer-section"><h5>Requested SKUs</h5>';
+    html += '<div class="table-wrap"><table class="data"><thead><tr><th>SKU</th><th>Name</th><th class="right">Qty</th></tr></thead><tbody>';
+    lines.forEach(l => {
+      html += '<tr><td>' + escapeHtml(l.sku) + '</td><td>' + escapeHtml(l.name || '—') + '</td><td class="right">' + escapeHtml(l.qty) + '</td></tr>';
+    });
+    html += '</tbody></table></div></div>';
+  }
+  drawerBody.innerHTML = html;
+
+  if (req.status === 'pending' || req.status === 'in-production'){
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn danger" id="d_cancel_req"><i class="fas fa-xmark"></i> Cancel request</button>' +
+      '<button class="drawer-btn primary" id="d_wo_from_req"><i class="fas fa-plus"></i> Create WO</button>';
+    addListener(document.getElementById('d_wo_from_req'), 'click', async () => {
+      closeDrawer();
+      await createWOFromRequest(req);
+    });
+    addListener(document.getElementById('d_cancel_req'), 'click', async () => {
+      try {
+        await update(ref(db, PATHS.productionRequests + '/' + req._key), { status: 'cancelled' });
+        await addAudit({ module: 'prh', action: 'request.cancelled', detail: 'Request ' + req.orderRef + ' cancelled', reference: req.orderRef });
+        toast('Request cancelled');
+        closeDrawer();
+      } catch(err){ toast('Could not cancel'); }
+    });
+  } else {
+    drawerFoot.innerHTML = '';
+  }
+}
+
+/* ---------- Start production ---------- */
 async function startProduction(wo){
   const rms = Object.values(wo.rawMaterials || {});
-  // Refresh inventory from server to get latest quantities
   let freshInv = {};
   try {
     const snap = await get(ref(db, PATHS.inventory));
     freshInv = snap && snap.exists() ? snap.val() : {};
   } catch(e){ console.warn(e); }
 
-  // Build sku → key map from fresh data
   const skuToKey = {};
   for (const k in freshInv){
     const it = freshInv[k] || {};
     if (it.sku) skuToKey[String(it.sku).toLowerCase()] = k;
   }
 
-  // Check availability with fresh stock
   let enough = true;
   for (const r of rms){
     const key = skuToKey[String(r.sku || '').toLowerCase()];
@@ -1331,7 +1535,6 @@ async function startProduction(wo){
   }
 
   try {
-    // Issue raw materials: decrement each SKU by required qty, write stock movements
     for (const r of rms){
       const key = skuToKey[String(r.sku || '').toLowerCase()];
       if (!key) continue;
@@ -1349,7 +1552,6 @@ async function startProduction(wo){
       });
     }
 
-    // Update WO to in-progress
     await update(ref(db, PATHS.workOrders + '/' + wo._key), {
       status: 'in-progress',
       startedAt: Date.now()
@@ -1370,19 +1572,16 @@ async function startProduction(wo){
   }
 }
 
-/* ---------- Complete production (output finished goods + cost) ---------- */
+/* ---------- Complete production ---------- */
 async function completeProduction(wo){
   const prodCost = safeNum(document.getElementById('d_prodcost') ? document.getElementById('d_prodcost').value : 0);
-
   try {
-    // Refresh inventory for finished product
     let freshInv = {};
     try {
       const snap = await get(ref(db, PATHS.inventory));
       freshInv = snap && snap.exists() ? snap.val() : {};
     } catch(e){}
 
-    // Find finished product key by SKU
     let prodKey = null;
     for (const k in freshInv){
       const it = freshInv[k] || {};
@@ -1395,7 +1594,6 @@ async function completeProduction(wo){
       const next = (Number(cur.quantity) || 0) + produced;
       await update(ref(db, PATHS.inventory + '/' + prodKey), { quantity: next, updatedAt: Date.now() });
     } else {
-      // Create the finished product in inventory if it doesn't exist
       const id = push(ref(db, PATHS.inventory)).key;
       await set(ref(db, PATHS.inventory + '/' + id), {
         sku: wo.productSku,
@@ -1423,7 +1621,6 @@ async function completeProduction(wo){
       at: Date.now()
     });
 
-    // Update WO
     await update(ref(db, PATHS.workOrders + '/' + wo._key), {
       status: 'completed',
       producedQty: wo.qty,
@@ -1431,7 +1628,6 @@ async function completeProduction(wo){
       completedAt: Date.now()
     });
 
-    // Post production cost to ledger
     if (prodCost > 0){
       await addTransaction({
         type: 'expense',
@@ -1449,6 +1645,20 @@ async function completeProduction(wo){
       detail: wo.productName + ' × ' + produced + ' produced' + (prodCost ? ' · cost ' + kesFull(prodCost) : ''),
       reference: wo.woRef || ''
     });
+
+    // Mark linked production request fulfilled
+    try {
+      const snap = await get(ref(db, PATHS.productionRequests));
+      if (snap && snap.exists()){
+        const all = snap.val();
+        for (const reqKey in all){
+          const req = all[reqKey] || {};
+          if (req.woKey === wo._key || req.woRef === wo.woRef){
+            await update(ref(db, PATHS.productionRequests + '/' + reqKey), { status: 'fulfilled' });
+          }
+        }
+      }
+    } catch(e){ console.warn('[PRH fulfill request]', e); }
 
     toast('Work order completed · stock updated' + (prodCost ? ' · cost posted' : ''));
     closeDrawer();
@@ -1477,12 +1687,9 @@ async function cancelWorkOrder(wo){
   }
 }
 
-/* ---------- lightweight audit subscription by ref ---------- */
 function subscribeAuditForRefLite(reference, cb){
   try {
-    const q = ref(db, PATHS.audit);
-    // We only need to filter; use onValue once per open. Simpler — fetch on open.
-    get(q).then(snap => {
+    get(ref(db, PATHS.audit)).then(snap => {
       if (!snap || !snap.exists()){ cb([]); return; }
       const v = snap.val() || {};
       const items = Object.keys(v)
@@ -1494,7 +1701,6 @@ function subscribeAuditForRefLite(reference, cb){
   } catch(e){ cb([]); }
 }
 
-/* ---------- shared drawer helpers ---------- */
 function kv(label, value){
   return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v">' + escapeHtml(value == null ? '—' : value) + '</div></div>';
 }
@@ -1516,7 +1722,6 @@ addListener(document, 'keydown', e => {
   }
 });
 
-/* ---------- helpers ---------- */
 function setText(id, val){
   const el = document.getElementById(id);
   if (el) el.textContent = String(val);
