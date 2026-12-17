@@ -1030,6 +1030,7 @@ let currentUserObj = null;
 let currentRole = 'operations';
 let transfers = [];
 let locations = [];
+let dbLocations = [];       // raw locations from Firebase (PATHS.locations)
 let inventory = [];
 let approvals = [];
 let filters = { status: '', from: '', to: '', q: '' };
@@ -1087,7 +1088,7 @@ function saveExportPrefs(){
   try { localStorage.setItem(EXPORT_PREFS_KEY, JSON.stringify(exportPrefs)); } catch(e){}
 }
 
-/* ============ CANONICAL LOCATIONS (from ERH) ============ */
+/* ============ CANONICAL LOCATIONS (FALLBACK) ============ */
 const CANONICAL_LOCATIONS = ['nairobi','mombasa','kisumu','eldoret','unassigned'];
 function titleCase(s){
   s = String(s || '');
@@ -1095,6 +1096,9 @@ function titleCase(s){
 }
 function locationLabel(key){
   if (!key) return '—';
+  const k = String(key).toLowerCase();
+  const dbHit = dbLocations.find(l => l._key === k);
+  if (dbHit && dbHit.name) return dbHit.name;
   return titleCase(key);
 }
 
@@ -1132,6 +1136,22 @@ subscribe(TRANSFERS_PATH, items => {
   recompute();
 });
 
+/* ---- LOCATIONS FROM FIREBASE (source of truth) ---- */
+subscribe(PATHS.locations, items => {
+  dbLocations = items
+    .filter(l => l && (l.name || l._key))
+    .map(l => ({
+      _key: String(l._key || l.name || '').toLowerCase(),
+      name: String(l.name || l._key || '').trim(),
+      status: (l.status || 'online').toLowerCase()
+    }))
+    .filter(l => l._key)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  rebuildLocationList();
+  refreshLocationSelects();
+  if (pendingLines.length) renderLinesEditor();
+});
+
 subscribe(PATHS.inventory, items => {
   inventory = items.map(i => Object.assign({}, i, {
     quantity: Number(i.quantity) || 0,
@@ -1143,13 +1163,7 @@ subscribe(PATHS.inventory, items => {
     name: String(i.name || '').trim(),
     category: String(i.category || '').trim()
   }));
-  const seen = new Set(CANONICAL_LOCATIONS);
-  const found = [];
-  inventory.forEach(it => {
-    if (it.location && !seen.has(it.location)){ seen.add(it.location); found.push(it.location); }
-  });
-  const orderedKeys = CANONICAL_LOCATIONS.concat(found);
-  locations = orderedKeys.map(k => ({ _key: k, name: locationLabel(k) }));
+  rebuildLocationList();
   refreshLocationSelects();
   if (pendingLines.length) renderLinesEditor();
 });
@@ -1157,6 +1171,39 @@ subscribe(PATHS.inventory, items => {
 subscribe(PATHS.approvals, items => {
   approvals = items.map(a => Object.assign({}, a, { status: (a.status || 'pending').toLowerCase() }));
 });
+
+/* ============ LOCATION LIST BUILDER ============ */
+function rebuildLocationList(){
+  const seen = new Set();
+  const ordered = [];
+
+  // 1. Firebase locations (source of truth)
+  dbLocations.forEach(l => {
+    if (!l._key || seen.has(l._key)) return;
+    seen.add(l._key);
+    ordered.push({ _key: l._key, name: l.name });
+  });
+
+  // 2. Canonical fallback keys not present in DB
+  CANONICAL_LOCATIONS.forEach(k => {
+    if (seen.has(k)) return;
+    seen.add(k);
+    ordered.push({ _key: k, name: locationLabel(k) });
+  });
+
+  // 3. Extra keys discovered in inventory
+  const found = [];
+  inventory.forEach(it => {
+    const k = (it.location || '').toLowerCase();
+    if (k && !seen.has(k)){ seen.add(k); found.push(k); }
+  });
+  found.sort();
+  found.forEach(k => {
+    ordered.push({ _key: k, name: locationLabel(k) });
+  });
+
+  locations = ordered;
+}
 
 /* ============================================================
    AUTH
@@ -2015,181 +2062,115 @@ function openDrawer(t){
   }
   html += '</div>';
 
-  html += '<div class="drawer-section"><h5>Lifecycle</h5><div class="flow-rail">';
-  const steps = [
-    { key: 'draft',      label: 'Draft' },
-    { key: 'requested',  label: 'Requested' },
-    { key: 'approved',   label: 'Approved' },
-    { key: 'in-transit', label: 'In transit' },
-    { key: 'received',   label: 'Received' }
-  ];
-  const currentIdx = steps.findIndex(s => s.key === t.status);
-  const cancelled = t.status === 'cancelled' || t.status === 'rejected';
-  steps.forEach((s, i) => {
-    const cls = cancelled ? '' : (i < currentIdx ? 'done' : (i === currentIdx ? 'current' : ''));
-    let when = '';
-    if (s.key === 'requested'  && t.requestedAt)  when = fmtDateTime(t.requestedAt);
-    if (s.key === 'approved'   && t.approvedAt)   when = fmtDateTime(t.approvedAt);
-    if (s.key === 'in-transit' && t.dispatchedAt) when = fmtDateTime(t.dispatchedAt);
-    if (s.key === 'received'   && t.receivedAt)   when = fmtDateTime(t.receivedAt);
-    html += '<div class="flow-step ' + cls + '"><div class="fs-label">' + s.label + '</div>' +
-      (when ? '<div class="fs-when">' + escapeHtml(when) + '</div>' : '') +
-    '</div>';
-  });
-  if (cancelled){
-    html += '<div class="flow-step current" style="margin-top:6px"><div class="fs-label">' + escapeHtml(t.status.toUpperCase()) + '</div></div>';
-  }
-  html += '</div></div>';
-
+  html += '<div class="drawer-section"><h5>Flow</h5>' + renderFlowRail(t) + '</div>';
   html += '<div class="drawer-section"><h5>Timeline</h5><div id="d_timeline" class="timeline"><div class="timeline-empty">Loading…</div></div></div>';
 
   drawerBody.innerHTML = html;
 
-  renderDrawerFoot(t);
+  // footer buttons based on status
+  let foot = '';
+  const s = (t.status || 'draft').toLowerCase();
+  if (s === 'draft'){
+    foot += '<button class="drawer-btn" id="d_edit"><i class="fas fa-pen"></i> Edit</button>';
+    foot += '<button class="drawer-btn primary" id="d_request"><i class="fas fa-paper-plane"></i> Request</button>';
+    foot += '<button class="drawer-btn danger" id="d_cancel"><i class="fas fa-ban"></i> Delete</button>';
+  } else if (s === 'requested'){
+    foot += '<button class="drawer-btn primary" id="d_overview"><i class="fas fa-file-lines"></i> Overview</button>';
+    foot += '<button class="drawer-btn danger" id="d_cancel"><i class="fas fa-ban"></i> Cancel</button>';
+  } else if (s === 'approved'){
+    foot += '<button class="drawer-btn primary" id="d_dispatch"><i class="fas fa-truck-fast"></i> Dispatch</button>';
+    foot += '<button class="drawer-btn" id="d_overview"><i class="fas fa-file-lines"></i> Overview</button>';
+  } else if (s === 'in-transit'){
+    foot += '<button class="drawer-btn ok" id="d_receive"><i class="fas fa-check"></i> Receive</button>';
+    foot += '<button class="drawer-btn" id="d_overview"><i class="fas fa-file-lines"></i> Overview</button>';
+  } else {
+    foot += '<button class="drawer-btn primary" id="d_overview"><i class="fas fa-file-lines"></i> Overview</button>';
+  }
+  drawerFoot.innerHTML = foot;
+
+  const wire = (id, fn) => { const el = document.getElementById(id); if (el) addListener(el, 'click', fn); };
+
+  wire('d_overview', () => { closeDrawer(); openOverview(t); });
+  wire('d_edit', () => { closeDrawer(); openModal(t); });
+  wire('d_request', async () => {
+    try {
+      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'requested', updatedAt: Date.now() });
+      await requestApproval({
+        module: 'erh', reference: t.number,
+        title: 'Approve transfer ' + t.number,
+        amount: 0, type: 'transfer',
+        description: locationName(t.from) + ' → ' + locationName(t.to) + ' · ' + lineCount(t) + ' line(s)'
+      });
+      await addAudit({ module: 'erh', action: 'transfer.requested', detail: t.number + ' requested', reference: t.number });
+      toast('Transfer requested');
+      closeDrawer();
+    } catch(e){ toast('Could not request'); }
+  });
+  wire('d_dispatch', async () => {
+    try {
+      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'in-transit', dispatchedAt: Date.now(), updatedAt: Date.now() });
+      await addAudit({ module: 'erh', action: 'transfer.dispatched', detail: t.number + ' dispatched', reference: t.number });
+      toast('Dispatched');
+      closeDrawer();
+    } catch(e){ toast('Could not dispatch'); }
+  });
+  wire('d_receive', async () => {
+    try {
+      for (const l of (t.lines || [])){
+        try { await adjustStock(l.sku, -Number(l.qty) || 0, { location: t.from }); } catch(e){}
+        try { await adjustStock(l.sku, Number(l.qty) || 0, { location: t.to }); } catch(e){}
+      }
+      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'received', receivedAt: Date.now(), updatedAt: Date.now() });
+      await addAudit({ module: 'erh', action: 'transfer.received', detail: t.number + ' received', reference: t.number });
+      toast('Transfer received');
+      closeDrawer();
+    } catch(e){ toast('Could not receive'); }
+  });
+  wire('d_cancel', async () => {
+    if (!confirm('Delete / cancel ' + (t.number || 'this transfer') + '?')) return;
+    try {
+      if ((t.status || 'draft') === 'draft'){
+        await remove(ref(db, TRANSFERS_PATH + '/' + t._key));
+        await addAudit({ module: 'erh', action: 'transfer.deleted', detail: t.number + ' deleted', reference: t.number });
+      } else {
+        await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'cancelled', updatedAt: Date.now() });
+        await addAudit({ module: 'erh', action: 'transfer.cancelled', detail: t.number + ' cancelled', reference: t.number });
+      }
+      toast('Done');
+      closeDrawer();
+    } catch(e){ toast('Could not complete'); }
+  });
+
   subscribeTimeline(t.number);
 }
+
+function renderFlowRail(t){
+  const steps = [
+    { key: 'created',  label: 'Created' },
+    { key: 'requested', label: 'Requested' },
+    { key: 'approved', label: 'Approved' },
+    { key: 'in-transit', label: 'In transit' },
+    { key: 'received', label: 'Received' }
+  ];
+  const statusOrder = { draft: 0, requested: 1, approved: 2, 'in-transit': 3, received: 4 };
+  const current = statusOrder[(t.status || 'draft').toLowerCase()];
+  return '<div class="flow-rail">' + steps.map((s, i) => {
+    let cls = '';
+    if (typeof current === 'number'){
+      if (i < current) cls = 'done';
+      else if (i === current) cls = 'current';
+    }
+    return '<div class="flow-step ' + cls + '">' +
+      '<div class="fs-label">' + escapeHtml(s.label) + '</div>' +
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function subscribeTimeline(ref_){ /* replaced by core's subscribeAuditForRef in full app */ }
 
 function kv(label, value, mono, raw){
   if (raw) return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v">' + value + '</div></div>';
   return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v' + (mono ? ' mono' : '') + '">' + escapeHtml(value == null ? '—' : value) + '</div></div>';
-}
-
-function renderDrawerFoot(t){
-  const status = t.status;
-  let buttons = '';
-  if (status === 'draft'){
-    buttons = '<button class="drawer-btn" id="d_edit"><i class="fas fa-pen"></i> Edit</button>' +
-              '<button class="drawer-btn danger" id="d_delete"><i class="fas fa-trash"></i> Delete</button>' +
-              '<button class="drawer-btn primary" id="d_request"><i class="fas fa-paper-plane"></i> Request</button>';
-  } else if (status === 'requested'){
-    buttons = '<button class="drawer-btn danger" id="d_cancel"><i class="fas fa-xmark"></i> Cancel</button>' +
-              '<button class="drawer-btn ok" id="d_approve"><i class="fas fa-check"></i> Approve</button>' +
-              '<button class="drawer-btn warn" id="d_reject"><i class="fas fa-ban"></i> Reject</button>';
-  } else if (status === 'approved'){
-    buttons = '<button class="drawer-btn danger" id="d_cancel"><i class="fas fa-xmark"></i> Cancel</button>' +
-              '<button class="drawer-btn primary" id="d_dispatch"><i class="fas fa-truck-fast"></i> Dispatch</button>';
-  } else if (status === 'in-transit'){
-    buttons = '<button class="drawer-btn primary" id="d_receive"><i class="fas fa-check-double"></i> Mark received</button>';
-  } else {
-    buttons = '<button class="drawer-btn" id="d_close" style="flex:1"><i class="fas fa-xmark"></i> Close</button>';
-  }
-  drawerFoot.innerHTML = buttons;
-
-  const wire = (id, fn) => { const el = document.getElementById(id); if (el) addListener(el, 'click', fn); };
-  wire('d_close', closeDrawer);
-  wire('d_edit', () => { closeDrawer(); openModal(t); });
-  wire('d_delete', async () => {
-    if (!currentUserObj){ toast('Not signed in yet'); return; }
-    if (!confirm('Delete this draft transfer?')) return;
-    try { await remove(ref(db, TRANSFERS_PATH + '/' + t._key)); toast('Draft deleted'); closeDrawer(); }
-    catch(e){ toast('Could not delete'); }
-  });
-  wire('d_request', async () => {
-    if (!currentUserObj){ toast('Not signed in yet'); return; }
-    try {
-      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'requested', requestedAt: Date.now() });
-      await requestApproval({ module: 'erh', reference: t.number, title: 'Approve transfer ' + t.number, amount: 0, type: 'transfer', description: locationName(t.from) + ' → ' + locationName(t.to) });
-      await addAudit({ module: 'erh', action: 'transfer.requested', detail: t.number + ' requested', reference: t.number });
-      toast('Transfer requested'); closeDrawer();
-    } catch(e){ toast('Could not request'); }
-  });
-  wire('d_approve', async () => {
-    if (!currentUserObj){ toast('Not signed in yet'); return; }
-    try {
-      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'approved', approvedAt: Date.now(), approvedBy: currentUserObj.uid });
-      await addAudit({ module: 'erh', action: 'transfer.approved', detail: t.number + ' approved', reference: t.number });
-      const ap = approvals.find(a => a.reference === t.number && a.status === 'pending');
-      if (ap) { try { await decideApproval(ap._key, 'approved'); } catch(e){} }
-      toast('Transfer approved'); closeDrawer();
-    } catch(e){ toast('Could not approve'); }
-  });
-  wire('d_reject', async () => {
-    if (!currentUserObj){ toast('Not signed in yet'); return; }
-    try {
-      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'rejected', rejectedAt: Date.now() });
-      await addAudit({ module: 'erh', action: 'transfer.rejected', detail: t.number + ' rejected', reference: t.number });
-      const ap = approvals.find(a => a.reference === t.number && a.status === 'pending');
-      if (ap) { try { await decideApproval(ap._key, 'rejected'); } catch(e){} }
-      toast('Transfer rejected'); closeDrawer();
-    } catch(e){ toast('Could not reject'); }
-  });
-  wire('d_cancel', async () => {
-    if (!currentUserObj){ toast('Not signed in yet'); return; }
-    try {
-      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'cancelled', cancelledAt: Date.now() });
-      await addAudit({ module: 'erh', action: 'transfer.cancelled', detail: t.number + ' cancelled', reference: t.number });
-      toast('Transfer cancelled'); closeDrawer();
-    } catch(e){ toast('Could not cancel'); }
-  });
-  wire('d_dispatch', async () => {
-    if (!currentUserObj){ toast('Not signed in yet'); return; }
-    try {
-      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'in-transit', dispatchedAt: Date.now() });
-      await addAudit({ module: 'erh', action: 'transfer.dispatched', detail: t.number + ' dispatched', reference: t.number });
-      toast('Dispatched — now in transit'); closeDrawer();
-    } catch(e){ toast('Could not dispatch'); }
-  });
-  wire('d_receive', async () => {
-    if (!currentUserObj){ toast('Not signed in yet'); return; }
-    if (!confirm('Mark as received? Stock will move from ' + locationName(t.from) + ' to ' + locationName(t.to) + '.')) return;
-    try {
-      const invSnap = await get(ref(db, PATHS.inventory));
-      const inv = invSnap && invSnap.exists() ? invSnap.val() : {};
-      for (const l of (t.lines || [])){
-        const sku = String(l.sku || '').toLowerCase();
-        if (!sku) continue;
-        for (const k in inv){
-          const it = inv[k];
-          if (!it || String(it.sku || '').toLowerCase() !== sku) continue;
-          if ((it.location || 'unassigned').toLowerCase() === String(t.from || '').toLowerCase()){
-            try { await adjustStock(k, -Number(l.qty || 0)); } catch(e){}
-          }
-        }
-        let foundDest = false;
-        for (const k in inv){
-          const it = inv[k];
-          if (!it || String(it.sku || '').toLowerCase() !== sku) continue;
-          if ((it.location || 'unassigned').toLowerCase() === String(t.to || '').toLowerCase()){
-            try { await adjustStock(k, Number(l.qty || 0)); } catch(e){}
-            foundDest = true; break;
-          }
-        }
-        if (!foundDest){
-          const id = push(ref(db, PATHS.inventory)).key;
-          await set(ref(db, PATHS.inventory + '/' + id), {
-            sku: l.sku, name: l.name || l.sku, category: 'transfer',
-            quantity: Number(l.qty) || 0, reorderLevel: 0, unitCost: 0, price: 0,
-            location: t.to, source: 'erh', createdAt: Date.now(), updatedAt: Date.now()
-          });
-        }
-      }
-      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'received', receivedAt: Date.now() });
-      await addAudit({ module: 'erh', action: 'transfer.received', detail: t.number + ' received and stock posted', reference: t.number });
-      toast('Received — stock posted');
-      closeDrawer();
-    } catch(err){
-      console.warn('[receive]', err);
-      toast('Could not receive — check permissions');
-    }
-  });
-}
-
-function subscribeTimeline(reference){
-  const el = document.getElementById('d_timeline');
-  if (!el) return;
-  if (auditUnsub){ try { auditUnsub(); } catch(e){} auditUnsub = null; }
-  if (!reference){ el.innerHTML = '<div class="timeline-empty">No reference — no timeline.</div>'; return; }
-  auditUnsub = subscribeAuditForRef(reference, items => {
-    if (!items || !items.length){ el.innerHTML = '<div class="timeline-empty">No activity recorded yet.</div>'; return; }
-    el.innerHTML = items.map(it =>
-      '<div class="timeline-item">' +
-        '<div class="t-when">' + escapeHtml(relTime(it.at)) + '</div>' +
-        '<div class="t-what"><b>' + escapeHtml(it.action || 'updated') + '</b>' +
-          (it.detail ? ' — ' + escapeHtml(it.detail) : '') + '</div>' +
-        (it.byEmail ? '<div class="t-by">by ' + escapeHtml(it.byEmail) + '</div>' : '') +
-      '</div>'
-    ).join('');
-  });
 }
 
 function closeDrawer(){
@@ -2203,88 +2184,72 @@ function closeDrawer(){
 addListener(document.getElementById('drawerClose'), 'click', closeDrawer);
 addListener(drawerBackdrop, 'click', closeDrawer);
 
-/* ============ OVERVIEW ============ */
+/* ============================================================
+   OVERVIEW
+   ============================================================ */
+const overviewStage = document.getElementById('overviewStage');
+const overviewDoc = document.getElementById('overviewDoc');
+const ovNum = document.getElementById('ovNum');
+const ovCustomPanel = document.getElementById('ovCustomPanel');
+const ovCustomBody = document.getElementById('ovCustomBody');
+
 function openOverview(t){
   overviewKey = t._key;
-  const stage = document.getElementById('overviewStage');
-  const numEl = document.getElementById('ovNum');
-  if (numEl) numEl.textContent = t.number || '—';
-  stage.classList.add('open');
-  stage.setAttribute('aria-hidden', 'false');
+  ovNum.textContent = t.number || '—';
   renderOverview(t);
-  subscribeOverviewTimeline(t.number);
-  // scroll to top
-  const body = document.getElementById('overviewBody');
-  if (body) body.scrollTop = 0;
+  overviewStage.classList.add('open');
+  overviewStage.setAttribute('aria-hidden', 'false');
+
+  // subscribe audit timeline for this transfer
+  if (overviewAuditUnsub){ try { overviewAuditUnsub(); } catch(e){} overviewAuditUnsub = null; }
+  overviewAuditItems = [];
+  if (typeof subscribeAuditForRef === 'function' && t.number){
+    try {
+      overviewAuditUnsub = subscribeAuditForRef(t.number, items => {
+        overviewAuditItems = items || [];
+        if (overviewStage.classList.contains('open') && overviewKey === t._key) renderOverview(t);
+      });
+    } catch(e){}
+  }
 }
 function closeOverview(){
+  overviewStage.classList.remove('open');
+  overviewStage.setAttribute('aria-hidden', 'true');
   overviewKey = null;
-  const stage = document.getElementById('overviewStage');
-  stage.classList.remove('open');
-  stage.setAttribute('aria-hidden', 'true');
-  const cp = document.getElementById('ovCustomPanel');
-  if (cp){ cp.classList.remove('open'); cp.setAttribute('aria-hidden', 'true'); }
   if (overviewAuditUnsub){ try { overviewAuditUnsub(); } catch(e){} overviewAuditUnsub = null; }
-  overviewAuditItems = [];
-}
-function subscribeOverviewTimeline(reference){
-  if (overviewAuditUnsub){ try { overviewAuditUnsub(); } catch(e){} overviewAuditUnsub = null; }
-  overviewAuditItems = [];
-  if (!reference) return;
-  overviewAuditUnsub = subscribeAuditForRef(reference, items => {
-    overviewAuditItems = items || [];
-    if (overviewKey){
-      const t = transfers.find(x => x._key === overviewKey);
-      if (t) renderOverview(t);
-    }
-  });
+  closeCustomPanel();
 }
 
-/* Build the overview doc DOM */
 function renderOverview(t){
-  const doc = document.getElementById('overviewDoc');
-  if (!doc) return;
-  const P = exportPrefs;
-  const sec = P.sections;
-  const cols = P.columns;
+  const p = exportPrefs;
+  const s = p.sections;
+  const c = p.columns;
+  const lines = t.lines || [];
 
   let html = '';
 
-  /* letterhead */
-  if (sec.letterhead){
-    html +=
-      '<div class="od-letterhead">' +
-        '<div class="od-brand">' +
-          '<div class="od-mark"><i class="fas fa-cubes-stacked"></i></div>' +
-          '<div>' +
-            '<h1>JASIRI</h1>' +
-            '<span>PORTAL · TRANSFER ORDER</span>' +
-          '</div>' +
-        '</div>' +
-        '<div class="od-doctype">' +
-          'Document' +
-          '<b>Transfer Order</b>' +
-          '<span class="od-num">' + escapeHtml(t.number || '—') + '</span>' +
-        '</div>' +
-      '</div>';
+  if (s.letterhead){
+    html += '<div class="od-letterhead">' +
+      '<div class="od-brand">' +
+        '<div class="od-mark"><i class="fas fa-cubes-stacked"></i></div>' +
+        '<div><h1>JASIRI</h1><span>TRANSFER ORDER</span></div>' +
+      '</div>' +
+      '<div class="od-doctype">Document<b>Transfer Order</b><span class="od-num">' + escapeHtml(t.number || '—') + '</span></div>' +
+    '</div>';
   }
 
-  /* meta */
-  if (sec.meta){
-    html += '<h2 class="od-section">Order details</h2>';
+  if (s.meta){
+    html += '<h2 class="od-section">Details</h2>';
     html += '<div class="od-meta-grid">';
     html += metaItem('Status', statusBadge(t.status), true);
-    html += metaItem('Priority', priorityBadge(t.priority), true);
+    html += metaItem('Priority', escapeHtml((t.priority || 'normal')), false);
     if (t.reference) html += metaItem('Reference', escapeHtml(t.reference), true);
-    html += metaItem('Created', t.createdAt ? fmtDateTime(t.createdAt) : '—');
-    if (t.createdByEmail) html += metaItem('Created by', escapeHtml(t.createdByEmail));
-    html += metaItem('Lines', String(lineCount(t)));
-    html += metaItem('Total quantity', String(totalQty(t)));
+    html += metaItem('Created', t.createdAt ? fmtDateTime(t.createdAt) : '—', false);
+    if (t.createdByEmail) html += metaItem('Created by', escapeHtml(t.createdByEmail), false);
     html += '</div>';
   }
 
-  /* route */
-  if (sec.route){
+  if (s.route){
     html += '<h2 class="od-section">Route</h2>';
     html += '<div class="od-route">' +
       '<div class="od-loc"><span class="lbl">From</span><span class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(locationName(t.from)) + '</span></div>' +
@@ -2293,32 +2258,31 @@ function renderOverview(t){
     '</div>';
   }
 
-  /* lines */
-  if (sec.lines){
-    html += '<h2 class="od-section">Transfer lines</h2>';
-    if ((t.lines || []).length){
-      const showSku = cols.sku, showName = cols.name, showQty = cols.qty, showUnit = cols.unit;
+  if (s.lines){
+    html += '<h2 class="od-section">Lines</h2>';
+    if (lines.length){
       html += '<table class="od-lines"><thead><tr>';
-      if (showSku) html += '<th style="width:' + (showName ? '28%' : '60%') + '">SKU</th>';
-      if (showName) html += '<th>Item name</th>';
-      if (showQty) html += '<th class="num" style="width:12%">Qty</th>';
-      if (showUnit) html += '<th style="width:12%">Unit</th>';
+      if (c.sku) html += '<th>SKU</th>';
+      if (c.name) html += '<th>Item</th>';
+      if (c.qty) html += '<th class="num">Qty</th>';
+      if (c.unit) html += '<th>Unit</th>';
       html += '</tr></thead><tbody>';
-      t.lines.forEach(l => {
+      lines.forEach(l => {
         html += '<tr>';
-        if (showSku) html += '<td class="sku">' + escapeHtml(l.sku || '—') + '</td>';
-        if (showName) html += '<td>' + escapeHtml(l.name || '—') + '</td>';
-        if (showQty) html += '<td class="num">' + (Number(l.qty) || 0) + '</td>';
-        if (showUnit) html += '<td>' + escapeHtml(l.unit || 'pcs') + '</td>';
+        if (c.sku) html += '<td class="sku">' + escapeHtml(l.sku) + '</td>';
+        if (c.name) html += '<td>' + escapeHtml(l.name || '—') + '</td>';
+        if (c.qty) html += '<td class="num">' + (Number(l.qty) || 0) + '</td>';
+        if (c.unit) html += '<td>' + escapeHtml(l.unit || 'pcs') + '</td>';
         html += '</tr>';
       });
       html += '</tbody>';
-      if (sec.totals && showQty){
-        html += '<tfoot><tr>' +
-          '<td colspan="' + ((showSku?1:0)+(showName?1:0)) + '">Total</td>' +
-          '<td class="num">' + totalQty(t) + '</td>' +
-          (showUnit ? '<td></td>' : '') +
-        '</tr></tfoot>';
+      if (s.totals){
+        html += '<tfoot><tr>';
+        const colSpanBeforeQty = (c.sku ? 1 : 0) + (c.name ? 1 : 0);
+        if (colSpanBeforeQty > 0) html += '<td colspan="' + colSpanBeforeQty + '">Total</td>';
+        if (c.qty) html += '<td class="num">' + totalQty(t) + '</td>';
+        if (c.unit) html += '<td></td>';
+        html += '</tr></tfoot>';
       }
       html += '</table>';
     } else {
@@ -2326,762 +2290,186 @@ function renderOverview(t){
     }
   }
 
-  /* notes */
-  if (sec.notes && t.notes){
+  if (s.notes && t.notes){
     html += '<h2 class="od-section">Notes</h2>';
     html += '<div class="od-notes">' + escapeHtml(t.notes) + '</div>';
   }
 
-  /* lifecycle (part of route section? we show flow separately) */
-  html += '<h2 class="od-section">Lifecycle</h2>';
-  const steps = [
-    { key:'draft', label:'Draft' }, { key:'requested', label:'Requested' },
-    { key:'approved', label:'Approved' }, { key:'in-transit', label:'In transit' },
-    { key:'received', label:'Received' }
-  ];
-  const currentIdx = steps.findIndex(s => s.key === t.status);
-  const cancelled = t.status === 'cancelled' || t.status === 'rejected';
-  html += '<div class="od-flow">';
-  steps.forEach((s, i) => {
-    const cls = cancelled ? '' : (i < currentIdx ? 'done' : (i === currentIdx ? 'current' : ''));
-    let when = '';
-    if (s.key === 'requested'  && t.requestedAt)  when = fmtDateTime(t.requestedAt);
-    if (s.key === 'approved'   && t.approvedAt)   when = fmtDateTime(t.approvedAt);
-    if (s.key === 'in-transit' && t.dispatchedAt) when = fmtDateTime(t.dispatchedAt);
-    if (s.key === 'received'   && t.receivedAt)   when = fmtDateTime(t.receivedAt);
-    html += '<div class="od-flow-step ' + cls + '">' + s.label + (when ? '<span class="when">' + escapeHtml(when) + '</span>' : '') + '</div>';
-  });
-  html += '</div>';
-  if (cancelled){
-    html += '<div style="margin-top:8px;font-size:11px;color:#ff8c8c;font-weight:600;letter-spacing:.3px">' + escapeHtml(t.status.toUpperCase()) + '</div>';
-  }
-
-  /* timeline */
-  if (sec.timeline){
-    html += '<h2 class="od-section">Activity timeline</h2>';
+  if (s.timeline){
+    html += '<h2 class="od-section">Timeline</h2>';
     if (overviewAuditItems && overviewAuditItems.length){
-      html += '<div class="od-timeline">';
-      overviewAuditItems.forEach(it => {
-        html += '<div class="od-timeline-item">' +
-          '<div class="t-when">' + escapeHtml(relTime(it.at)) + ' · ' + escapeHtml(fmtDateTime(it.at)) + '</div>' +
+      html += '<div class="od-timeline">' + overviewAuditItems.map(it =>
+        '<div class="od-timeline-item">' +
+          '<div class="t-when">' + escapeHtml(relTime(it.at)) + '</div>' +
           '<div class="t-what"><b>' + escapeHtml(it.action || 'updated') + '</b>' +
             (it.detail ? ' — ' + escapeHtml(it.detail) : '') + '</div>' +
           (it.byEmail ? '<div class="t-by">by ' + escapeHtml(it.byEmail) + '</div>' : '') +
-        '</div>';
-      });
-      html += '</div>';
+        '</div>'
+      ).join('') + '</div>';
     } else {
-      html += '<div class="od-timeline-empty">No activity recorded for this transfer yet.</div>';
+      html += '<div class="od-timeline-empty">No activity recorded yet.</div>';
     }
   }
 
-  /* signature */
-  if (sec.signature){
+  if (s.signature){
     html += '<div class="od-sign">' +
       '<div class="sig">' +
-        '<div class="line"></div>' +
-        '<div><span class="lbl">Prepared by</span><div class="nm">' + escapeHtml(t.createdByEmail || '—') + '</div></div>' +
+        '<div><div class="line"></div><div class="lbl">Requested by</div><div class="nm">' + escapeHtml(t.createdByEmail || '—') + '</div></div>' +
       '</div>' +
       '<div class="sig">' +
-        '<div class="line"></div>' +
-        '<div><span class="lbl">Received by</span><div class="nm">&nbsp;</div></div>' +
+        '<div><div class="line"></div><div class="lbl">Approved by</div><div class="nm">&nbsp;</div></div>' +
       '</div>' +
     '</div>';
   }
 
-  /* footer */
-  if (sec.footer){
+  if (s.footer){
     html += '<div class="od-foot">' +
-      '<div>Generated ' + escapeHtml(fmtDateTime(Date.now())) + '</div>' +
-      '<div class="od-foot-brand">Jasiri Portal · Transfer Orders</div>' +
+      '<span class="od-foot-brand">JASIRI PORTAL · Transfer Orders</span>' +
+      '<span>Generated ' + escapeHtml(fmtDateTime(Date.now())) + '</span>' +
     '</div>';
   }
 
-  doc.innerHTML = html;
-}
-function metaItem(label, value, raw){
-  return '<div class="od-meta-item"><span class="lbl">' + escapeHtml(label) + '</span><span class="val' + (raw ? '' : '') + '">' + (raw ? value : escapeHtml(value)) + '</span></div>';
+  overviewDoc.innerHTML = html;
 }
 
-/* ============ CUSTOMIZE PANEL ============ */
+function metaItem(lbl, valHtml, mono){
+  return '<div class="od-meta-item"><span class="lbl">' + escapeHtml(lbl) + '</span>' +
+    '<span class="val' + (mono ? ' mono' : '') + '">' + valHtml + '</span></div>';
+}
+
+/* ---------- customize panel ---------- */
 function openCustomPanel(){
   renderCustomPanel();
-  const cp = document.getElementById('ovCustomPanel');
-  cp.classList.add('open');
-  cp.setAttribute('aria-hidden', 'false');
+  ovCustomPanel.classList.add('open');
+  ovCustomPanel.setAttribute('aria-hidden', 'false');
 }
 function closeCustomPanel(){
-  const cp = document.getElementById('ovCustomPanel');
-  cp.classList.remove('open');
-  cp.setAttribute('aria-hidden', 'true');
-  if (overviewKey){
-    const t = transfers.find(x => x._key === overviewKey);
-    if (t) renderOverview(t);
-  }
+  ovCustomPanel.classList.remove('open');
+  ovCustomPanel.setAttribute('aria-hidden', 'true');
 }
 function renderCustomPanel(){
-  const body = document.getElementById('ovCustomBody');
-  if (!body) return;
-  const secDefs = [
-    { key:'letterhead', label:'Letterhead', hint:'Jasiri brand + document title' },
-    { key:'meta',       label:'Order details', hint:'Status, priority, reference, created by' },
-    { key:'route',      label:'Route', hint:'From → To block' },
-    { key:'lines',      label:'Transfer lines', hint:'Items table' },
-    { key:'totals',     label:'Totals row', hint:'Total quantity under the lines table' },
-    { key:'notes',      label:'Notes', hint:'Free-text notes (hidden if empty)' },
-    { key:'timeline',   label:'Activity timeline', hint:'Audit entries for this transfer' },
-    { key:'signature',  label:'Signature block', hint:'Prepared by / Received by' },
-    { key:'footer',     label:'Footer', hint:'Generated date + brand mark' }
+  const sectionDefs = [
+    { key: 'letterhead', label: 'Letterhead', hint: 'Brand + document type' },
+    { key: 'meta', label: 'Details', hint: 'Status, priority, reference, dates' },
+    { key: 'route', label: 'Route', hint: 'From → To' },
+    { key: 'lines', label: 'Lines table', hint: 'SKUs, names, quantities' },
+    { key: 'totals', label: 'Totals row', hint: 'Total quantity on lines' },
+    { key: 'notes', label: 'Notes', hint: 'Free-text notes' },
+    { key: 'timeline', label: 'Timeline', hint: 'Activity for this transfer' },
+    { key: 'signature', label: 'Signature block', hint: 'Requested / approved by' },
+    { key: 'footer', label: 'Footer', hint: 'Generated timestamp' }
   ];
-  const colDefs = [
-    { key:'sku',  label:'SKU column', hint:'Product code' },
-    { key:'name', label:'Name column', hint:'Product name' },
-    { key:'qty',  label:'Qty column', hint:'Quantity' },
-    { key:'unit', label:'Unit column', hint:'pcs / kg / etc.' }
+  const columnDefs = [
+    { key: 'sku', label: 'SKU column' },
+    { key: 'name', label: 'Item name column' },
+    { key: 'qty', label: 'Quantity column' },
+    { key: 'unit', label: 'Unit column' }
   ];
 
   let html = '';
   html += '<div class="ov-custom-group"><h5>Sections</h5>';
-  secDefs.forEach(s => {
-    const checked = exportPrefs.sections[s.key] ? ' checked' : '';
-    html += '<label class="ov-check"><input type="checkbox" data-sec="' + s.key + '"' + checked + '><span class="ov-check-label">' + s.label + '<span class="ov-check-hint">' + s.hint + '</span></span></label>';
+  sectionDefs.forEach(d => {
+    html += '<label class="ov-check"><input type="checkbox" data-pref="sections.' + d.key + '"' + (exportPrefs.sections[d.key] ? ' checked' : '') + '>' +
+      '<span class="ov-check-label">' + escapeHtml(d.label) + '<span class="ov-check-hint">' + escapeHtml(d.hint) + '</span></span></label>';
   });
   html += '</div>';
 
-  html += '<div class="ov-custom-group"><h5>Lines table columns</h5>';
-  colDefs.forEach(c => {
-    const checked = exportPrefs.columns[c.key] ? ' checked' : '';
-    html += '<label class="ov-check"><input type="checkbox" data-col="' + c.key + '"' + checked + '><span class="ov-check-label">' + c.label + '<span class="ov-check-hint">' + c.hint + '</span></span></label>';
+  html += '<div class="ov-custom-group"><h5>Line columns</h5>';
+  columnDefs.forEach(d => {
+    html += '<label class="ov-check"><input type="checkbox" data-pref="columns.' + d.key + '"' + (exportPrefs.columns[d.key] ? ' checked' : '') + '>' +
+      '<span class="ov-check-label">' + escapeHtml(d.label) + '</span></label>';
   });
   html += '</div>';
 
-  body.innerHTML = html;
-
-  body.querySelectorAll('input[data-sec]').forEach(cb => {
-    addListener(cb, 'change', () => {
-      exportPrefs.sections[cb.dataset.sec] = cb.checked;
-      saveExportPrefs();
-      if (overviewKey){
-        const t = transfers.find(x => x._key === overviewKey);
-        if (t) renderOverview(t);
-      }
-    });
-  });
-  body.querySelectorAll('input[data-col]').forEach(cb => {
-    addListener(cb, 'change', () => {
-      exportPrefs.columns[cb.dataset.col] = cb.checked;
-      saveExportPrefs();
-      if (overviewKey){
-        const t = transfers.find(x => x._key === overviewKey);
-        if (t) renderOverview(t);
-      }
-    });
-  });
-}
-
-/* ============ OVERVIEW EXPORTS ============ */
-function ovToast(msg){
-  const el = document.getElementById('overviewToast');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(ovToast._t);
-  ovToast._t = setTimeout(() => el.classList.remove('show'), 2600);
-}
-
-function currentOverview(){ return transfers.find(x => x._key === overviewKey) || null; }
-
-function doOverviewExport(fmt){
-  const t = currentOverview();
-  if (!t){ ovToast('No transfer to export'); return; }
-  const stamp = dateStamp(new Date());
-  const safeNum = String(t.number || 'TRF').replace(/[^A-Za-z0-9_-]/g, '_');
-  const base = 'transfer-' + safeNum + '-' + stamp;
-
-  if (fmt === 'print'){
-    window.print();
-    ovToast('Print dialog opened — choose "Save as PDF" to save');
-    return;
-  }
-  if (fmt === 'pdf'){
-    exportOverviewPdf(t, base);
-    return;
-  }
-  if (fmt === 'csv'){
-    const csv = buildOverviewCsv(t).map(r => r.map(csvEscape).join(',')).join('\r\n');
-    downloadBlob(base + '.csv', 'text/csv;charset=utf-8', '\uFEFF' + csv);
-    ovToast('Exported CSV');
-    return;
-  }
-  if (fmt === 'txt'){
-    const txt = buildOverviewTxt(t);
-    downloadBlob(base + '.txt', 'text/plain;charset=utf-8', txt);
-    ovToast('Exported TXT');
-    return;
-  }
-  if (fmt === 'json'){
-    const obj = buildOverviewJson(t);
-    downloadBlob(base + '.json', 'application/json', JSON.stringify(obj, null, 2));
-    ovToast('Exported JSON');
-    return;
-  }
-  if (fmt === 'md'){
-    const md = buildOverviewMd(t);
-    downloadBlob(base + '.md', 'text/markdown', md);
-    ovToast('Exported Markdown');
-    return;
-  }
-  if (fmt === 'xlsx'){
-    exportOverviewXlsx(t, base);
-    return;
-  }
-  ovToast('Unsupported format');
-}
-
-/* ---- builders honoring prefs ---- */
-function selectedColumns(){
-  const c = exportPrefs.columns;
-  const out = [];
-  if (c.sku) out.push({ key: 'sku', label: 'SKU' });
-  if (c.name) out.push({ key: 'name', label: 'Name' });
-  if (c.qty) out.push({ key: 'qty', label: 'Qty' });
-  if (c.unit) out.push({ key: 'unit', label: 'Unit' });
-  return out;
-}
-function selectedLines(t){
-  return (t.lines || []).map(l => ({
-    sku: l.sku || '', name: l.name || '',
-    qty: Number(l.qty) || 0, unit: l.unit || 'pcs'
-  }));
-}
-
-function buildOverviewCsv(t){
-  const sec = exportPrefs.sections;
-  const cols = selectedColumns();
-  const rows = [];
-  if (sec.letterhead){
-    rows.push(['JASIRI PORTAL — TRANSFER ORDER']);
-    rows.push(['Number', t.number || '']);
-    rows.push([]);
-  }
-  if (sec.meta){
-    rows.push(['Order details']);
-    if (sec.meta) rows.push(['Status', t.status || '']);
-    rows.push(['Priority', t.priority || 'normal']);
-    if (t.reference) rows.push(['Reference', t.reference]);
-    rows.push(['Created', t.createdAt ? fmtDateTime(t.createdAt) : '']);
-    if (t.createdByEmail) rows.push(['Created by', t.createdByEmail]);
-    rows.push([]);
-  }
-  if (sec.route){
-    rows.push(['Route']);
-    rows.push(['From', locationName(t.from)]);
-    rows.push(['To', locationName(t.to)]);
-    rows.push([]);
-  }
-  if (sec.lines){
-    rows.push(['Transfer lines']);
-    rows.push(cols.map(c => c.label));
-    selectedLines(t).forEach(l => {
-      rows.push(cols.map(c => c.key === 'qty' ? l.qty : l[c.key]));
-    });
-    if (sec.totals && exportPrefs.columns.qty){
-      rows.push(['Total', '', totalQty(t), '']);
-    }
-    rows.push([]);
-  }
-  if (sec.notes && t.notes){
-    rows.push(['Notes']);
-    rows.push([t.notes]);
-    rows.push([]);
-  }
-  if (sec.timeline){
-    rows.push(['Timeline']);
-    rows.push(['When', 'Action', 'Detail', 'By']);
-    (overviewAuditItems || []).forEach(it => {
-      rows.push([
-        it.at ? fmtDateTime(it.at) : '',
-        it.action || '',
-        it.detail || '',
-        it.byEmail || ''
-      ]);
-    });
-    rows.push([]);
-  }
-  if (sec.footer){
-    rows.push(['Generated', fmtDateTime(Date.now())]);
-  }
-  return rows;
-}
-
-function buildOverviewTxt(t){
-  const rows = buildOverviewCsv(t);
-  return rows.map(r => r.map(v => String(v == null ? '' : v).replace(/\t/g, ' ').replace(/\n/g, ' ')).join('\t')).join('\n');
-}
-
-function buildOverviewJson(t){
-  const sec = exportPrefs.sections;
-  const out = {};
-  if (sec.letterhead){ out.document = 'Jasiri Portal Transfer Order'; out.number = t.number || null; }
-  if (sec.meta){
-    out.meta = {
-      status: t.status || null,
-      priority: t.priority || 'normal',
-      reference: t.reference || null,
-      created: t.createdAt || null,
-      createdByEmail: t.createdByEmail || null,
-      lineCount: lineCount(t),
-      totalQty: totalQty(t)
-    };
-  }
-  if (sec.route){
-    out.route = { from: t.from || null, fromName: locationName(t.from), to: t.to || null, toName: locationName(t.to) };
-  }
-  if (sec.lines){
-    const cols = selectedColumns().map(c => c.key);
-    out.lines = selectedLines(t).map(l => {
-      const o = {};
-      cols.forEach(k => { o[k] = l[k]; });
-      return o;
-    });
-    if (sec.totals) out.totalQty = totalQty(t);
-  }
-  if (sec.notes && t.notes) out.notes = t.notes;
-  if (sec.timeline){
-    out.timeline = (overviewAuditItems || []).map(it => ({
-      at: it.at || null, action: it.action || null, detail: it.detail || null, byEmail: it.byEmail || null
-    }));
-  }
-  if (sec.footer) out.generatedAt = Date.now();
-  return out;
-}
-
-function buildOverviewMd(t){
-  const sec = exportPrefs.sections;
-  const cols = selectedColumns();
-  let md = '';
-  if (sec.letterhead){
-    md += '# Jasiri Portal — Transfer Order ' + (t.number || '') + '\n\n';
-  }
-  if (sec.meta){
-    md += '## Order details\n\n';
-    md += '- **Status:** ' + (t.status || '') + '\n';
-    md += '- **Priority:** ' + (t.priority || 'normal') + '\n';
-    if (t.reference) md += '- **Reference:** ' + t.reference + '\n';
-    md += '- **Created:** ' + (t.createdAt ? fmtDateTime(t.createdAt) : '—') + '\n';
-    if (t.createdByEmail) md += '- **Created by:** ' + t.createdByEmail + '\n';
-    md += '\n';
-  }
-  if (sec.route){
-    md += '## Route\n\n';
-    md += '- **From:** ' + locationName(t.from) + '\n';
-    md += '- **To:** ' + locationName(t.to) + '\n\n';
-  }
-  if (sec.lines){
-    md += '## Transfer lines\n\n';
-    md += '| ' + cols.map(c => c.label).join(' | ') + ' |\n';
-    md += '| ' + cols.map(() => '---').join(' | ') + ' |\n';
-    selectedLines(t).forEach(l => {
-      md += '| ' + cols.map(c => String(l[c.key]).replace(/\|/g, '\\|')).join(' | ') + ' |\n';
-    });
-    if (sec.totals && exportPrefs.columns.qty){
-      md += '| | | **' + totalQty(t) + '** | |\n';
-    }
-    md += '\n';
-  }
-  if (sec.notes && t.notes){
-    md += '## Notes\n\n' + t.notes + '\n\n';
-  }
-  if (sec.timeline){
-    md += '## Activity timeline\n\n';
-    if ((overviewAuditItems || []).length){
-      overviewAuditItems.forEach(it => {
-        md += '- ' + (it.at ? fmtDateTime(it.at) : '') + ' — **' + (it.action || 'updated') + '**' +
-          (it.detail ? ' — ' + it.detail : '') +
-          (it.byEmail ? ' _(by ' + it.byEmail + ')_' : '') + '\n';
-      });
-      md += '\n';
-    } else {
-      md += '_No activity recorded._\n\n';
-    }
-  }
-  if (sec.footer){
-    md += '---\n_Generated ' + fmtDateTime(Date.now()) + ' · Jasiri Portal_\n';
-  }
-  return md;
-}
-
-async function exportOverviewXlsx(t, base){
-  try {
-    if (!window.XLSX){
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-        s.onload = resolve; s.onerror = reject;
-        document.head.appendChild(s);
-      });
-    }
-    const rows = buildOverviewCsv(t);
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    const maxCols = Math.max.apply(null, rows.map(r => r.length)) || 4;
-    const colWidths = [];
-    for (let c = 0; c < maxCols; c++){
-      let max = 10;
-      rows.forEach(r => { const len = String(r[c] == null ? '' : r[c]).length; if (len > max) max = len; });
-      colWidths.push({ wch: Math.min(max + 2, 48) });
-    }
-    ws['!cols'] = colWidths;
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Transfer');
-    XLSX.writeFile(wb, base + '.xlsx');
-    ovToast('Exported XLSX');
-  } catch(e){
-    console.warn('[overview xlsx]', e);
-    ovToast('XLSX export failed — falling back to CSV');
-    doOverviewExport('csv');
-  }
-}
-
-/* ---- PDF via jsPDF + AutoTable ---- */
-async function exportOverviewPdf(t, base){
-  try {
-    if (!window.jspdf || !window.jspdf.jsPDF){
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-        s.onload = resolve; s.onerror = reject;
-        document.head.appendChild(s);
-      });
-    }
-    if (!window.jspdf.jsPDF.API.autoTable){
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
-        s.onload = resolve; s.onerror = reject;
-        document.head.appendChild(s);
-      });
-    }
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-    const pageW = doc.internal.pageSize.getWidth();
-    const pageH = doc.internal.pageSize.getHeight();
-    const margin = 40;
-    let y = margin;
-
-    const sec = exportPrefs.sections;
-    const cols = selectedColumns();
-    const gold = [201, 150, 46];
-    const teal = [95, 217, 194];
-    const ink = [6, 6, 7];
-    const text = [244, 241, 234];
-    const muted = [120, 120, 120];
-
-    /* dark background */
-    doc.setFillColor(ink[0], ink[1], ink[2]);
-    doc.rect(0, 0, pageW, pageH, 'F');
-
-    /* letterhead */
-    if (sec.letterhead){
-      doc.setFillColor(gold[0], gold[1], gold[2]);
-      doc.roundedRect(margin, y, 34, 34, 8, 8, 'F');
-      doc.setTextColor(10, 10, 10);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(16);
-      doc.text('J', margin + 17, y + 22, { align: 'center' });
-
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(18);
-      doc.text('JASIRI', margin + 46, y + 15);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(150, 150, 150);
-      doc.text('PORTAL · TRANSFER ORDER', margin + 46, y + 27);
-
-      doc.setTextColor(teal[0], teal[1], teal[2]);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.text('TRANSFER ORDER', pageW - margin, y + 8, { align: 'right' });
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.text(String(t.number || '—'), pageW - margin, y + 24, { align: 'right' });
-
-      y += 46;
-      doc.setDrawColor(gold[0], gold[1], gold[2]);
-      doc.setLineWidth(0.8);
-      doc.line(margin, y, pageW - margin, y);
-      y += 16;
-    }
-
-    /* helper to draw section heading */
-    function heading(label){
-      ensureSpace(40);
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(11);
-      doc.text(label, margin, y);
-      doc.setDrawColor(teal[0], teal[1], teal[2]);
-      doc.setLineWidth(0.4);
-      doc.line(margin, y + 4, pageW - margin, y + 4);
-      y += 16;
-    }
-    function ensureSpace(need){
-      if (y + need > pageH - margin - 20){
-        doc.addPage();
-        doc.setFillColor(ink[0], ink[1], ink[2]);
-        doc.rect(0, 0, pageW, pageH, 'F');
-        y = margin;
-      }
-    }
-
-    /* meta */
-    if (sec.meta){
-      heading('Order details');
-      const meta = [
-        ['Status', String(t.status || '').toUpperCase()],
-        ['Priority', String(t.priority || 'normal').toUpperCase()]
-      ];
-      if (t.reference) meta.push(['Reference', t.reference]);
-      meta.push(['Created', t.createdAt ? fmtDateTime(t.createdAt) : '—']);
-      if (t.createdByEmail) meta.push(['Created by', t.createdByEmail]);
-      meta.push(['Lines', String(lineCount(t))]);
-      meta.push(['Total quantity', String(totalQty(t))]);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(10);
-      let col = 0;
-      const colW = (pageW - margin * 2) / 2;
-      meta.forEach(([k, v]) => {
-        const x = margin + col * colW;
-        doc.setTextColor(teal[0], teal[1], teal[2]);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.text(String(k).toUpperCase(), x, y);
-        doc.setTextColor(255, 255, 255);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
-        doc.text(String(v), x, y + 12);
-        if (col === 1){ col = 0; y += 24; } else { col = 1; }
-      });
-      if (col === 1) y += 24;
-      y += 6;
-    }
-
-    /* route */
-    if (sec.route){
-      heading('Route');
-      ensureSpace(56);
-      doc.setFillColor(20, 24, 26);
-      doc.roundedRect(margin, y, pageW - margin * 2, 46, 8, 8, 'F');
-      doc.setDrawColor(teal[0], teal[1], teal[2]);
-      doc.setLineWidth(0.4);
-      doc.roundedRect(margin, y, pageW - margin * 2, 46, 8, 8, 'S');
-      doc.setTextColor(teal[0], teal[1], teal[2]);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.text('FROM', margin + 14, y + 16);
-      doc.text('TO', pageW - margin - 14, y + 16, { align: 'right' });
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.text(locationName(t.from), margin + 14, y + 33);
-      doc.text(locationName(t.to), pageW - margin - 14, y + 33, { align: 'right' });
-      // arrow
-      doc.setTextColor(teal[0], teal[1], teal[2]);
-      doc.setFontSize(14);
-      doc.text('→', pageW / 2, y + 30, { align: 'center' });
-      y += 60;
-    }
-
-    /* lines */
-    if (sec.lines){
-      heading('Transfer lines');
-      const data = selectedLines(t);
-      const body = data.map(l => {
-        const row = [];
-        cols.forEach(c => { row.push(c.key === 'qty' ? String(l.qty) : String(l[c.key] || '')); });
-        return row;
-      });
-      if (body.length){
-        doc.autoTable({
-          startY: y,
-          head: [cols.map(c => c.label)],
-          body,
-          theme: 'plain',
-          styles: {
-            font: 'helvetica', fontSize: 10,
-            textColor: [244, 241, 234],
-            fillColor: [6, 6, 7],
-            lineColor: [40, 40, 40], lineWidth: 0.3,
-            cellPadding: 6
-          },
-          headStyles: {
-            fontStyle: 'bold', fontSize: 8,
-            textColor: [95, 217, 194],
-            fillColor: [18, 22, 24],
-            lineColor: [95, 217, 194], lineWidth: 0.3
-          },
-          alternateRowStyles: { fillColor: [12, 12, 14] },
-          margin: { left: margin, right: margin },
-          didDrawPage: (data) => { /* bg is already drawn on each addPage by ensureSpace? */ }
-        });
-        y = doc.lastAutoTable.finalY + 10;
-        if (sec.totals && exportPrefs.columns.qty){
-          doc.setFillColor(18, 22, 24);
-          doc.roundedRect(margin, y, pageW - margin * 2, 22, 5, 5, 'F');
-          doc.setTextColor(255, 255, 255);
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(10);
-          doc.text('Total quantity', margin + 12, y + 15);
-          doc.text(String(totalQty(t)), pageW - margin - 12, y + 15, { align: 'right' });
-          y += 32;
+  ovCustomBody.innerHTML = html;
+  ovCustomBody.querySelectorAll('input[data-pref]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const parts = cb.dataset.pref.split('.');
+      if (parts.length === 2){
+        exportPrefs[parts[0]][parts[1]] = cb.checked;
+        saveExportPrefs();
+        if (overviewKey){
+          const t = transfers.find(x => x._key === overviewKey);
+          if (t) renderOverview(t);
         }
-      } else {
-        doc.setTextColor(muted[0], muted[1], muted[2]);
-        doc.setFont('helvetica', 'italic');
-        doc.setFontSize(10);
-        doc.text('No lines on this transfer.', margin, y + 10);
-        y += 20;
       }
-    }
-
-    /* notes */
-    if (sec.notes && t.notes){
-      ensureSpace(40);
-      heading('Notes');
-      doc.setFillColor(14, 14, 16);
-      const wrapped = doc.splitTextToSize(String(t.notes), pageW - margin * 2 - 24);
-      const h = wrapped.length * 14 + 16;
-      doc.roundedRect(margin, y, pageW - margin * 2, h, 6, 6, 'F');
-      doc.setTextColor(244, 241, 234);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(10);
-      doc.text(wrapped, margin + 12, y + 16);
-      y += h + 12;
-    }
-
-    /* lifecycle */
-    ensureSpace(52);
-    heading('Lifecycle');
-    const steps = ['draft','requested','approved','in-transit','received'];
-    const labels = ['DRAFT','REQUESTED','APPROVED','IN TRANSIT','RECEIVED'];
-    const currentIdx = steps.indexOf(t.status);
-    const cancelled = t.status === 'cancelled' || t.status === 'rejected';
-    const stepW = (pageW - margin * 2 - 8 * (steps.length - 1)) / steps.length;
-    steps.forEach((s, i) => {
-      const x = margin + i * (stepW + 8);
-      const done = !cancelled && i < currentIdx;
-      const cur = !cancelled && i === currentIdx;
-      const fill = done ? [61, 220, 132] : (cur ? [95, 217, 194] : [30, 30, 34]);
-      doc.setFillColor(fill[0], fill[1], fill[2]);
-      doc.roundedRect(x, y, stepW, 30, 5, 5, 'F');
-      doc.setTextColor(10, 10, 10);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7);
-      doc.text(labels[i], x + stepW / 2, y + 18, { align: 'center' });
     });
-    y += 44;
-    if (cancelled){
-      doc.setTextColor(255, 107, 107);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.text(String(t.status).toUpperCase(), margin, y);
-      y += 16;
-    }
+  });
+}
 
-    /* timeline */
-    if (sec.timeline){
-      ensureSpace(40);
-      heading('Activity timeline');
-      if ((overviewAuditItems || []).length){
-        overviewAuditItems.forEach(it => {
-          ensureSpace(30);
-          doc.setTextColor(150, 150, 150);
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8);
-          doc.text((it.at ? fmtDateTime(it.at) : ''), margin, y);
-          doc.setTextColor(95, 217, 194);
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(10);
-          doc.text(String(it.action || 'updated'), margin, y + 12);
-          const detail = it.detail ? '— ' + it.detail : '';
-          if (detail){
-            doc.setTextColor(244, 241, 234);
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(9);
-            const wrapped = doc.splitTextToSize(detail, pageW - margin * 2);
-            doc.text(wrapped, margin, y + 24);
-            y += 12 + wrapped.length * 11;
-          } else {
-            y += 18;
-          }
-          if (it.byEmail){
-            doc.setTextColor(140, 140, 140);
-            doc.setFontSize(8);
-            doc.text('by ' + it.byEmail, margin, y + 10);
-            y += 12;
-          }
-          y += 4;
-        });
-      } else {
-        doc.setTextColor(muted[0], muted[1], muted[2]);
-        doc.setFont('helvetica', 'italic');
-        doc.setFontSize(10);
-        doc.text('No activity recorded for this transfer yet.', margin, y + 8);
-        y += 18;
-      }
-    }
+/* ---------- overview export ---------- */
+function doOverviewExport(fmt){
+  const t = transfers.find(x => x._key === overviewKey);
+  if (!t){ toast('No transfer selected'); return; }
+  if (fmt === 'print'){ window.print(); return; }
+  if (fmt === 'pdf'){
+    toast('Use Print / Save as PDF');
+    window.print();
+    return;
+  }
+  const stamp = dateStamp(new Date());
+  const num = (t.number || 'transfer').replace(/[^\w.-]+/g, '_');
 
-    /* signature */
-    if (sec.signature){
-      ensureSpace(90);
-      y += 16;
-      const half = (pageW - margin * 2 - 30) / 2;
-      doc.setDrawColor(180, 180, 180);
-      doc.setLineWidth(0.5);
-      doc.line(margin, y + 30, margin + half, y + 30);
-      doc.line(pageW - margin - half, y + 30, pageW - margin, y + 30);
-      doc.setTextColor(95, 217, 194);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.text('PREPARED BY', margin, y + 44);
-      doc.text('RECEIVED BY', pageW - margin - half, y + 44);
-      doc.setTextColor(244, 241, 234);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(10);
-      doc.text(t.createdByEmail || '—', margin, y + 58);
-      doc.text('', pageW - margin - half, y + 58);
-      y += 70;
-    }
-
-    /* footer */
-    if (sec.footer){
-      const footY = pageH - 24;
-      doc.setDrawColor(60, 60, 60);
-      doc.setLineWidth(0.4);
-      doc.line(margin, footY - 10, pageW - margin, footY - 10);
-      doc.setTextColor(120, 120, 120);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.text('Generated ' + fmtDateTime(Date.now()), margin, footY);
-      doc.setTextColor(95, 217, 194);
-      doc.text('Jasiri Portal · Transfer Orders', pageW - margin, footY, { align: 'right' });
-    }
-
-    doc.save(base + '.pdf');
-    ovToast('Exported PDF');
-  } catch(e){
-    console.warn('[pdf]', e);
-    ovToast('PDF export failed — try Print / Save as PDF');
+  if (fmt === 'csv'){
+    const lines = t.lines || [];
+    const rows = [['Number','Status','From','To','SKU','Item','Qty','Unit']];
+    lines.forEach(l => rows.push([
+      t.number || '', t.status || '', locationName(t.from), locationName(t.to),
+      l.sku, l.name || '', Number(l.qty) || 0, l.unit || 'pcs'
+    ]));
+    const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+    downloadBlob(num + '.csv', 'text/csv;charset=utf-8', '\uFEFF' + csv);
+    toast('Exported CSV');
+  } else if (fmt === 'json'){
+    downloadBlob(num + '.json', 'application/json', JSON.stringify({
+      number: t.number, status: t.status, from: t.from, to: t.to,
+      fromName: locationName(t.from), toName: locationName(t.to),
+      priority: t.priority, reference: t.reference, notes: t.notes,
+      lines: t.lines, createdAt: t.createdAt, createdByEmail: t.createdByEmail
+    }, null, 2));
+    toast('Exported JSON');
+  } else if (fmt === 'txt'){
+    const lines = t.lines || [];
+    let txt = 'TRANSFER ' + (t.number || '') + '\n';
+    txt += 'Status: ' + (t.status || '') + '\n';
+    txt += 'From: ' + locationName(t.from) + '\n';
+    txt += 'To: ' + locationName(t.to) + '\n';
+    txt += 'Priority: ' + (t.priority || 'normal') + '\n';
+    if (t.reference) txt += 'Reference: ' + t.reference + '\n';
+    txt += '\nLINES\n';
+    lines.forEach(l => { txt += l.sku + '\t' + (l.name || '') + '\t' + (Number(l.qty) || 0) + '\t' + (l.unit || 'pcs') + '\n'; });
+    if (t.notes) txt += '\nNOTES\n' + t.notes + '\n';
+    downloadBlob(num + '.txt', 'text/plain;charset=utf-8', txt);
+    toast('Exported TXT');
+  } else if (fmt === 'md'){
+    const lines = t.lines || [];
+    let md = '# Transfer ' + (t.number || '') + '\n\n';
+    md += '- **Status:** ' + (t.status || '') + '\n';
+    md += '- **From:** ' + locationName(t.from) + '\n';
+    md += '- **To:** ' + locationName(t.to) + '\n';
+    if (t.reference) md += '- **Reference:** ' + t.reference + '\n';
+    md += '\n## Lines\n\n| SKU | Item | Qty | Unit |\n| --- | --- | ---: | --- |\n';
+    lines.forEach(l => { md += '| ' + l.sku + ' | ' + (l.name || '') + ' | ' + (Number(l.qty) || 0) + ' | ' + (l.unit || 'pcs') + ' |\n'; });
+    if (t.notes) md += '\n## Notes\n\n' + t.notes + '\n';
+    downloadBlob(num + '.md', 'text/markdown', md);
+    toast('Exported Markdown');
+  } else if (fmt === 'xlsx'){
+    const lines = t.lines || [];
+    const rows = [['Number','Status','From','To','SKU','Item','Qty','Unit']];
+    lines.forEach(l => rows.push([
+      t.number || '', t.status || '', locationName(t.from), locationName(t.to),
+      l.sku, l.name || '', Number(l.qty) || 0, l.unit || 'pcs'
+    ]));
+    exportXlsx(rows, num);
+  } else {
+    toast('Unsupported format');
   }
 }
 
 /* ============ DIAGNOSTIC ============ */
-console.log('[TransferOrders] boot', {
-  hasRequireAuth: typeof requireAuth,
-  hasAuth: !!auth,
-  hasDb: !!db,
-  path: TRANSFERS_PATH,
+console.log('[Transfer] boot', {
+  transfersPath: TRANSFERS_PATH,
+  locationsPath: PATHS.locations,
   inventoryPath: PATHS.inventory
 });
 </script>
