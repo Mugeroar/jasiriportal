@@ -154,7 +154,6 @@
   .module:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
   .module:active{transform:translate3d(0,-4px,0) scale(.99);transition-duration:.12s}
 
-  /* Module head: full name dominant, code small */
   .m-head{display:flex;align-items:center;gap:11px;margin-bottom:12px;position:relative;z-index:2}
   .m-icon{width:42px;height:42px;border-radius:11px;flex-shrink:0;display:grid;place-items:center;
     background:linear-gradient(145deg,rgba(245,196,81,.24),rgba(201,150,46,.08));
@@ -206,7 +205,7 @@
   /* ============ TOOLS ============ */
   .tools{
     display:grid;
-    grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));
     gap:11px;
   }
   .tool{
@@ -558,7 +557,7 @@
   <div class="section-title"><h3>Tools</h3><div class="line"></div></div>
 
   <section class="tools" aria-label="Tools">
-    <a class="tool" href="tools/transfer-orders.html">
+    <a class="tool" href="transfer-orders.html">
       <div class="tool-ic"><i class="fas fa-right-left"></i></div>
       <div class="tool-meta">
         <div class="tool-name">Transfer Orders</div>
@@ -567,16 +566,16 @@
       <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
     </a>
 
-    <a class="tool" href="tools/invoice-management.html">
+    <a class="tool" href="invoice-management.html">
       <div class="tool-ic"><i class="fas fa-file-invoice-dollar"></i></div>
       <div class="tool-meta">
         <div class="tool-name">Invoice Management</div>
-        <div class="tool-sub">Create, send & track invoices</div>
+        <div class="tool-sub">Receive, confirm, approve, settle</div>
       </div>
       <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
     </a>
 
-    <a class="tool" href="tools/shipment-overview.html">
+    <a class="tool" href="shipment-overview.html">
       <div class="tool-ic"><i class="fas fa-truck-ramp-box"></i></div>
       <div class="tool-meta">
         <div class="tool-name">Shipment Overview</div>
@@ -585,25 +584,25 @@
       <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
     </a>
 
-    <a class="tool" href="tools/product-information.html">
+    <a class="tool" href="product-information-management.html">
       <div class="tool-ic"><i class="fas fa-barcode"></i></div>
       <div class="tool-meta">
         <div class="tool-name">Product Information Management</div>
-        <div class="tool-sub">Catalog, SKUs & attributes</div>
+        <div class="tool-sub">Master catalog · SKUs · pricing</div>
       </div>
       <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
     </a>
 
-    <a class="tool" href="tools/purchase-orders.html">
+    <a class="tool" href="purchase-orders.html">
       <div class="tool-ic"><i class="fas fa-file-signature"></i></div>
       <div class="tool-meta">
         <div class="tool-name">Purchase Orders</div>
-        <div class="tool-sub">Raise & track supplier POs</div>
+        <div class="tool-sub">Raise, receive & settle POs</div>
       </div>
       <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
     </a>
 
-    <a class="tool" href="tools/warehouse-management.html">
+    <a class="tool" href="warehouse-management.html">
       <div class="tool-ic"><i class="fas fa-warehouse"></i></div>
       <div class="tool-meta">
         <div class="tool-name">Warehouse Management</div>
@@ -612,7 +611,16 @@
       <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
     </a>
 
-    <a class="tool" href="tools/project-management.html">
+    <a class="tool" href="stores.html">
+      <div class="tool-ic"><i class="fas fa-store"></i></div>
+      <div class="tool-meta">
+        <div class="tool-name">Stores</div>
+        <div class="tool-sub">Register & manage locations</div>
+      </div>
+      <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
+    </a>
+
+    <a class="tool" href="project-management.html">
       <div class="tool-ic"><i class="fas fa-diagram-project"></i></div>
       <div class="tool-meta">
         <div class="tool-name">Project Management</div>
@@ -621,7 +629,7 @@
       <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
     </a>
 
-    <a class="tool" href="tools/downloads-uploads.html">
+    <a class="tool" href="downloads-uploads.html">
       <div class="tool-ic"><i class="fas fa-cloud-arrow-down"></i></div>
       <div class="tool-meta">
         <div class="tool-name">Downloads and Uploads</div>
@@ -630,7 +638,7 @@
       <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
     </a>
 
-    <a class="tool" href="tools/intranet.html">
+    <a class="tool" href="intranet.html">
       <div class="tool-ic"><i class="fas fa-building-user"></i></div>
       <div class="tool-meta">
         <div class="tool-name">Intranet</div>
@@ -639,7 +647,7 @@
       <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
     </a>
 
-    <a class="tool" href="tools/operations-analytics.html">
+    <a class="tool" href="operations-analytics.html">
       <div class="tool-ic"><i class="fas fa-chart-column"></i></div>
       <div class="tool-meta">
         <div class="tool-name">Operations Analytics</div>
@@ -653,7 +661,7 @@
     <div class="panel-card">
       <div class="panel-head"><h4><i class="fas fa-location-dot"></i> Locations</h4><span class="count" id="locCount">0 active</span></div>
       <div class="loc-list" id="locList">
-        <div class="empty"><i class="fas fa-map-location-dot"></i>No location data yet.<br>Add entries under <code>jasiri_portal/dashboard/locations</code>.</div>
+        <div class="empty"><i class="fas fa-map-location-dot"></i>No location data yet.<br>Add entries under <code>jasiri_portal/dashboard/locations</code> or use the Stores tool.</div>
       </div>
     </div>
     <div class="panel-card">
@@ -1106,7 +1114,7 @@ const safeNum = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
     function render(items){
       try {
         if (!items || !items.length){
-          list.innerHTML = '<div class="empty"><i class="fas fa-map-location-dot"></i>No location data yet.<br>Add entries under <code>jasiri_portal/dashboard/locations</code>.</div>';
+          list.innerHTML = '<div class="empty"><i class="fas fa-map-location-dot"></i>No location data yet.<br>Add entries under <code>jasiri_portal/dashboard/locations</code> or use the Stores tool.</div>';
           if (countEl) countEl.textContent = '0 active';
           return;
         }
