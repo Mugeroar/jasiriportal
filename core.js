@@ -39,6 +39,7 @@ export const PATHS = {
   bom:                'jasiri_portal/shared/bom',
   stockMovements:     'jasiri_portal/shared/stockMovements',
   workOrders:         'jasiri_portal/shared/workOrders',
+  transfers: 'jasiri_portal/shared/transfers',
   productionRequests: 'jasiri_portal/shared/productionRequests'
 };
 
