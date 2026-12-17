@@ -620,10 +620,6 @@
         <div class="m-field">
           <label for="fLocation">Location</label>
           <select class="m-input" id="fLocation">
-            <option value="nairobi">Nairobi</option>
-            <option value="mombasa">Mombasa</option>
-            <option value="kisumu">Kisumu</option>
-            <option value="eldoret">Eldoret</option>
             <option value="unassigned">Unassigned</option>
           </select>
         </div>
@@ -701,6 +697,7 @@ let currentUserObj = null;
 let currentRole = 'operations';
 let products = [];
 let stockMovements = [];
+let locations = [];
 let filters = { location: '', category: '', type: '', reorder: '', q: '' };
 let sort = { col: 'updatedAt', dir: 'desc' };
 let selected = new Set();
@@ -708,10 +705,20 @@ let openKey = null;
 let auditUnsub = null;
 let editingKey = null;
 
-/* ============ CANONICAL LOCATIONS ============ */
-const CANONICAL_LOCATIONS = ['nairobi','mombasa','kisumu','eldoret','unassigned'];
+const FALLBACK_LOCATIONS = ['nairobi','mombasa','kisumu','eldoret','unassigned'];
+
+/* ============ LOCATION HELPERS ============ */
 function titleCase(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
-function locationLabel(k){ if (!k) return '—'; return titleCase(k); }
+function locationLabel(k){
+  if (!k) return '—';
+  const found = locations.find(l => l._key === String(k).toLowerCase());
+  if (found) return found.name;
+  return titleCase(k);
+}
+function getLocationOptions(){
+  if (locations.length) return locations.map(l => ({ key: l._key, label: l.name }));
+  return FALLBACK_LOCATIONS.map(k => ({ key: k, label: titleCase(k) }));
+}
 
 /* ============ COLUMNS ============ */
 const COLUMNS = [
@@ -735,7 +742,6 @@ attachStaticListeners();
 mountConstellation('constellation');
 buildTopbar(null, 'operations');
 
-/* ---------- subscriptions ---------- */
 subscribe(PATHS.inventory, items => {
   products = items.map(i => Object.assign({}, i, {
     sku: String(i.sku || '').trim(),
@@ -755,6 +761,23 @@ subscribe(PATHS.inventory, items => {
   recompute();
 });
 
+subscribe(PATHS.locations, items => {
+  locations = items
+    .filter(l => l && (l.name || l._key))
+    .map(l => ({
+      _key: l._key,
+      name: String(l.name || l._key).trim(),
+      status: (l.status || 'online').toLowerCase()
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  refreshFilters();
+  refreshLocationSelects();
+  if (openKey){
+    const p = products.find(x => x._key === openKey);
+    if (p) openDrawer(p);
+  }
+});
+
 subscribe(PATHS.stockMovements, items => {
   stockMovements = items.map(m => Object.assign({}, m, {
     sku: String(m.sku || '').trim(),
@@ -762,7 +785,6 @@ subscribe(PATHS.stockMovements, items => {
     at: m.at || m.createdAt || 0,
     createdAt: m.createdAt || m.at || 0
   }));
-  // refresh drawer if open
   if (openKey){
     const p = products.find(x => x._key === openKey);
     if (p) renderDrawerMovements(p);
@@ -853,12 +875,10 @@ function refreshFilters(){
   const locSel = document.getElementById('filterLocation');
   if (locSel){
     const cur = locSel.value;
-    const seen = new Set(CANONICAL_LOCATIONS);
-    products.forEach(p => { if (p.location) seen.add(p.location); });
-    const ordered = CANONICAL_LOCATIONS.concat(Array.from(seen).filter(x => !CANONICAL_LOCATIONS.includes(x)));
+    const opts = getLocationOptions();
     locSel.innerHTML = '<option value="">All locations</option>' +
-      ordered.map(k => '<option value="' + escapeHtml(k) + '">' + escapeHtml(locationLabel(k)) + '</option>').join('');
-    if (cur) locSel.value = cur;
+      opts.map(l => '<option value="' + escapeHtml(l.key) + '">' + escapeHtml(l.label) + '</option>').join('');
+    if (cur && Array.from(locSel.options).some(o => o.value === cur)) locSel.value = cur;
   }
   // categories
   const catSel = document.getElementById('filterCategory');
@@ -869,7 +889,7 @@ function refreshFilters(){
     const arr = Array.from(cats).sort();
     catSel.innerHTML = '<option value="">All</option>' +
       arr.map(c => '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>').join('');
-    if (cur) catSel.value = cur;
+    if (cur && Array.from(catSel.options).some(o => o.value === cur)) catSel.value = cur;
   }
   // datalist for the modal
   const dl = document.getElementById('categoryList');
@@ -878,6 +898,16 @@ function refreshFilters(){
     products.forEach(p => { if (p.category) cats.add(p.category); });
     dl.innerHTML = Array.from(cats).sort().map(c => '<option value="' + escapeHtml(c) + '">').join('');
   }
+}
+
+function refreshLocationSelects(){
+  const sel = document.getElementById('fLocation');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = getLocationOptions().map(l =>
+    '<option value="' + escapeHtml(l.key) + '">' + escapeHtml(l.label) + '</option>'
+  ).join('');
+  if (cur && Array.from(sel.options).some(o => o.value === cur)) sel.value = cur;
 }
 
 /* ============ RECOMPUTE ============ */
@@ -1081,7 +1111,6 @@ function attachStaticListeners(){
   const addBtn = document.getElementById('addBtn');
   if (addBtn) addListener(addBtn, 'click', () => openModal(null));
 
-  /* bulk actions */
   const wireBulk = (id, kind) => {
     const el = document.getElementById(id);
     if (el) addListener(el, 'click', () => bulkAction(kind));
@@ -1093,7 +1122,6 @@ function attachStaticListeners(){
   const bulkClear = document.getElementById('bulkClear');
   if (bulkClear) addListener(bulkClear, 'click', () => { selected.clear(); renderTable(); updateBulkBar(); });
 
-  /* export menu */
   const exportWrap = document.getElementById('exportWrap');
   const exportBtn = document.getElementById('exportBtn');
   const exportMenu = document.getElementById('exportMenu');
@@ -1139,7 +1167,6 @@ async function openAdjustPrompt(key){
       detail: (p.sku || p.name) + ' ' + (delta > 0 ? '+' : '') + delta + ' → ' + next,
       reference: p.sku || null
     });
-    // log a stock movement
     try {
       const id = push(ref(db, PATHS.stockMovements)).key;
       await set(ref(db, PATHS.stockMovements + '/' + id), {
@@ -1203,8 +1230,8 @@ async function bulkAction(kind){
   }
 
   if (kind === 'location'){
-    const opts = CANONICAL_LOCATIONS.join(', ');
-    const val = window.prompt('New location for ' + keys.length + ' product(s) (one of: ' + opts + '):', 'nairobi');
+    const opts = getLocationOptions().map(l => l.key).join(', ');
+    const val = window.prompt('New location for ' + keys.length + ' product(s) (one of: ' + opts + '):', getLocationOptions()[0] ? getLocationOptions()[0].key : 'nairobi');
     if (val == null) return;
     const loc = val.trim().toLowerCase();
     if (!loc){ toast('Location required'); return; }
@@ -1265,7 +1292,7 @@ function exportRows(){
       p.materialType || '',
       p.quantity, p.reorderLevel,
       p.unitCost, p.price,
-      p.location || '',
+      locationLabel(p.location),
       (p.source || 'erh').toUpperCase(),
       p.updatedAt ? fmtDateTime(p.updatedAt) : ''
     ]);
@@ -1320,13 +1347,15 @@ function openModal(existing){
   document.getElementById('modalTitle').innerHTML = existing ? 'Edit <span>product</span>' : 'New <span>product</span>';
   document.getElementById('modalSave').textContent = existing ? 'Save changes' : 'Add product';
 
+  refreshLocationSelects();
+
   if (existing){
     document.getElementById('fSku').value = existing.sku || '';
     document.getElementById('fSku').readOnly = true;
     document.getElementById('fCategory').value = existing.category || '';
     document.getElementById('fName').value = existing.name || '';
     document.getElementById('fType').value = existing.materialType || 'finished';
-    document.getElementById('fLocation').value = existing.location || 'nairobi';
+    document.getElementById('fLocation').value = existing.location || 'unassigned';
     document.getElementById('fSource').value = existing.source || 'erh';
     document.getElementById('fUnitCost').value = existing.unitCost || 0;
     document.getElementById('fPrice').value = existing.price || 0;
@@ -1383,7 +1412,6 @@ addListener(document.getElementById('productForm'), 'submit', async (e) => {
   if (!sku){ showModalError('SKU is required.'); return; }
   if (!name){ showModalError('Name is required.'); return; }
 
-  // duplicate SKU check (case-insensitive)
   const duplicate = products.find(p =>
     p.sku.toLowerCase() === sku.toLowerCase() &&
     (!editingKey || p._key !== editingKey)
@@ -1460,7 +1488,6 @@ function openDrawer(p){
   if (p.updatedAt) html += kv('Updated', fmtDateTime(p.updatedAt));
   html += '</div>';
 
-  // Update form
   html += '<div class="drawer-section"><h5>Update</h5>';
   html += '<div class="drawer-field"><label>Name</label><input id="d_name" type="text" value="' + escapeHtml(p.name || '') + '"></div>';
   html += '<div class="drawer-field"><label>Category</label><input id="d_cat" type="text" value="' + escapeHtml(p.category || '') + '"></div>';
@@ -1468,19 +1495,22 @@ function openDrawer(p){
     ['finished','raw','wip','consumable','quarantine'].map(t =>
       '<option value="' + t + '"' + (t === (p.materialType || 'finished') ? ' selected' : '') + '>' + t + '</option>'
     ).join('') + '</select></div>';
+
+  const locOpts = getLocationOptions();
+  const curLoc = (p.location || 'unassigned').toLowerCase();
+  const hasCur = locOpts.some(l => l.key === curLoc);
+  const extraOpt = hasCur ? '' : '<option value="' + escapeHtml(curLoc) + '" selected>' + escapeHtml(locationLabel(curLoc)) + '</option>';
   html += '<div class="drawer-field"><label>Location</label><select id="d_loc">' +
-    CANONICAL_LOCATIONS.map(l =>
-      '<option value="' + l + '"' + (l === (p.location || '') ? ' selected' : '') + '>' + locationLabel(l) + '</option>'
-    ).join('') + '</select></div>';
+    locOpts.map(l =>
+      '<option value="' + escapeHtml(l.key) + '"' + (l.key === curLoc ? ' selected' : '') + '>' + escapeHtml(l.label) + '</option>'
+    ).join('') + extraOpt + '</select></div>';
+
   html += '<div class="drawer-field"><label>Unit cost (KES)</label><input id="d_cost" type="number" min="0" step="1" value="' + escapeHtml(p.unitCost) + '"></div>';
   html += '<div class="drawer-field"><label>Selling price (KES)</label><input id="d_price" type="number" min="0" step="1" value="' + escapeHtml(p.price) + '"></div>';
   html += '<div class="drawer-field"><label>Reorder level</label><input id="d_reorder" type="number" min="0" step="1" value="' + escapeHtml(p.reorderLevel) + '"></div>';
   html += '</div>';
 
-  // Stock movements
   html += '<div class="drawer-section"><h5>Recent stock movements</h5><div id="d_movements" class="movements-list"><div class="movements-empty">Loading…</div></div></div>';
-
-  // Timeline
   html += '<div class="drawer-section"><h5>Timeline</h5><div id="d_timeline" class="timeline"><div class="timeline-empty">Loading…</div></div></div>';
 
   drawerBody.innerHTML = html;
@@ -1601,7 +1631,8 @@ console.log('[PIM] boot', {
   hasAuth: !!auth,
   hasDb: !!db,
   inventoryPath: PATHS.inventory,
-  movementsPath: PATHS.stockMovements
+  movementsPath: PATHS.stockMovements,
+  locationsPath: PATHS.locations
 });
 </script>
 </body>
