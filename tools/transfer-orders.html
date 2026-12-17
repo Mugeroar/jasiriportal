@@ -673,8 +673,9 @@ import {
   requestApproval, decideApproval,
   adjustStock
 } from '../core.js';
-import { db } from '../firebase-config.js';
+import { auth, db } from '../firebase-config.js';
 import { ref, push, set, update, remove, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 
 /* ============ TRANSFERS PATH ============ */
 const TRANSFERS_PATH = PATHS.transfers || 'jasiri_portal/shared/transfers';
@@ -682,6 +683,7 @@ const TRANSFERS_PATH = PATHS.transfers || 'jasiri_portal/shared/transfers';
 /* ============ STATE ============ */
 let currentUserObj = null;
 let currentRole = 'operations';
+let booted = false;
 let transfers = [];
 let locations = [];
 let inventory = [];
@@ -707,57 +709,19 @@ const COLUMNS = [
   { key: 'createdByEmail', label: 'By',   sortable: false }
 ];
 
-/* ============ AUTH / CHROME ============ */
-requireAuth(async (user, role) => {
-  currentUserObj = user;
-  currentRole = role;
-  buildTopbar(user, role);
-  mountConstellation('constellation');
-  attachStaticListeners();
-  await Promise.all([loadLocations(), loadInventory()]);
-});
+/* ============================================================
+   BOOT — runs immediately, before auth resolves
+   ============================================================ */
+window.__jasiriReady = false;
 
-/* ============ TOPBAR (self-contained, no renderTopbar) ============ */
-function buildTopbar(user, role){
-  // Nav links
-  const nav = document.getElementById('tbNav');
-  if (nav){
-    const order = ['efh','esh','eph','erh','prh','elh','emh'];
-    nav.innerHTML = order.map(code => {
-      const m = MODULES[code];
-      if (!m) return '';
-      const active = code === 'erh';
-      return '<a class="tb-nav-link ' + (active ? 'active' : '') + '" href="' + m.href + '" title="' + escapeHtml(m.name) + '">' +
-        '<i class="fas ' + m.icon + '"></i><span>' + escapeHtml(m.code) + '</span></a>';
-    }).join('');
-  }
-  // User meta
-  const name = (user && (user.displayName || (user.email || '').split('@')[0])) || 'User';
-  const email = (user && user.email) || '';
-  const initials = initialsFrom(name, email);
-  const nameEl = document.getElementById('tbName');
-  const roleEl = document.getElementById('tbRole');
-  const avEl = document.getElementById('tbAvatar');
-  if (nameEl) nameEl.textContent = name;
-  if (roleEl) roleEl.textContent = role === 'admin' ? 'Administrator' : 'Operations Manager';
-  if (avEl) avEl.textContent = initials;
-  // Sign out
-  const out = document.getElementById('tbSignout');
-  if (out) addListener(out, 'click', doSignOut);
-  // Clock
-  const clock = document.getElementById('tbClock');
-  if (clock){
-    const tick = () => {
-      const d = new Date();
-      clock.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
-        .map(n => String(n).padStart(2,'0')).join(':');
-    };
-    tick();
-    setInterval(tick, 1000);
-  }
-}
+// 1) Wire all static UI listeners right now. Buttons must always respond.
+attachStaticListeners();
+mountConstellation('constellation');
 
-/* ============ SUBSCRIPTIONS ============ */
+// 2) Render topbar nav immediately with placeholder user.
+buildTopbar(null, 'operations');
+
+// 3) Subscribe to live data right now — data will populate when auth is ready.
 subscribe(TRANSFERS_PATH, items => {
   transfers = items.map(t => Object.assign({}, t, {
     createdAt: t.createdAt || 0,
@@ -782,6 +746,96 @@ subscribe(PATHS.inventory, items => {
 subscribe(PATHS.approvals, items => {
   approvals = items.map(a => Object.assign({}, a, { status: (a.status || 'pending').toLowerCase() }));
 });
+
+/* ============================================================
+   AUTH — try requireAuth first, fall back to direct listener
+   ============================================================ */
+let authResolved = false;
+
+function onUserReady(user, role){
+  if (authResolved) return;
+  authResolved = true;
+  currentUserObj = user || null;
+  currentRole = role || 'operations';
+  buildTopbar(user, currentRole);
+  loadLocations();
+  loadInventory();
+  booted = true;
+  window.__jasiriReady = true;
+  try { document.documentElement.dataset.auth = 'ready'; } catch(e){}
+}
+
+// Primary path: core.js's requireAuth (also writes presence, sets up lifecycle)
+try {
+  requireAuth((user, role) => onUserReady(user, role));
+} catch(e){
+  console.warn('[transfer] requireAuth threw, falling back', e);
+}
+
+// Safety net: if requireAuth never fires within 3s, resolve auth directly.
+setTimeout(() => {
+  if (authResolved) return;
+  console.warn('[transfer] requireAuth did not fire in time — using direct listener');
+  onAuthStateChanged(auth, async user => {
+    if (authResolved) return;
+    if (!user){
+      // core.js normally redirects on no user; do it ourselves too
+      window.location.replace('index.html');
+      return;
+    }
+    let role = 'operations';
+    try {
+      const snap = await get(ref(db, PATHS.roles + '/' + user.uid));
+      if (snap && snap.exists()){
+        const v = snap.val();
+        const r = v && (v.role || v);
+        if (r === 'admin' || r === 'operations') role = r;
+      }
+    } catch(e){}
+    onUserReady(user, role);
+  });
+}, 3000);
+
+/* ============ TOPBAR ============ */
+function buildTopbar(user, role){
+  const nav = document.getElementById('tbNav');
+  if (nav){
+    const order = ['efh','esh','eph','erh','prh','elh','emh'];
+    nav.innerHTML = order.map(code => {
+      const m = MODULES[code];
+      if (!m) return '';
+      const active = code === 'erh';
+      return '<a class="tb-nav-link ' + (active ? 'active' : '') + '" href="' + m.href + '" title="' + escapeHtml(m.name) + '">' +
+        '<i class="fas ' + m.icon + '"></i><span>' + escapeHtml(m.code) + '</span></a>';
+    }).join('');
+  }
+  const name = (user && (user.displayName || (user.email || '').split('@')[0])) || 'Signing in…';
+  const email = (user && user.email) || '';
+  const initials = user ? initialsFrom(name, email) : '…';
+  const nameEl = document.getElementById('tbName');
+  const roleEl = document.getElementById('tbRole');
+  const avEl = document.getElementById('tbAvatar');
+  if (nameEl) nameEl.textContent = name;
+  if (roleEl) roleEl.textContent = role === 'admin' ? 'Administrator' : (user ? 'Operations Manager' : '—');
+  if (avEl) avEl.textContent = initials;
+
+  const out = document.getElementById('tbSignout');
+  if (out && !out.dataset.wired){
+    out.dataset.wired = '1';
+    addListener(out, 'click', doSignOut);
+  }
+  const clock = document.getElementById('tbClock');
+  if (clock && !clock.dataset.wired){
+    clock.dataset.wired = '1';
+    const tick = () => {
+      const d = new Date();
+      clock.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(n => String(n).padStart(2,'0')).join(':');
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+}
 
 /* ============ HELPERS ============ */
 function normalizeLines(lines){
@@ -988,63 +1042,85 @@ function locationName(key){
 
 /* ============ STATIC LISTENERS ============ */
 function attachStaticListeners(){
-  addListener(document.getElementById('dataHead'), 'click', e => {
-    const th = e.target.closest('th[data-sort]');
-    if (!th) return;
-    const key = th.dataset.sort;
-    sort = { col: key, dir: (sort.col === key && sort.dir === 'desc') ? 'asc' : 'desc' };
-    renderTable();
-  });
+  // Guard: only attach once
+  if (window.__transferListenersAttached) return;
+  window.__transferListenersAttached = true;
 
-  addListener(document.getElementById('dataBody'), 'click', e => {
-    const row = e.target.closest('tr[data-key]');
-    if (!row) return;
-    const t = transfers.find(x => x._key === row.dataset.key);
-    if (t) openDrawer(t);
-  });
+  const dataHead = document.getElementById('dataHead');
+  if (dataHead){
+    addListener(dataHead, 'click', e => {
+      const th = e.target.closest('th[data-sort]');
+      if (!th) return;
+      const key = th.dataset.sort;
+      sort = { col: key, dir: (sort.col === key && sort.dir === 'desc') ? 'asc' : 'desc' };
+      renderTable();
+    });
+  }
 
-  addListener(document.getElementById('filterStatus'), 'change', e => { filters.status = e.target.value || ''; renderTable(); });
-  addListener(document.getElementById('filterFrom'), 'change', e => { filters.from = e.target.value || ''; renderTable(); });
-  addListener(document.getElementById('filterTo'), 'change', e => { filters.to = e.target.value || ''; renderTable(); });
-  addListener(document.getElementById('filterSearch'), 'input', e => { filters.q = e.target.value || ''; renderTable(); });
-  addListener(document.getElementById('resetFilters'), 'click', () => {
+  const dataBody = document.getElementById('dataBody');
+  if (dataBody){
+    addListener(dataBody, 'click', e => {
+      const row = e.target.closest('tr[data-key]');
+      if (!row) return;
+      const t = transfers.find(x => x._key === row.dataset.key);
+      if (t) openDrawer(t);
+    });
+  }
+
+  const fs = document.getElementById('filterStatus');
+  if (fs) addListener(fs, 'change', e => { filters.status = e.target.value || ''; renderTable(); });
+  const ff = document.getElementById('filterFrom');
+  if (ff) addListener(ff, 'change', e => { filters.from = e.target.value || ''; renderTable(); });
+  const ft = document.getElementById('filterTo');
+  if (ft) addListener(ft, 'change', e => { filters.to = e.target.value || ''; renderTable(); });
+  const fq = document.getElementById('filterSearch');
+  if (fq) addListener(fq, 'input', e => { filters.q = e.target.value || ''; renderTable(); });
+
+  const resetBtn = document.getElementById('resetFilters');
+  if (resetBtn) addListener(resetBtn, 'click', () => {
     filters = { status: '', from: '', to: '', q: '' };
     ['filterStatus','filterFrom','filterTo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     const s = document.getElementById('filterSearch'); if (s) s.value = '';
     renderTable();
   });
 
-  addListener(document.getElementById('addBtn'), 'click', () => openModal(null));
+  const addBtn = document.getElementById('addBtn');
+  if (addBtn) addListener(addBtn, 'click', () => openModal(null));
 
-  /* ---- EXPORT MENU (robust) ---- */
+  /* ---- EXPORT MENU ---- */
   const exportWrap = document.getElementById('exportWrap');
   const exportBtn = document.getElementById('exportBtn');
   const exportMenu = document.getElementById('exportMenu');
 
   function closeExport(){
+    if (!exportWrap) return;
     exportWrap.classList.remove('open');
-    exportBtn.setAttribute('aria-expanded', 'false');
+    if (exportBtn) exportBtn.setAttribute('aria-expanded', 'false');
   }
   function toggleExport(){
+    if (!exportWrap) return;
     const open = exportWrap.classList.toggle('open');
-    exportBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (exportBtn) exportBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
-  addListener(exportBtn, 'click', e => {
-    e.preventDefault();
-    e.stopPropagation();
-    toggleExport();
-  });
-  // close on any click outside the wrap — capture phase so it fires before button
+  if (exportBtn){
+    addListener(exportBtn, 'click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleExport();
+    });
+  }
   document.addEventListener('click', e => {
-    if (!exportWrap.contains(e.target)) closeExport();
+    if (exportWrap && !exportWrap.contains(e.target)) closeExport();
   }, true);
-  addListener(exportMenu, 'click', e => {
-    const item = e.target.closest('.export-item');
-    if (!item) return;
-    e.stopPropagation();
-    closeExport();
-    doExport(item.dataset.fmt);
-  });
+  if (exportMenu){
+    addListener(exportMenu, 'click', e => {
+      const item = e.target.closest('.export-item');
+      if (!item) return;
+      e.stopPropagation();
+      closeExport();
+      doExport(item.dataset.fmt);
+    });
+  }
   addListener(document, 'keydown', e => {
     if (e.key === 'Escape') closeExport();
   });
@@ -1160,6 +1236,10 @@ const linesBody = document.getElementById('linesBody');
 const linesEmpty = document.getElementById('linesEmpty');
 
 async function openModal(existing){
+  if (!currentUserObj){
+    toast('Still signing in — please wait a moment.');
+    return;
+  }
   editingKey = existing ? existing._key : null;
   pendingLines = existing ? (existing.lines || []).slice() : [];
   modalError.classList.remove('show');
@@ -1246,6 +1326,10 @@ function showModalError(msg){
 
 async function saveTransfer(asDraft){
   modalError.classList.remove('show');
+  if (!currentUserObj){
+    showModalError('Not signed in yet — please wait a moment and try again.');
+    return;
+  }
   const number = document.getElementById('fNumber').value.trim();
   const from = document.getElementById('fFrom').value;
   const to = document.getElementById('fTo').value;
@@ -1426,11 +1510,13 @@ function renderDrawerFoot(t){
   wire('d_close', closeDrawer);
   wire('d_edit', () => { closeDrawer(); openModal(t); });
   wire('d_delete', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
     if (!confirm('Delete this draft transfer?')) return;
     try { await remove(ref(db, TRANSFERS_PATH + '/' + t._key)); toast('Draft deleted'); closeDrawer(); }
     catch(e){ toast('Could not delete'); }
   });
   wire('d_request', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
     try {
       await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'requested', requestedAt: Date.now() });
       await requestApproval({
@@ -1444,8 +1530,9 @@ function renderDrawerFoot(t){
     } catch(e){ toast('Could not request'); }
   });
   wire('d_approve', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
     try {
-      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'approved', approvedAt: Date.now(), approvedBy: currentUserObj ? currentUserObj.uid : null });
+      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'approved', approvedAt: Date.now(), approvedBy: currentUserObj.uid });
       await addAudit({ module: 'erh', action: 'transfer.approved', detail: t.number + ' approved', reference: t.number });
       const ap = approvals.find(a => a.reference === t.number && a.status === 'pending');
       if (ap) { try { await decideApproval(ap._key, 'approved'); } catch(e){} }
@@ -1453,6 +1540,7 @@ function renderDrawerFoot(t){
     } catch(e){ toast('Could not approve'); }
   });
   wire('d_reject', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
     try {
       await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'rejected', rejectedAt: Date.now() });
       await addAudit({ module: 'erh', action: 'transfer.rejected', detail: t.number + ' rejected', reference: t.number });
@@ -1462,6 +1550,7 @@ function renderDrawerFoot(t){
     } catch(e){ toast('Could not reject'); }
   });
   wire('d_cancel', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
     try {
       await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'cancelled', cancelledAt: Date.now() });
       await addAudit({ module: 'erh', action: 'transfer.cancelled', detail: t.number + ' cancelled', reference: t.number });
@@ -1469,6 +1558,7 @@ function renderDrawerFoot(t){
     } catch(e){ toast('Could not cancel'); }
   });
   wire('d_dispatch', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
     try {
       await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'in-transit', dispatchedAt: Date.now() });
       await addAudit({ module: 'erh', action: 'transfer.dispatched', detail: t.number + ' dispatched', reference: t.number });
@@ -1476,6 +1566,7 @@ function renderDrawerFoot(t){
     } catch(e){ toast('Could not dispatch'); }
   });
   wire('d_receive', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
     if (!confirm('Mark as received? Stock will move from ' + locationName(t.from) + ' to ' + locationName(t.to) + '.')) return;
     try {
       const invSnap = await get(ref(db, PATHS.inventory));
@@ -1565,7 +1656,7 @@ addListener(document, 'keydown', e => {
   }
 });
 
-/* ============ BOOT ============ */
+/* ============ BOOT LOADERS ============ */
 async function loadLocations(){
   try {
     const snap = await get(ref(db, PATHS.locations));
@@ -1582,7 +1673,13 @@ async function loadInventory(){
   } catch(e){ inventory = []; }
 }
 
-})();
+/* ============ DIAGNOSTIC (visible in console) ============ */
+console.log('[TransferOrders] boot', {
+  hasRequireAuth: typeof requireAuth,
+  hasAuth: !!auth,
+  hasDb: !!db,
+  path: TRANSFERS_PATH
+});
 </script>
 </body>
 </html>
