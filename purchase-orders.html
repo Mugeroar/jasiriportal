@@ -260,6 +260,9 @@
   .status-badge.rejected{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
   .status-badge.partial{background:rgba(95,217,194,.12);color:#5fd9c2;border:1px solid rgba(95,217,194,.35)}
 
+  .loc-pill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:rgba(244,241,234,.85)}
+  .loc-pill i{font-size:9px;color:var(--orange)}
+
   .row-actions{display:flex;gap:5px;justify-content:flex-end}
   .row-btn{
     width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);
@@ -581,6 +584,8 @@
       </select>
       <label for="filterSupplier">Supplier</label>
       <select id="filterSupplier"><option value="">All</option></select>
+      <label for="filterLocation">Location</label>
+      <select id="filterLocation"><option value="">All</option></select>
       <label for="filterSearch">Search</label>
       <input id="filterSearch" type="search" placeholder="number / ref / supplier" style="min-width:180px">
       <span class="spacer"></span>
@@ -649,6 +654,19 @@
         <div class="m-field">
           <label for="fDueDate">Expected delivery date</label>
           <input class="m-input" id="fDueDate" type="date">
+        </div>
+      </div>
+
+      <div class="m-grid">
+        <div class="m-field">
+          <label for="fLocation">Deliver to location</label>
+          <select class="m-input" id="fLocation">
+            <option value="unassigned">Unassigned</option>
+          </select>
+        </div>
+        <div class="m-field">
+          <label>&nbsp;</label>
+          <div style="font-size:10.5px;color:rgba(244,241,234,.45);line-height:1.5;padding:6px 2px">Stock received from this PO will post to the selected location.</div>
         </div>
       </div>
 
@@ -723,8 +741,10 @@ let currentRole = 'operations';
 let purchases = [];
 let suppliers = [];
 let inventory = [];
+let locations = [];         // DB-backed locations from PATHS.locations
+let dbLocations = [];       // raw from Firebase
 let approvals = [];
-let filters = { status: '', paid: '', supplier: '', q: '' };
+let filters = { status: '', paid: '', supplier: '', location: '', q: '' };
 let sort = { col: 'createdAt', dir: 'desc' };
 let selected = new Set();
 let openKey = null;
@@ -733,6 +753,26 @@ let editingKey = null;
 let pendingLines = [];
 let numberCounterCache = {};
 
+/* ============ CANONICAL LOCATIONS (FALLBACK) ============ */
+const CANONICAL_LOCATIONS = ['nairobi','mombasa','kisumu','eldoret','unassigned'];
+function titleCase(s){
+  s = String(s || '');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function locationLabel(key){
+  if (!key) return '—';
+  const k = String(key).toLowerCase();
+  const hit = dbLocations.find(l => l._key === k);
+  if (hit && hit.name) return hit.name;
+  return titleCase(key);
+}
+function locationName(key){
+  if (!key) return '—';
+  const k = String(key).toLowerCase();
+  const found = locations.find(x => x._key === k);
+  return found ? found.name : locationLabel(key);
+}
+
 /* ============ COLUMNS ============ */
 const COLUMNS = [
   { key: 'number',     label: 'PO #',      sortable: true },
@@ -740,6 +780,7 @@ const COLUMNS = [
   { key: 'amount',     label: 'Amount',    sortable: true, align: 'right' },
   { key: 'status',     label: 'Status',    sortable: true },
   { key: 'paid',       label: 'Paid',      sortable: true },
+  { key: 'locationName', label: 'Location', sortable: true },
   { key: 'dueDate',    label: 'Due',       sortable: true },
   { key: 'createdAt',  label: 'Created',   sortable: true }
 ];
@@ -763,6 +804,8 @@ subscribe(PATHS.purchases, items => {
     status: (p.status || (p.paid ? 'received' : 'ordered')).toLowerCase(),
     source: (p.source || 'eph').toLowerCase(),
     priority: (p.priority || 'normal').toLowerCase(),
+    location: (p.location || 'unassigned').toString().toLowerCase(),
+    locationName: locationLabel(p.location || 'unassigned'),
     lines: normalizeLines(p.lines)
   }));
   recompute();
@@ -781,26 +824,68 @@ subscribe(PATHS.inventory, items => {
     sku: String(i.sku || '').trim(),
     name: String(i.name || '').trim(),
     quantity: Number(i.quantity) || 0,
-    unitCost: Number(i.unitCost) || 0
+    unitCost: Number(i.unitCost) || 0,
+    location: (i.location || 'unassigned').toString().toLowerCase()
   }));
+  rebuildLocationList();
+  refreshLocationSelects();
   if (pendingLines.length) renderLinesEditor();
 });
-/* ---------- LIVE STORES (from dashboard/locations) ---------- */
+
+/* ---------- LOCATIONS FROM FIREBASE (source of truth) ---------- */
 subscribe(PATHS.locations, items => {
-  locations = items
+  dbLocations = items
     .filter(l => l && (l.name || l._key))
     .map(l => ({
-      _key: l._key,
-      name: String(l.name || l._key).trim(),
+      _key: String(l._key || l.name || '').toLowerCase(),
+      name: String(l.name || l._key || '').trim(),
       status: (l.status || 'online').toLowerCase()
     }))
+    .filter(l => l._key)
     .sort((a, b) => a.name.localeCompare(b.name));
+  rebuildLocationList();
+  refreshLocationSelects();
+  // Refresh purchases' locationName fields now that we know the DB names
+  purchases = purchases.map(p => Object.assign({}, p, {
+    locationName: locationLabel(p.location || 'unassigned')
+  }));
+  recompute();
 });
 
 subscribe(PATHS.approvals, items => {
   approvals = items.map(a => Object.assign({}, a, { status: (a.status || 'pending').toLowerCase() }));
   recompute();
 });
+
+/* ============ LOCATION LIST BUILDER ============ */
+function rebuildLocationList(){
+  const seen = new Set();
+  const ordered = [];
+
+  dbLocations.forEach(l => {
+    if (!l._key || seen.has(l._key)) return;
+    seen.add(l._key);
+    ordered.push({ _key: l._key, name: l.name });
+  });
+
+  CANONICAL_LOCATIONS.forEach(k => {
+    if (seen.has(k)) return;
+    seen.add(k);
+    ordered.push({ _key: k, name: locationLabel(k) });
+  });
+
+  const found = [];
+  inventory.forEach(it => {
+    const k = (it.location || '').toLowerCase();
+    if (k && !seen.has(k)){ seen.add(k); found.push(k); }
+  });
+  found.sort();
+  found.forEach(k => {
+    ordered.push({ _key: k, name: locationLabel(k) });
+  });
+
+  locations = ordered;
+}
 
 /* ============ AUTH ============ */
 let authResolved = false;
@@ -970,8 +1055,9 @@ function applyFilters(list){
     if (filters.paid === 'paid' && !p.paid) return false;
     if (filters.paid === 'unpaid' && p.paid) return false;
     if (filters.supplier && (p.supplierId || '') !== filters.supplier && (p.supplier || '') !== filters.supplier) return false;
+    if (filters.location && (p.location || 'unassigned') !== filters.location) return false;
     if (q){
-      const hay = [p.number, p.supplier, p.reference, p.notes].filter(Boolean).join(' ').toLowerCase();
+      const hay = [p.number, p.supplier, p.reference, p.notes, p.locationName].filter(Boolean).join(' ').toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
     return true;
@@ -988,6 +1074,7 @@ function sortList(list, s){
       case 'status':    return String(a.status || '').localeCompare(String(b.status || '')) * dir;
       case 'number':    return String(a.number || '').localeCompare(String(b.number || '')) * dir;
       case 'supplier':  return String(a.supplier || '').localeCompare(String(b.supplier || '')) * dir;
+      case 'locationName': return String(a.locationName || '').localeCompare(String(b.locationName || '')) * dir;
       default:          return String(a[s.col] == null ? '' : a[s.col]).localeCompare(String(b[s.col] == null ? '' : b[s.col])) * dir;
     }
   });
@@ -1039,6 +1126,7 @@ function renderTable(){
     const approvalBadge = ap
       ? '<span class="status-badge ' + (ap.status === 'approved' ? 'approved' : ap.status === 'rejected' ? 'rejected' : 'pending') + '" style="margin-left:6px">' + escapeHtml(ap.status) + '</span>'
       : '';
+    const locDisplay = p.locationName || locationLabel(p.location || 'unassigned');
     return '<tr data-key="' + key + '" class="' + (isSel ? 'selected' : '') + '" style="cursor:pointer">' +
       '<td class="check-col"><input type="checkbox" class="row-check" data-check="' + key + '"' + (isSel ? ' checked' : '') + ' aria-label="Select"></td>' +
       '<td><b style="font-family:ui-monospace,monospace;color:var(--orange);font-size:11px;letter-spacing:.4px">' + escapeHtml(p.number || '—') + '</b></td>' +
@@ -1046,6 +1134,7 @@ function renderTable(){
       '<td class="num">' + escapeHtml(kesFull(p.amount)) + '</td>' +
       '<td>' + statusBadge(st) + partialBadge + approvalBadge + '</td>' +
       '<td>' + (p.paid ? '<span class="status-badge paid">paid</span>' : '<span class="status-badge unpaid">unpaid</span>') + '</td>' +
+      '<td><span class="loc-pill"><i class="fas fa-location-dot"></i>' + escapeHtml(locDisplay) + '</span></td>' +
       '<td>' + escapeHtml(p.dueDate ? fmtDate(p.dueDate) : '—') + '</td>' +
       '<td>' + escapeHtml(relTime(p.createdAt)) + '</td>' +
       '<td><div class="row-actions">' +
@@ -1093,7 +1182,7 @@ function updateBulkBar(){
   bar.classList.toggle('show', n > 0);
 }
 
-/* ============ SUPPLIER SELECTS ============ */
+/* ============ SUPPLIER / LOCATION SELECTS ============ */
 function refreshSupplierSelects(){
   const modalSel = document.getElementById('fSupplier');
   const filterSel = document.getElementById('filterSupplier');
@@ -1110,6 +1199,26 @@ function refreshSupplierSelects(){
     const fcur = filterSel.value;
     filterSel.innerHTML = '<option value="">All</option>' + opts;
     if (fcur) filterSel.value = fcur;
+  }
+}
+
+function refreshLocationSelects(){
+  const modalSel = document.getElementById('fLocation');
+  const filterSel = document.getElementById('filterLocation');
+  const opts = locations.map(l =>
+    '<option value="' + escapeHtml(l._key) + '">' + escapeHtml(l.name) + '</option>'
+  ).join('');
+
+  if (modalSel){
+    const cur = modalSel.value;
+    modalSel.innerHTML = opts;
+    if (cur && Array.from(modalSel.options).some(o => o.value === cur)) modalSel.value = cur;
+    else if (locations.some(l => l._key === 'unassigned')) modalSel.value = 'unassigned';
+  }
+  if (filterSel){
+    const cur = filterSel.value;
+    filterSel.innerHTML = '<option value="">All</option>' + opts;
+    if (cur && Array.from(filterSel.options).some(o => o.value === cur)) filterSel.value = cur;
   }
 }
 
@@ -1158,12 +1267,14 @@ function attachStaticListeners(){
   if (fp) addListener(fp, 'change', e => { filters.paid = e.target.value || ''; renderTable(); });
   const fsup = document.getElementById('filterSupplier');
   if (fsup) addListener(fsup, 'change', e => { filters.supplier = e.target.value || ''; renderTable(); });
+  const floc = document.getElementById('filterLocation');
+  if (floc) addListener(floc, 'change', e => { filters.location = e.target.value || ''; renderTable(); });
   const fq = document.getElementById('filterSearch');
   if (fq) addListener(fq, 'input', e => { filters.q = e.target.value || ''; renderTable(); });
   const resetBtn = document.getElementById('resetFilters');
   if (resetBtn) addListener(resetBtn, 'click', () => {
-    filters = { status: '', paid: '', supplier: '', q: '' };
-    ['filterStatus','filterPaid','filterSupplier'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    filters = { status: '', paid: '', supplier: '', location: '', q: '' };
+    ['filterStatus','filterPaid','filterSupplier','filterLocation'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     const s = document.getElementById('filterSearch'); if (s) s.value = '';
     renderTable();
   });
@@ -1313,7 +1424,7 @@ function downloadBlob(filename, mime, data){
 function exportRows(){
   const filtered = applyFilters(purchases);
   const sorted = sortList(filtered, sort);
-  const rows = [['PO #','Supplier','Amount (KES)','Status','Paid','Due','Created','Received Qty','Total Qty','Line Count','Reference']];
+  const rows = [['PO #','Supplier','Amount (KES)','Status','Paid','Location','Due','Created','Received Qty','Total Qty','Line Count','Reference']];
   sorted.forEach(p => {
     rows.push([
       p.number || '',
@@ -1321,6 +1432,7 @@ function exportRows(){
       p.amount,
       p.status || '',
       p.paid ? 'paid' : 'unpaid',
+      p.locationName || locationLabel(p.location || 'unassigned'),
       p.dueDate ? fmtDate(p.dueDate) : '',
       p.createdAt ? fmtDateTime(p.createdAt) : '',
       totalReceived(p),
@@ -1347,6 +1459,8 @@ function doExport(fmt){
     const sorted = sortList(filtered, sort).map(p => ({
       number: p.number, supplier: p.supplier, amount: p.amount,
       status: p.status, paid: !!p.paid, paidAt: p.paidAt || null,
+      location: p.location || 'unassigned',
+      locationName: p.locationName || locationLabel(p.location || 'unassigned'),
       dueDate: p.dueDate || null, createdAt: p.createdAt,
       reference: p.reference || null,
       lines: (p.lines || []).map(l => ({
@@ -1390,6 +1504,7 @@ async function openModal(existing){
   document.getElementById('modalTitle').innerHTML = existing ? 'Edit <span>draft</span>' : 'New <span>purchase order</span>';
   document.getElementById('poForm').reset();
   refreshSupplierSelects();
+  refreshLocationSelects();
 
   const numField = document.getElementById('fNumber');
   if (existing && existing.number){ numField.value = existing.number; }
@@ -1403,6 +1518,7 @@ async function openModal(existing){
     document.getElementById('fSupplier').value = existing.supplierId || '';
     document.getElementById('fPriority').value = existing.priority || 'normal';
     document.getElementById('fReference').value = existing.reference || '';
+    document.getElementById('fLocation').value = existing.location || 'unassigned';
     if (existing.dueDate){
       document.getElementById('fDueDate').value = new Date(existing.dueDate).toISOString().slice(0,10);
     }
@@ -1543,12 +1659,15 @@ async function savePO(asDraft){
   const priority = document.getElementById('fPriority').value;
   const reference = document.getElementById('fReference').value.trim();
   const dueStr = document.getElementById('fDueDate').value;
+  const location = (document.getElementById('fLocation').value || 'unassigned').toLowerCase();
   const notes = document.getElementById('fNotes').value.trim();
 
   if (!number || number === 'Generating…'){ showModalError('PO number is not ready yet — try again.'); return; }
   if (!supplierId){ showModalError('Select a supplier.'); return; }
   const supplier = suppliers.find(s => s._key === supplierId);
   if (!supplier){ showModalError('Supplier not found.'); return; }
+  // Location is optional; uncomment to require it:
+  // if (!location){ showModalError('Select a delivery location.'); return; }
 
   const cleanLines = pendingLines
     .map(l => ({
@@ -1575,6 +1694,7 @@ async function savePO(asDraft){
       await update(ref(db, PATHS.purchases + '/' + key), {
         number, supplier: supplier.name, supplierId: supplier._key,
         amount: total, priority, reference, notes, dueDate,
+        location, locationName: locationName(location),
         lines: linesToObj(cleanLines), status
       });
       await addAudit({ module: 'eph', action: 'po.updated', detail: number + ' updated', reference: number });
@@ -1583,6 +1703,7 @@ async function savePO(asDraft){
       const id = await createPurchaseOrder({
         supplier: supplier.name, supplierId: supplier._key,
         number, amount: total, status, priority, reference, notes, dueDate,
+        location, locationName: locationName(location),
         paid: false, lines: cleanLines
       });
       key = id;
@@ -1607,13 +1728,13 @@ addListener(document.getElementById('modalDraft'), 'click', () => savePO(true));
 addListener(document.getElementById('poForm'), 'submit', e => { e.preventDefault(); savePO(false); });
 
 /* ============ RECEIVE FLOW ============ */
-/* Opens a sub-drawer form to receive quantities per line */
 function openReceiveForm(po){
   const lines = po.lines || [];
   if (!lines.length){ toast('No lines to receive'); return; }
   let html = '<div class="drawer-kv">' +
     '<div class="kv"><label>PO</label><div class="v mono">' + escapeHtml(po.number || '—') + '</div></div>' +
     '<div class="kv"><label>Supplier</label><div class="v">' + escapeHtml(po.supplier || '—') + '</div></div>' +
+    '<div class="kv"><label>Deliver to</label><div class="v"><span class="loc-pill"><i class="fas fa-location-dot"></i>' + escapeHtml(locationName(po.location || 'unassigned')) + '</span></div></div>' +
     '</div>' +
     '<div class="drawer-section"><h5>Enter quantities to receive</h5>' +
     '<div id="receiveLines">';
@@ -1649,19 +1770,22 @@ function openReceiveForm(po){
     if (!anyReceived){ toast('Enter at least one qty'); return; }
     try {
       await update(ref(db, PATHS.purchases + '/' + po._key), updates);
-      // determine if fully received now
       const refreshed = await get(ref(db, PATHS.purchases + '/' + po._key));
       const freshPo = refreshed && refreshed.exists() ? refreshed.val() : null;
       const linesArr = normalizeLines(freshPo && freshPo.lines);
       const allFull = linesArr.every(l => (Number(l.receivedQty) || 0) >= (Number(l.qty) || 0));
 
-      // Post stock to inventory for the quantities received this round
+      // Post stock to inventory for the quantities received this round, into the PO's location
+      const postLocation = (po.location || 'unassigned').toLowerCase();
       for (let i = 0; i < lines.length; i++){
         const inp = document.querySelector('input[data-rqty="' + i + '"]');
         const q = inp ? (Number(inp.value) || 0) : 0;
         if (q > 0){
           try {
-            await postPurchaseToInventory({ lines: [{ sku: lines[i].sku, name: lines[i].name, qty: q, unitCost: lines[i].unitCost }] });
+            await postPurchaseToInventory({
+              location: postLocation,
+              lines: [{ sku: lines[i].sku, name: lines[i].name, qty: q, unitCost: lines[i].unitCost }]
+            });
           } catch(e){}
         }
       }
@@ -1676,7 +1800,7 @@ function openReceiveForm(po){
           source: 'eph'
         });
         await addAudit({ module: 'eph', action: 'po.received', detail: (po.supplier || 'PO') + ' — ' + kesFull(po.amount), reference: po.number || '' });
-        toast('PO received · stock posted');
+        toast('PO received · stock posted to ' + locationName(postLocation));
       } else {
         await addAudit({ module: 'eph', action: 'po.partially_received', detail: 'Partial receipt on ' + (po.number || ''), reference: po.number || '' });
         toast('Partial receipt posted');
@@ -1719,6 +1843,7 @@ function openDrawer(po){
   html += kv('Amount', kesFull(po.amount));
   html += kv('Status', statusBadge(po.status) + (partial ? ' <span class="status-badge partial" style="margin-left:6px">partial</span>' : ''), false, true);
   html += kv('Paid', po.paid ? '<span class="status-badge paid">paid</span>' : '<span class="status-badge unpaid">unpaid</span>', false, true);
+  html += kv('Deliver to', '<span class="loc-pill"><i class="fas fa-location-dot"></i>' + escapeHtml(locationName(po.location || 'unassigned')) + '</span>', false, true);
   if (po.reference) html += kv('Reference', po.reference, true);
   html += kv('Due', po.dueDate ? fmtDate(po.dueDate) : '—');
   html += kv('Created', po.createdAt ? fmtDateTime(po.createdAt) : '—');
@@ -1746,7 +1871,6 @@ function openDrawer(po){
     html += '</div>';
   }
 
-  // Approval section
   if (ap){
     html += '<div class="drawer-section"><h5>Approval</h5>';
     html += '<div class="drawer-kv">';
@@ -1763,12 +1887,10 @@ function openDrawer(po){
     html += '</div>';
   }
 
-  // Timeline
   html += '<div class="drawer-section"><h5>Timeline</h5><div id="d_timeline" class="timeline"><div class="timeline-empty">Loading…</div></div></div>';
 
   drawerBody.innerHTML = html;
 
-  // Foot buttons
   let foot = '';
   if (po.status === 'draft'){
     foot = '<button class="drawer-btn" id="d_edit"><i class="fas fa-pen"></i> Edit</button>' +
@@ -1833,7 +1955,6 @@ function openDrawer(po){
   wire('d_unpay', async () => { await handlePay(po._key, false); closeDrawer(); });
   wire('d_receive', () => openReceiveForm(po));
 
-  // approve/reject
   const approveBtn = document.getElementById('d_approve');
   const rejectBtn = document.getElementById('d_reject');
   if (approveBtn && ap){
@@ -1855,7 +1976,6 @@ function openDrawer(po){
     });
   }
 
-  // Timeline
   const timelineEl = document.getElementById('d_timeline');
   if (auditUnsub){ try { auditUnsub(); } catch(e){} auditUnsub = null; }
   if (po.number){
@@ -1905,7 +2025,8 @@ console.log('[PurchaseOrders] boot', {
   hasAuth: !!auth,
   hasDb: !!db,
   purchasesPath: PATHS.purchases,
-  suppliersPath: PATHS.suppliers
+  suppliersPath: PATHS.suppliers,
+  locationsPath: PATHS.locations
 });
 </script>
 </body>
