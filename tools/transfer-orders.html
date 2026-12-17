@@ -240,6 +240,7 @@
     display:grid;place-items:center;font-size:10px;transition:all .2s;
   }
   .row-btn:hover{background:rgba(95,217,194,.12);border-color:rgba(95,217,194,.4);color:var(--teal)}
+  .row-btn.overview:hover{background:rgba(245,196,81,.15);border-color:rgba(245,196,81,.5);color:var(--gold)}
 
   .empty{padding:30px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6}
   .empty i{display:block;font-size:22px;color:rgba(95,217,194,.35);margin-bottom:8px}
@@ -254,6 +255,7 @@
   .totals-strip .ts-item{display:flex;align-items:center;gap:6px}
   .totals-strip .ts-item i{font-size:10px;color:rgba(95,217,194,.7)}
 
+  /* modal */
   .modal-backdrop{
     position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.65);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
@@ -323,7 +325,6 @@
   .lines-table input:focus, .lines-table select:focus{border-color:rgba(95,217,194,.6);background:rgba(0,0,0,.55)}
   .lines-table input.num{text-align:right;font-variant-numeric:tabular-nums}
   .lines-table input[readonly]{background:rgba(0,0,0,.5);color:rgba(244,241,234,.7);cursor:not-allowed}
-  .lines-table select.appearance-none,
   .lines-table select.sku-select{
     appearance:none;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%235fd9c2'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");
@@ -352,6 +353,7 @@
   .m-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(95,217,194,.5)}
   .m-btn:disabled{opacity:.5;cursor:not-allowed}
 
+  /* drawer */
   .drawer-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);
     backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
     opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
@@ -428,6 +430,273 @@
   .drawer-btn.warn:hover{background:rgba(180,140,255,.12);border-color:rgba(180,140,255,.6);color:#fff}
   .drawer-btn:disabled{opacity:.45;cursor:not-allowed}
 
+  /* ============ OVERVIEW (full page, print-ready) ============ */
+  .overview-stage{
+    position:fixed;inset:0;z-index:110;
+    background:rgba(4,4,6,.92);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    display:flex;flex-direction:column;
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .3s ease, visibility .3s ease;
+    overflow-y:auto;
+  }
+  .overview-stage.open{opacity:1;visibility:visible;pointer-events:auto}
+  .overview-bar{
+    position:sticky;top:0;z-index:5;
+    display:flex;align-items:center;gap:12px;
+    padding:14px 26px;
+    background:rgba(10,10,12,.85);
+    border-bottom:1px solid rgba(95,217,194,.18);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  }
+  .overview-bar .ov-title{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+  .overview-bar .ov-title h3{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .overview-bar .ov-title h3 span{background:linear-gradient(120deg,#fff 20%,var(--teal) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .overview-bar .ov-title .ov-num{font-family:ui-monospace,monospace;font-size:11px;color:var(--teal);letter-spacing:.5px;padding:3px 9px;border-radius:6px;background:rgba(95,217,194,.10);border:1px solid rgba(95,217,194,.35)}
+  .overview-bar .ov-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0}
+
+  .ov-close{
+    width:34px;height:34px;border-radius:9px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+    color:rgba(244,241,234,.7);font-size:13px;cursor:pointer;
+    display:grid;place-items:center;transition:all .25s;flex-shrink:0;
+  }
+  .ov-close:hover{background:rgba(255,80,80,.12);border-color:rgba(255,80,80,.4);color:#ff8c8c}
+
+  .ov-export-wrap{position:relative;display:inline-block}
+  .ov-export-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 16px;border-radius:11px;border:1px solid rgba(255,255,255,.4);
+    background:linear-gradient(135deg,#a7f0e3 0%,var(--teal) 45%,#3ba99a 100%);
+    color:#0a0a0a;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;
+    box-shadow:0 10px 28px rgba(95,217,194,.35), inset 0 1px 0 rgba(255,255,255,.7);
+    transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
+  }
+  .ov-export-btn:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(95,217,194,.5)}
+  .ov-export-btn .caret{font-size:8px;opacity:.75;transition:transform .25s}
+  .ov-export-wrap.open .ov-export-btn .caret{transform:rotate(180deg)}
+
+  .ov-export-menu{
+    display:none !important;
+    position:absolute;top:calc(100% + 8px);right:0;min-width:220px;
+    background:linear-gradient(160deg,rgba(22,22,26,.99),rgba(12,12,14,.99));
+    border:1px solid rgba(95,217,194,.35);border-radius:14px;
+    box-shadow:0 20px 60px rgba(0,0,0,.75), 0 0 40px rgba(95,217,194,.10);
+    padding:6px;z-index:70;
+  }
+  .ov-export-wrap.open .ov-export-menu{display:block !important;animation:menuIn .18s ease}
+  .ov-export-item{
+    display:flex;align-items:center;gap:10px;width:100%;
+    padding:9px 11px;border-radius:9px;border:none;background:transparent;
+    color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.2px;
+    cursor:pointer;text-align:left;transition:background .2s,color .2s;
+  }
+  .ov-export-item:hover{background:rgba(95,217,194,.12);color:#fff}
+  .ov-export-item i{width:16px;color:var(--teal);font-size:11px;text-align:center}
+  .ov-export-item small{margin-left:auto;color:rgba(244,241,234,.4);font-size:9px;font-weight:500}
+
+  .ov-customize-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 14px;border-radius:11px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);
+    color:rgba(244,241,234,.85);font-size:12px;font-weight:600;letter-spacing:.3px;
+    cursor:pointer;transition:all .25s;
+  }
+  .ov-customize-btn:hover{background:rgba(245,196,81,.10);border-color:rgba(245,196,81,.45);color:#fff}
+  .ov-customize-btn i{font-size:11px;color:var(--gold)}
+
+  .overview-body{padding:28px 26px 60px;flex:1;display:flex;justify-content:center}
+  .overview-doc{
+    width:min(880px,100%);
+    background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.01) 55%,rgba(95,217,194,.025));
+    border:1px solid rgba(95,217,194,.20);
+    border-radius:18px;
+    box-shadow:0 30px 90px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.06);
+    padding:36px 40px 32px;
+    color:var(--text);
+  }
+  .overview-doc .od-letterhead{
+    display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+    padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.10);
+    margin-bottom:22px;
+  }
+  .overview-doc .od-brand{display:flex;align-items:center;gap:12px}
+  .overview-doc .od-mark{
+    width:44px;height:44px;border-radius:11px;
+    background:linear-gradient(145deg,var(--gold),var(--gold-3));
+    display:grid;place-items:center;
+    box-shadow:0 8px 24px rgba(245,196,81,.4), inset 0 1px 0 rgba(255,255,255,.6);
+  }
+  .overview-doc .od-mark i{font-size:19px;color:#0a0a0a}
+  .overview-doc .od-brand h1{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;letter-spacing:2px;line-height:1;background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .overview-doc .od-brand span{font-size:8px;letter-spacing:4px;color:var(--muted);display:block;margin-top:4px}
+
+  .overview-doc .od-doctype{text-align:right;font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:rgba(95,217,194,.85);font-weight:600}
+  .overview-doc .od-doctype b{display:block;font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;letter-spacing:.5px;color:#fff;text-transform:none;margin-top:4px}
+  .overview-doc .od-doctype .od-num{display:block;font-family:ui-monospace,monospace;font-size:12px;color:var(--teal);letter-spacing:.5px;margin-top:6px}
+
+  .overview-doc h2.od-section{
+    font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;
+    color:#fff;letter-spacing:.4px;margin:24px 0 10px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .overview-doc h2.od-section::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(95,217,194,.30),transparent)}
+  .overview-doc h2.od-section:first-child{margin-top:0}
+
+  .overview-doc .od-meta-grid{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:10px 24px;
+  }
+  .overview-doc .od-meta-item{display:flex;flex-direction:column;gap:3px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .overview-doc .od-meta-item .lbl{font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600}
+  .overview-doc .od-meta-item .val{font-size:12.5px;color:#fff;font-weight:500}
+  .overview-doc .od-meta-item .val.mono{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--teal);letter-spacing:.4px}
+
+  .overview-doc .od-route{
+    display:flex;align-items:center;gap:14px;
+    padding:16px 18px;border-radius:12px;
+    background:rgba(95,217,194,.06);border:1px solid rgba(95,217,194,.22);
+    margin-bottom:14px;
+  }
+  .overview-doc .od-route .od-loc{flex:1;min-width:0}
+  .overview-doc .od-route .od-loc .lbl{font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600;display:block;margin-bottom:4px}
+  .overview-doc .od-route .od-loc .nm{font-size:15px;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px}
+  .overview-doc .od-route .od-loc .nm i{color:var(--teal);font-size:11px}
+  .overview-doc .od-route .od-arrow{
+    width:38px;height:38px;border-radius:50%;
+    background:rgba(95,217,194,.14);border:1px solid rgba(95,217,194,.4);
+    display:grid;place-items:center;color:var(--teal);font-size:14px;flex-shrink:0;
+  }
+
+  .overview-doc table.od-lines{
+    width:100%;border-collapse:collapse;font-size:11.5px;
+    border:1px solid rgba(255,255,255,.08);border-radius:10px;overflow:hidden;
+  }
+  .overview-doc table.od-lines th{
+    text-align:left;padding:9px 12px;font-size:8.5px;letter-spacing:1.3px;text-transform:uppercase;
+    color:rgba(95,217,194,.85);font-weight:700;
+    background:rgba(95,217,194,.06);border-bottom:1px solid rgba(95,217,194,.20);
+  }
+  .overview-doc table.od-lines th.num,
+  .overview-doc table.od-lines td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .overview-doc table.od-lines td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:rgba(244,241,234,.9)}
+  .overview-doc table.od-lines tr:last-child td{border-bottom:none}
+  .overview-doc table.od-lines td.sku{font-family:ui-monospace,monospace;font-size:10.5px;color:var(--teal);font-weight:600;letter-spacing:.4px}
+  .overview-doc table.od-lines tfoot td{
+    padding:9px 12px;border-top:1px solid rgba(95,217,194,.25);
+    background:rgba(95,217,194,.05);font-weight:700;color:#fff;
+  }
+
+  .overview-doc .od-notes{
+    padding:14px 16px;border-radius:11px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+    font-size:12px;line-height:1.6;color:rgba(244,241,234,.85);
+    white-space:pre-wrap;
+  }
+
+  .overview-doc .od-flow{
+    display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px;
+  }
+  .overview-doc .od-flow-step{
+    padding:9px 8px;border-radius:9px;text-align:center;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+    font-size:9px;letter-spacing:.8px;text-transform:uppercase;font-weight:600;
+    color:rgba(244,241,234,.5);
+  }
+  .overview-doc .od-flow-step.done{background:rgba(61,220,132,.10);border-color:rgba(61,220,132,.4);color:#3ddc84}
+  .overview-doc .od-flow-step.current{background:rgba(95,217,194,.12);border-color:rgba(95,217,194,.5);color:var(--teal)}
+  .overview-doc .od-flow-step .when{display:block;font-size:8px;font-weight:500;letter-spacing:.2px;margin-top:2px;text-transform:none;opacity:.8}
+
+  .overview-doc .od-timeline{display:flex;flex-direction:column;gap:0;position:relative;padding-left:16px}
+  .overview-doc .od-timeline::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1px;background:linear-gradient(180deg,rgba(95,217,194,.35),rgba(95,217,194,.05))}
+  .overview-doc .od-timeline-item{position:relative;padding:5px 0 9px 10px;font-size:11px;line-height:1.5}
+  .overview-doc .od-timeline-item::before{content:"";position:absolute;left:-11px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 6px rgba(95,217,194,.7)}
+  .overview-doc .od-timeline-item .t-when{font-size:9px;color:rgba(244,241,234,.4);letter-spacing:.3px}
+  .overview-doc .od-timeline-item .t-what{color:#fff;font-weight:500}
+  .overview-doc .od-timeline-item .t-what b{color:var(--teal);font-weight:600}
+  .overview-doc .od-timeline-item .t-by{font-size:9.5px;color:rgba(244,241,234,.5);margin-top:1px}
+  .overview-doc .od-timeline-empty{font-size:11px;color:rgba(244,241,234,.4);font-style:italic;padding:8px 0}
+
+  .overview-doc .od-sign{
+    display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:34px;padding-top:20px;
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+  .overview-doc .od-sign .sig{display:flex;flex-direction:column;gap:26px}
+  .overview-doc .od-sign .sig .line{height:1px;background:rgba(255,255,255,.25)}
+  .overview-doc .od-sign .sig .lbl{font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600}
+  .overview-doc .od-sign .sig .nm{font-size:11px;color:rgba(244,241,234,.65)}
+
+  .overview-doc .od-foot{
+    margin-top:26px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);
+    display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+    font-size:9.5px;color:rgba(244,241,234,.4);letter-spacing:.3px;
+  }
+  .overview-doc .od-foot .od-foot-brand{color:rgba(95,217,194,.75);font-weight:600}
+
+  /* customize panel (inside overview) */
+  .ov-custom-panel{
+    position:fixed;top:0;right:0;bottom:0;z-index:120;
+    width:min(360px,100vw);
+    background:linear-gradient(160deg,rgba(22,22,26,.99),rgba(12,12,14,.99));
+    border-left:1px solid rgba(95,217,194,.35);
+    box-shadow:-20px 0 80px rgba(0,0,0,.75);
+    transform:translateX(100%);
+    transition:transform .35s cubic-bezier(.2,.7,.2,1);
+    display:flex;flex-direction:column;
+  }
+  .ov-custom-panel.open{transform:translateX(0)}
+  .ov-custom-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .ov-custom-head h4{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:#fff}
+  .ov-custom-head h4 span{background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .ov-custom-close{
+    width:30px;height:30px;border-radius:50%;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+    color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;
+    transition:all .25s;
+  }
+  .ov-custom-close:hover{background:rgba(95,217,194,.15);border-color:rgba(95,217,194,.5);color:var(--teal);transform:rotate(90deg)}
+  .ov-custom-body{padding:16px 20px;overflow-y:auto;flex:1}
+  .ov-custom-body::-webkit-scrollbar{width:6px}
+  .ov-custom-body::-webkit-scrollbar-thumb{background:rgba(95,217,194,.3);border-radius:3px}
+  .ov-custom-group{margin-bottom:18px}
+  .ov-custom-group h5{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(95,217,194,.8);font-weight:600;margin-bottom:9px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .ov-check{
+    display:flex;align-items:center;gap:10px;
+    padding:8px 10px;border-radius:9px;margin-bottom:5px;
+    background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);
+    cursor:pointer;transition:all .2s;font-size:11.5px;color:rgba(244,241,234,.85);
+  }
+  .ov-check:hover{background:rgba(95,217,194,.07);border-color:rgba(95,217,194,.3)}
+  .ov-check input[type="checkbox"]{
+    width:15px;height:15px;accent-color:#5fd9c2;cursor:pointer;flex-shrink:0;
+  }
+  .ov-check .ov-check-label{flex:1}
+  .ov-check .ov-check-hint{font-size:9.5px;color:rgba(244,241,234,.4);display:block;margin-top:1px}
+  .ov-custom-foot{
+    padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);
+    display:flex;gap:8px;flex-wrap:wrap;
+  }
+  .ov-custom-btn{
+    flex:1;min-width:100px;padding:10px;border-radius:10px;
+    border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);
+    color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;
+    cursor:pointer;transition:all .2s;
+  }
+  .ov-custom-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+
+  /* toast over overview */
+  .overview-toast{
+    position:fixed;bottom:26px;left:50%;transform:translate3d(-50%,20px,0);
+    background:rgba(20,20,22,.96);border:1px solid rgba(95,217,194,.4);
+    color:var(--text);padding:11px 20px;border-radius:12px;
+    font-size:12px;font-weight:500;letter-spacing:.3px;
+    box-shadow:0 14px 40px rgba(0,0,0,.6);opacity:0;pointer-events:none;
+    z-index:200;transition:opacity .3s,transform .3s;max-width:calc(100vw - 32px);text-align:center;
+  }
+  .overview-toast.show{opacity:1;transform:translate3d(-50%,0,0)}
+
   @media (max-width:1100px){
     .kpis{grid-template-columns:repeat(2,1fr)}
   }
@@ -435,11 +704,15 @@
     .tb-clock{display:none}
     .tb-user-meta{display:none}
     .tb-user{padding:4px}
+    .overview-doc{padding:26px 22px 24px}
   }
   @media (max-width:720px){
     .topbar{padding:10px 14px;gap:10px}
     .tb-nav{display:none}
     .m-grid, .m-grid.three{grid-template-columns:1fr}
+    .overview-doc .od-meta-grid{grid-template-columns:1fr}
+    .overview-doc .od-sign{grid-template-columns:1fr;gap:22px}
+    .overview-doc .od-flow{grid-template-columns:repeat(2,1fr)}
   }
   @media (max-width:560px){
     .main{padding:16px 14px 50px}
@@ -451,10 +724,24 @@
     .btn-add,.btn-export{padding:9px 14px;font-size:11px}
     .drawer{width:100vw}
     .modal{padding:18px 16px}
+    .overview-body{padding:18px 14px 40px}
+    .overview-doc{padding:20px 16px 18px}
+    .overview-bar{padding:12px 14px;gap:8px}
+    .overview-bar .ov-title h3{font-size:16px}
+    .ov-export-btn,.ov-customize-btn{padding:8px 12px;font-size:11px}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
     .orb{animation:none!important}
+  }
+
+  /* print — only the overview doc prints */
+  @media print{
+    body * { visibility: hidden !important; }
+    .overview-doc, .overview-doc * { visibility: visible !important; }
+    .overview-doc { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: none; background: #fff !important; color: #000 !important; }
+    .overview-stage { position: absolute !important; background: #fff !important; }
+    .overview-bar, .ov-close, .ov-export-wrap, .ov-customize-btn, .ov-custom-panel, .overview-toast { display: none !important; }
   }
 </style>
 </head>
@@ -501,7 +788,7 @@
       <span class="live-pill"><span class="dot"></span> LIVE</span>
       <div class="export-wrap" id="exportWrap">
         <button class="btn-export" id="exportBtn" type="button" aria-haspopup="true" aria-expanded="false">
-          <i class="fas fa-download"></i> Export <i class="fas fa-chevron-down caret"></i>
+          <i class="fas fa-download"></i> Export list <i class="fas fa-chevron-down caret"></i>
         </button>
         <div class="export-menu" id="exportMenu" role="menu">
           <button class="export-item" data-fmt="xlsx" type="button"><i class="fas fa-file-excel"></i> Excel <small>.xlsx</small></button>
@@ -672,6 +959,56 @@
   <div class="drawer-foot" id="drawerFoot"></div>
 </aside>
 
+<!-- ============ OVERVIEW (full page) ============ -->
+<div class="overview-stage" id="overviewStage" aria-hidden="true">
+  <div class="overview-bar">
+    <button class="ov-close" id="ovClose" type="button" aria-label="Close overview">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="ov-title">
+      <h3>Transfer <span>Overview</span></h3>
+      <span class="ov-num" id="ovNum">—</span>
+    </div>
+    <div class="ov-actions">
+      <button class="ov-customize-btn" id="ovCustomizeBtn" type="button">
+        <i class="fas fa-sliders"></i> Customize
+      </button>
+      <div class="ov-export-wrap" id="ovExportWrap">
+        <button class="ov-export-btn" id="ovExportBtn" type="button" aria-haspopup="true" aria-expanded="false">
+          <i class="fas fa-download"></i> Export <i class="fas fa-chevron-down caret"></i>
+        </button>
+        <div class="ov-export-menu" id="ovExportMenu" role="menu">
+          <button class="ov-export-item" data-fmt="pdf" type="button"><i class="fas fa-file-pdf"></i> PDF <small>.pdf</small></button>
+          <button class="ov-export-item" data-fmt="xlsx" type="button"><i class="fas fa-file-excel"></i> Excel <small>.xlsx</small></button>
+          <button class="ov-export-item" data-fmt="csv" type="button"><i class="fas fa-file-csv"></i> CSV <small>.csv</small></button>
+          <button class="ov-export-item" data-fmt="json" type="button"><i class="fas fa-file-code"></i> JSON <small>.json</small></button>
+          <button class="ov-export-item" data-fmt="txt" type="button"><i class="fas fa-file-lines"></i> Text <small>.txt</small></button>
+          <button class="ov-export-item" data-fmt="md" type="button"><i class="fas fa-file-markdown"></i> Markdown <small>.md</small></button>
+          <button class="ov-export-item" data-fmt="print" type="button"><i class="fas fa-print"></i> Print / Save as PDF <small>browser</small></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="overview-body" id="overviewBody">
+    <article class="overview-doc" id="overviewDoc"></article>
+  </div>
+</div>
+
+<!-- ============ CUSTOMIZE PANEL ============ -->
+<aside class="ov-custom-panel" id="ovCustomPanel" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="ov-custom-head">
+    <h4>Customize <span>export</span></h4>
+    <button class="ov-custom-close" id="ovCustomClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="ov-custom-body" id="ovCustomBody"></div>
+  <div class="ov-custom-foot">
+    <button class="ov-custom-btn" id="ovCustomReset" type="button"><i class="fas fa-rotate-left"></i> Reset</button>
+    <button class="ov-custom-btn" id="ovCustomDone" type="button"><i class="fas fa-check"></i> Done</button>
+  </div>
+</aside>
+
+<div class="overview-toast" id="overviewToast" role="status" aria-live="polite"></div>
+
 <script type="module">
 import {
   PATHS, MODULES, requireAuth, mountConstellation, doSignOut,
@@ -691,9 +1028,8 @@ const TRANSFERS_PATH = PATHS.transfers || 'jasiri_portal/shared/transfers';
 /* ============ STATE ============ */
 let currentUserObj = null;
 let currentRole = 'operations';
-let booted = false;
 let transfers = [];
-let locations = [];   // derived from inventory unique location values
+let locations = [];
 let inventory = [];
 let approvals = [];
 let filters = { status: '', from: '', to: '', q: '' };
@@ -704,6 +1040,53 @@ let editingKey = null;
 let pendingLines = [];
 let numberCounterCache = {};
 
+/* overview state */
+let overviewKey = null;
+let overviewAuditItems = [];
+let overviewAuditUnsub = null;
+
+/* export customization (persisted) */
+const EXPORT_PREFS_KEY = 'jasiri.transfer.overview.exportPrefs';
+const DEFAULT_EXPORT_PREFS = {
+  sections: {
+    letterhead: true,
+    meta: true,
+    route: true,
+    lines: true,
+    totals: true,
+    notes: true,
+    timeline: true,
+    signature: true,
+    footer: true
+  },
+  columns: {
+    sku: true,
+    name: true,
+    qty: true,
+    unit: true
+  }
+};
+let exportPrefs = loadExportPrefs();
+
+function loadExportPrefs(){
+  try {
+    const raw = localStorage.getItem(EXPORT_PREFS_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_EXPORT_PREFS));
+    const parsed = JSON.parse(raw);
+    const out = JSON.parse(JSON.stringify(DEFAULT_EXPORT_PREFS));
+    if (parsed && parsed.sections){
+      Object.keys(out.sections).forEach(k => { if (typeof parsed.sections[k] === 'boolean') out.sections[k] = parsed.sections[k]; });
+    }
+    if (parsed && parsed.columns){
+      Object.keys(out.columns).forEach(k => { if (typeof parsed.columns[k] === 'boolean') out.columns[k] = parsed.columns[k]; });
+    }
+    return out;
+  } catch(e){ return JSON.parse(JSON.stringify(DEFAULT_EXPORT_PREFS)); }
+}
+function saveExportPrefs(){
+  try { localStorage.setItem(EXPORT_PREFS_KEY, JSON.stringify(exportPrefs)); } catch(e){}
+}
+
 /* ============ CANONICAL LOCATIONS (from ERH) ============ */
 const CANONICAL_LOCATIONS = ['nairobi','mombasa','kisumu','eldoret','unassigned'];
 function titleCase(s){
@@ -712,11 +1095,7 @@ function titleCase(s){
 }
 function locationLabel(key){
   if (!key) return '—';
-  // If it's a canonical slug, pretty it up; otherwise show as-is
   return titleCase(key);
-}
-function locationKeyFromLabel(label){
-  return String(label || '').trim().toLowerCase();
 }
 
 /* ============ COLUMNS ============ */
@@ -733,7 +1112,7 @@ const COLUMNS = [
 ];
 
 /* ============================================================
-   BOOT — runs immediately, before auth resolves
+   BOOT
    ============================================================ */
 window.__jasiriReady = false;
 
@@ -741,7 +1120,6 @@ attachStaticListeners();
 mountConstellation('constellation');
 buildTopbar(null, 'operations');
 
-/* ---------- subscribe: transfers ---------- */
 subscribe(TRANSFERS_PATH, items => {
   transfers = items.map(t => Object.assign({}, t, {
     createdAt: t.createdAt || 0,
@@ -754,7 +1132,6 @@ subscribe(TRANSFERS_PATH, items => {
   recompute();
 });
 
-/* ---------- subscribe: inventory (ERH) — source of products AND locations ---------- */
 subscribe(PATHS.inventory, items => {
   inventory = items.map(i => Object.assign({}, i, {
     quantity: Number(i.quantity) || 0,
@@ -766,20 +1143,17 @@ subscribe(PATHS.inventory, items => {
     name: String(i.name || '').trim(),
     category: String(i.category || '').trim()
   }));
-  // Derive unique locations from inventory items, preserving canonical order
   const seen = new Set(CANONICAL_LOCATIONS);
   const found = [];
   inventory.forEach(it => {
     if (it.location && !seen.has(it.location)){ seen.add(it.location); found.push(it.location); }
   });
   const orderedKeys = CANONICAL_LOCATIONS.concat(found);
-  // Only include locations that actually exist (are in inventory) OR are canonical
   locations = orderedKeys.map(k => ({ _key: k, name: locationLabel(k) }));
   refreshLocationSelects();
   if (pendingLines.length) renderLinesEditor();
 });
 
-/* ---------- subscribe: approvals ---------- */
 subscribe(PATHS.approvals, items => {
   approvals = items.map(a => Object.assign({}, a, { status: (a.status || 'pending').toLowerCase() }));
 });
@@ -794,7 +1168,6 @@ function onUserReady(user, role){
   currentUserObj = user || null;
   currentRole = role || 'operations';
   buildTopbar(user, currentRole);
-  booted = true;
   window.__jasiriReady = true;
   try { document.documentElement.dataset.auth = 'ready'; } catch(e){}
 }
@@ -956,6 +1329,12 @@ function recompute(){
   setText('kpiPendingSub', pending ? 'draft / requested / approved' : 'nothing pending');
 
   renderTable();
+
+  // If overview is open, refresh it (in case the transfer changed)
+  if (overviewKey && document.getElementById('overviewStage').classList.contains('open')){
+    const t = transfers.find(x => x._key === overviewKey);
+    if (t) renderOverview(t);
+  }
 }
 
 /* ============ FILTERS / SORT ============ */
@@ -1044,7 +1423,8 @@ function renderTable(){
       '<td>' + escapeHtml(relTime(t.createdAt)) + '</td>' +
       '<td>' + escapeHtml(t.createdByEmail || '—') + '</td>' +
       '<td><div class="row-actions">' +
-        '<button class="row-btn" data-open="' + key + '" title="Open"><i class="fas fa-up-right-from-square"></i></button>' +
+        '<button class="row-btn overview" data-overview="' + key + '" title="Overview"><i class="fas fa-file-lines"></i></button>' +
+        '<button class="row-btn" data-open="' + key + '" title="Quick open"><i class="fas fa-up-right-from-square"></i></button>' +
       '</div></td>' +
     '</tr>';
   }).join('');
@@ -1119,6 +1499,13 @@ function attachStaticListeners(){
   const dataBody = document.getElementById('dataBody');
   if (dataBody){
     addListener(dataBody, 'click', e => {
+      const ovBtn = e.target.closest('[data-overview]');
+      if (ovBtn){
+        e.stopPropagation();
+        const t = transfers.find(x => x._key === ovBtn.dataset.overview);
+        if (t) openOverview(t);
+        return;
+      }
       const row = e.target.closest('tr[data-key]');
       if (!row) return;
       const t = transfers.find(x => x._key === row.dataset.key);
@@ -1146,7 +1533,7 @@ function attachStaticListeners(){
   const addBtn = document.getElementById('addBtn');
   if (addBtn) addListener(addBtn, 'click', () => openModal(null));
 
-  /* ---- EXPORT MENU ---- */
+  /* list export menu */
   const exportWrap = document.getElementById('exportWrap');
   const exportBtn = document.getElementById('exportBtn');
   const exportMenu = document.getElementById('exportMenu');
@@ -1162,11 +1549,7 @@ function attachStaticListeners(){
     if (exportBtn) exportBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
   if (exportBtn){
-    addListener(exportBtn, 'click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      toggleExport();
-    });
+    addListener(exportBtn, 'click', e => { e.preventDefault(); e.stopPropagation(); toggleExport(); });
   }
   document.addEventListener('click', e => {
     if (exportWrap && !exportWrap.contains(e.target)) closeExport();
@@ -1180,12 +1563,72 @@ function attachStaticListeners(){
       doExport(item.dataset.fmt);
     });
   }
-  addListener(document, 'keydown', e => {
-    if (e.key === 'Escape') closeExport();
-  });
+  addListener(document, 'keydown', e => { if (e.key === 'Escape') closeExport(); });
+
+  /* overview chrome */
+  const ovStage = document.getElementById('overviewStage');
+  if (ovStage){
+    addListener(document.getElementById('ovClose'), 'click', closeOverview);
+    // click outside the doc area? the stage is fullscreen; closing via the back button is enough
+    addListener(document, 'keydown', e => {
+      if (e.key === 'Escape' && ovStage.classList.contains('open')){
+        // close customize panel first if open
+        const cp = document.getElementById('ovCustomPanel');
+        if (cp && cp.classList.contains('open')){ cp.classList.remove('open'); cp.setAttribute('aria-hidden', 'true'); return; }
+        closeOverview();
+      }
+    });
+
+    /* overview export menu */
+    const ovWrap = document.getElementById('ovExportWrap');
+    const ovBtn = document.getElementById('ovExportBtn');
+    const ovMenu = document.getElementById('ovExportMenu');
+    function closeOvExport(){
+      if (!ovWrap) return;
+      ovWrap.classList.remove('open');
+      if (ovBtn) ovBtn.setAttribute('aria-expanded', 'false');
+    }
+    function toggleOvExport(){
+      if (!ovWrap) return;
+      const open = ovWrap.classList.toggle('open');
+      if (ovBtn) ovBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    if (ovBtn) addListener(ovBtn, 'click', e => { e.preventDefault(); e.stopPropagation(); toggleOvExport(); });
+    document.addEventListener('click', e => {
+      if (ovWrap && !ovWrap.contains(e.target)) closeOvExport();
+    }, true);
+    if (ovMenu) addListener(ovMenu, 'click', e => {
+      const item = e.target.closest('.ov-export-item');
+      if (!item) return;
+      e.stopPropagation();
+      closeOvExport();
+      doOverviewExport(item.dataset.fmt);
+    });
+
+    /* customize panel */
+    const cp = document.getElementById('ovCustomPanel');
+    addListener(document.getElementById('ovCustomizeBtn'), 'click', () => openCustomPanel());
+    addListener(document.getElementById('ovCustomClose'), 'click', () => closeCustomPanel());
+    addListener(document.getElementById('ovCustomDone'), 'click', () => closeCustomPanel());
+    addListener(document.getElementById('ovCustomReset'), 'click', () => {
+      exportPrefs = JSON.parse(JSON.stringify(DEFAULT_EXPORT_PREFS));
+      saveExportPrefs();
+      renderCustomPanel();
+      if (overviewKey){
+        const t = transfers.find(x => x._key === overviewKey);
+        if (t) renderOverview(t);
+      }
+    });
+    // also close customize if clicking on stage backdrop (not the panel itself)
+    addListener(ovStage, 'click', e => {
+      if (cp && cp.classList.contains('open')){
+        if (e.target === ovStage){ cp.classList.remove('open'); cp.setAttribute('aria-hidden', 'true'); }
+      }
+    });
+  }
 }
 
-/* ============ EXPORT ============ */
+/* ============ LIST EXPORT ============ */
 function csvEscape(v){
   const s = String(v == null ? '' : v);
   if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
@@ -1196,8 +1639,7 @@ function downloadBlob(filename, mime, data){
     const blob = new Blob([data], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
+    a.href = url; a.download = filename;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch(e){} }, 500);
@@ -1209,17 +1651,9 @@ function exportRows(){
   const rows = [['Number','Status','From','To','Lines','Qty','Priority','Reference','Notes','Created','Created by','SKUs']];
   sorted.forEach(t => {
     rows.push([
-      t.number || '',
-      t.status || '',
-      t.fromName || '',
-      t.toName || '',
-      lineCount(t),
-      totalQty(t),
-      t.priority || 'normal',
-      t.reference || '',
-      t.notes || '',
-      t.createdAt ? fmtDateTime(t.createdAt) : '',
-      t.createdByEmail || '',
+      t.number || '', t.status || '', t.fromName || '', t.toName || '',
+      lineCount(t), totalQty(t), t.priority || 'normal', t.reference || '', t.notes || '',
+      t.createdAt ? fmtDateTime(t.createdAt) : '', t.createdByEmail || '',
       (t.lines || []).map(l => l.sku + '×' + l.qty).join('; ')
     ]);
   });
@@ -1239,10 +1673,10 @@ function doExport(fmt){
   } else if (fmt === 'json'){
     const filtered = applyFilters(transfers);
     const sorted = sortList(filtered, sort).map(t => ({
-      number: t.number, status: t.status,
-      from: t.from, to: t.to, fromName: t.fromName, toName: t.toName,
-      priority: t.priority, reference: t.reference, notes: t.notes,
-      lines: t.lines, totalQty: totalQty(t), lineCount: lineCount(t),
+      number: t.number, status: t.status, from: t.from, to: t.to,
+      fromName: t.fromName, toName: t.toName, priority: t.priority,
+      reference: t.reference, notes: t.notes, lines: t.lines,
+      totalQty: totalQty(t), lineCount: lineCount(t),
       createdAt: t.createdAt, createdByEmail: t.createdByEmail
     }));
     downloadBlob(`transfer-orders-${stamp}.json`, 'application/json', JSON.stringify(sorted, null, 2));
@@ -1295,10 +1729,7 @@ const linesBody = document.getElementById('linesBody');
 const linesEmpty = document.getElementById('linesEmpty');
 
 async function openModal(existing){
-  if (!currentUserObj){
-    toast('Still signing in — please wait a moment.');
-    return;
-  }
+  if (!currentUserObj){ toast('Still signing in — please wait a moment.'); return; }
   editingKey = existing ? existing._key : null;
   pendingLines = existing ? (existing.lines || []).slice() : [];
   modalError.classList.remove('show');
@@ -1309,9 +1740,8 @@ async function openModal(existing){
   refreshLocationSelects();
 
   const numField = document.getElementById('fNumber');
-  if (existing && existing.number){
-    numField.value = existing.number;
-  } else {
+  if (existing && existing.number){ numField.value = existing.number; }
+  else {
     numField.value = 'Generating…';
     try { numField.value = await generateTransferNumber(); }
     catch(e){ numField.value = 'TRF-' + dateStamp(new Date()) + '-0001'; }
@@ -1339,14 +1769,11 @@ function closeModal(){
 
 /* ---------- product picker for a line ---------- */
 function buildSkuSelect(selectedSku, fromLoc){
-  // If a From location is chosen, only show SKUs that exist there (except for the currently selected one)
   let sourceItems = inventory;
   if (fromLoc){
     sourceItems = inventory.filter(i => (i.location || 'unassigned').toLowerCase() === String(fromLoc).toLowerCase());
-    // If no items at source, fall back to all so the user can still see what's in the catalog
     if (!sourceItems.length) sourceItems = inventory;
   }
-  // Deduplicate by SKU (keep first / highest qty)
   const bySku = {};
   sourceItems.forEach(i => {
     const s = String(i.sku || '').trim();
@@ -1354,12 +1781,9 @@ function buildSkuSelect(selectedSku, fromLoc){
     const k = s.toLowerCase();
     if (!bySku[k]) bySku[k] = i;
   });
-  // Sort by name
   const opts = Object.values(bySku).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
-  // Build options
   let html = '<option value="">— Select product —</option>';
   if (selectedSku){
-    // Ensure selected value is present even if not in filtered list
     const found = opts.find(o => String(o.sku).toLowerCase() === String(selectedSku).toLowerCase());
     if (!found){
       const alt = findInventoryBySku(selectedSku);
@@ -1385,8 +1809,7 @@ function renderLinesEditor(){
 
   linesBody.innerHTML = pendingLines.map((l, i) => {
     const avail = l.sku && fromLoc ? availableAtSource(fromLoc, l.sku) : null;
-    let availText = '';
-    let availCls = '';
+    let availText = '', availCls = '';
     if (fromLoc && l.sku){
       if (avail == null){ availText = 'Not at source location'; availCls = 'over'; }
       else if (avail < (Number(l.qty) || 0)){ availText = 'Available: ' + avail + ' (short by ' + ((Number(l.qty)||0) - avail) + ')'; availCls = 'over'; }
@@ -1404,7 +1827,6 @@ function renderLinesEditor(){
   }).join('');
 }
 
-/* ---------- line handlers ---------- */
 addListener(document.getElementById('linesBody'), 'input', e => {
   const tr = e.target.closest('tr[data-line]');
   if (!tr) return;
@@ -1422,7 +1844,6 @@ addListener(document.getElementById('linesBody'), 'change', e => {
   if (field === 'sku'){
     const sku = e.target.value || '';
     pendingLines[i].sku = sku;
-    // Auto-fill name from inventory
     const it = findInventoryBySku(sku);
     if (it){
       pendingLines[i].name = it.name || '';
@@ -1430,15 +1851,12 @@ addListener(document.getElementById('linesBody'), 'change', e => {
       const nameInput = tr.querySelector('input[data-f="name"]');
       if (nameInput) nameInput.value = pendingLines[i].name;
     }
-    // Recompute availability hint
     updateAvailabilityHint(tr, pendingLines[i]);
-    // Update the select option list in case From changed meaning
   }
 });
 function updateAvailabilityHint(tr, line){
   const fromLoc = (document.getElementById('fFrom') && document.getElementById('fFrom').value) || '';
   const qtyCell = tr.children[2];
-  // Remove old hint
   const oldHint = qtyCell.querySelector('.line-avail');
   if (oldHint) oldHint.remove();
   if (!fromLoc || !line.sku) return;
@@ -1468,7 +1886,6 @@ addListener(document.getElementById('addLineBtn'), 'click', () => {
   const last = rows[rows.length - 1];
   if (last){ const inp = last.querySelector('select[data-f="sku"]'); if (inp) inp.focus(); }
 });
-/* when From changes, re-render lines so the picker filters to the new source */
 addListener(document.getElementById('fFrom'), 'change', () => {
   if (pendingLines.length) renderLinesEditor();
 });
@@ -1480,10 +1897,7 @@ function showModalError(msg){
 
 async function saveTransfer(asDraft){
   modalError.classList.remove('show');
-  if (!currentUserObj){
-    showModalError('Not signed in yet — please wait a moment and try again.');
-    return;
-  }
+  if (!currentUserObj){ showModalError('Not signed in yet — please wait a moment and try again.'); return; }
   const number = document.getElementById('fNumber').value.trim();
   const from = document.getElementById('fFrom').value;
   const to = document.getElementById('fTo').value;
@@ -1502,7 +1916,6 @@ async function saveTransfer(asDraft){
   for (const l of cleanLines){
     if (!l.sku){ showModalError('Every line needs a product.'); return; }
     if (!l.qty || l.qty <= 0){ showModalError('Every line needs a positive quantity.'); return; }
-    // Check SKU exists in inventory at source
     const it = inventoryAtLocation(from, l.sku);
     if (!it){
       showModalError('Product ' + l.sku + ' does not exist at ' + locationName(from) + '. Pick a product available at the source location.');
@@ -1536,15 +1949,12 @@ async function saveTransfer(asDraft){
       await addAudit({ module: 'erh', action: 'transfer.created', detail: number + ' created', reference: number });
       toast('Transfer ' + number + ' created');
     }
-
     if (!asDraft){
       try {
         await requestApproval({
-          module: 'erh',
-          reference: number,
+          module: 'erh', reference: number,
           title: 'Approve transfer ' + number,
-          amount: 0,
-          type: 'transfer',
+          amount: 0, type: 'transfer',
           description: locationName(from) + ' → ' + locationName(to) + ' · ' + cleanLines.length + ' line(s)'
         });
         await addAudit({ module: 'erh', action: 'approval.requested', detail: 'Sent for approval: ' + number, reference: number });
@@ -1666,7 +2076,6 @@ function renderDrawerFoot(t){
   drawerFoot.innerHTML = buttons;
 
   const wire = (id, fn) => { const el = document.getElementById(id); if (el) addListener(el, 'click', fn); };
-
   wire('d_close', closeDrawer);
   wire('d_edit', () => { closeDrawer(); openModal(t); });
   wire('d_delete', async () => {
@@ -1679,12 +2088,7 @@ function renderDrawerFoot(t){
     if (!currentUserObj){ toast('Not signed in yet'); return; }
     try {
       await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'requested', requestedAt: Date.now() });
-      await requestApproval({
-        module: 'erh', reference: t.number,
-        title: 'Approve transfer ' + t.number,
-        amount: 0, type: 'transfer',
-        description: locationName(t.from) + ' → ' + locationName(t.to)
-      });
+      await requestApproval({ module: 'erh', reference: t.number, title: 'Approve transfer ' + t.number, amount: 0, type: 'transfer', description: locationName(t.from) + ' → ' + locationName(t.to) });
       await addAudit({ module: 'erh', action: 'transfer.requested', detail: t.number + ' requested', reference: t.number });
       toast('Transfer requested'); closeDrawer();
     } catch(e){ toast('Could not request'); }
@@ -1753,15 +2157,9 @@ function renderDrawerFoot(t){
         if (!foundDest){
           const id = push(ref(db, PATHS.inventory)).key;
           await set(ref(db, PATHS.inventory + '/' + id), {
-            sku: l.sku, name: l.name || l.sku,
-            category: 'transfer',
-            quantity: Number(l.qty) || 0,
-            reorderLevel: 0,
-            unitCost: 0, price: 0,
-            location: t.to,
-            source: 'erh',
-            createdAt: Date.now(),
-            updatedAt: Date.now()
+            sku: l.sku, name: l.name || l.sku, category: 'transfer',
+            quantity: Number(l.qty) || 0, reorderLevel: 0, unitCost: 0, price: 0,
+            location: t.to, source: 'erh', createdAt: Date.now(), updatedAt: Date.now()
           });
         }
       }
@@ -1780,15 +2178,9 @@ function subscribeTimeline(reference){
   const el = document.getElementById('d_timeline');
   if (!el) return;
   if (auditUnsub){ try { auditUnsub(); } catch(e){} auditUnsub = null; }
-  if (!reference){
-    el.innerHTML = '<div class="timeline-empty">No reference — no timeline.</div>';
-    return;
-  }
+  if (!reference){ el.innerHTML = '<div class="timeline-empty">No reference — no timeline.</div>'; return; }
   auditUnsub = subscribeAuditForRef(reference, items => {
-    if (!items || !items.length){
-      el.innerHTML = '<div class="timeline-empty">No activity recorded yet.</div>';
-      return;
-    }
+    if (!items || !items.length){ el.innerHTML = '<div class="timeline-empty">No activity recorded yet.</div>'; return; }
     el.innerHTML = items.map(it =>
       '<div class="timeline-item">' +
         '<div class="t-when">' + escapeHtml(relTime(it.at)) + '</div>' +
@@ -1810,12 +2202,879 @@ function closeDrawer(){
 }
 addListener(document.getElementById('drawerClose'), 'click', closeDrawer);
 addListener(drawerBackdrop, 'click', closeDrawer);
-addListener(document, 'keydown', e => {
-  if (e.key === 'Escape'){
-    if (modal.classList.contains('open')) closeModal();
-    if (drawer.classList.contains('open')) closeDrawer();
+
+/* ============ OVERVIEW ============ */
+function openOverview(t){
+  overviewKey = t._key;
+  const stage = document.getElementById('overviewStage');
+  const numEl = document.getElementById('ovNum');
+  if (numEl) numEl.textContent = t.number || '—';
+  stage.classList.add('open');
+  stage.setAttribute('aria-hidden', 'false');
+  renderOverview(t);
+  subscribeOverviewTimeline(t.number);
+  // scroll to top
+  const body = document.getElementById('overviewBody');
+  if (body) body.scrollTop = 0;
+}
+function closeOverview(){
+  overviewKey = null;
+  const stage = document.getElementById('overviewStage');
+  stage.classList.remove('open');
+  stage.setAttribute('aria-hidden', 'true');
+  const cp = document.getElementById('ovCustomPanel');
+  if (cp){ cp.classList.remove('open'); cp.setAttribute('aria-hidden', 'true'); }
+  if (overviewAuditUnsub){ try { overviewAuditUnsub(); } catch(e){} overviewAuditUnsub = null; }
+  overviewAuditItems = [];
+}
+function subscribeOverviewTimeline(reference){
+  if (overviewAuditUnsub){ try { overviewAuditUnsub(); } catch(e){} overviewAuditUnsub = null; }
+  overviewAuditItems = [];
+  if (!reference) return;
+  overviewAuditUnsub = subscribeAuditForRef(reference, items => {
+    overviewAuditItems = items || [];
+    if (overviewKey){
+      const t = transfers.find(x => x._key === overviewKey);
+      if (t) renderOverview(t);
+    }
+  });
+}
+
+/* Build the overview doc DOM */
+function renderOverview(t){
+  const doc = document.getElementById('overviewDoc');
+  if (!doc) return;
+  const P = exportPrefs;
+  const sec = P.sections;
+  const cols = P.columns;
+
+  let html = '';
+
+  /* letterhead */
+  if (sec.letterhead){
+    html +=
+      '<div class="od-letterhead">' +
+        '<div class="od-brand">' +
+          '<div class="od-mark"><i class="fas fa-cubes-stacked"></i></div>' +
+          '<div>' +
+            '<h1>JASIRI</h1>' +
+            '<span>PORTAL · TRANSFER ORDER</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="od-doctype">' +
+          'Document' +
+          '<b>Transfer Order</b>' +
+          '<span class="od-num">' + escapeHtml(t.number || '—') + '</span>' +
+        '</div>' +
+      '</div>';
   }
-});
+
+  /* meta */
+  if (sec.meta){
+    html += '<h2 class="od-section">Order details</h2>';
+    html += '<div class="od-meta-grid">';
+    html += metaItem('Status', statusBadge(t.status), true);
+    html += metaItem('Priority', priorityBadge(t.priority), true);
+    if (t.reference) html += metaItem('Reference', escapeHtml(t.reference), true);
+    html += metaItem('Created', t.createdAt ? fmtDateTime(t.createdAt) : '—');
+    if (t.createdByEmail) html += metaItem('Created by', escapeHtml(t.createdByEmail));
+    html += metaItem('Lines', String(lineCount(t)));
+    html += metaItem('Total quantity', String(totalQty(t)));
+    html += '</div>';
+  }
+
+  /* route */
+  if (sec.route){
+    html += '<h2 class="od-section">Route</h2>';
+    html += '<div class="od-route">' +
+      '<div class="od-loc"><span class="lbl">From</span><span class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(locationName(t.from)) + '</span></div>' +
+      '<div class="od-arrow"><i class="fas fa-arrow-right"></i></div>' +
+      '<div class="od-loc"><span class="lbl">To</span><span class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(locationName(t.to)) + '</span></div>' +
+    '</div>';
+  }
+
+  /* lines */
+  if (sec.lines){
+    html += '<h2 class="od-section">Transfer lines</h2>';
+    if ((t.lines || []).length){
+      const showSku = cols.sku, showName = cols.name, showQty = cols.qty, showUnit = cols.unit;
+      html += '<table class="od-lines"><thead><tr>';
+      if (showSku) html += '<th style="width:' + (showName ? '28%' : '60%') + '">SKU</th>';
+      if (showName) html += '<th>Item name</th>';
+      if (showQty) html += '<th class="num" style="width:12%">Qty</th>';
+      if (showUnit) html += '<th style="width:12%">Unit</th>';
+      html += '</tr></thead><tbody>';
+      t.lines.forEach(l => {
+        html += '<tr>';
+        if (showSku) html += '<td class="sku">' + escapeHtml(l.sku || '—') + '</td>';
+        if (showName) html += '<td>' + escapeHtml(l.name || '—') + '</td>';
+        if (showQty) html += '<td class="num">' + (Number(l.qty) || 0) + '</td>';
+        if (showUnit) html += '<td>' + escapeHtml(l.unit || 'pcs') + '</td>';
+        html += '</tr>';
+      });
+      html += '</tbody>';
+      if (sec.totals && showQty){
+        html += '<tfoot><tr>' +
+          '<td colspan="' + ((showSku?1:0)+(showName?1:0)) + '">Total</td>' +
+          '<td class="num">' + totalQty(t) + '</td>' +
+          (showUnit ? '<td></td>' : '') +
+        '</tr></tfoot>';
+      }
+      html += '</table>';
+    } else {
+      html += '<div class="od-notes">No lines on this transfer.</div>';
+    }
+  }
+
+  /* notes */
+  if (sec.notes && t.notes){
+    html += '<h2 class="od-section">Notes</h2>';
+    html += '<div class="od-notes">' + escapeHtml(t.notes) + '</div>';
+  }
+
+  /* lifecycle (part of route section? we show flow separately) */
+  html += '<h2 class="od-section">Lifecycle</h2>';
+  const steps = [
+    { key:'draft', label:'Draft' }, { key:'requested', label:'Requested' },
+    { key:'approved', label:'Approved' }, { key:'in-transit', label:'In transit' },
+    { key:'received', label:'Received' }
+  ];
+  const currentIdx = steps.findIndex(s => s.key === t.status);
+  const cancelled = t.status === 'cancelled' || t.status === 'rejected';
+  html += '<div class="od-flow">';
+  steps.forEach((s, i) => {
+    const cls = cancelled ? '' : (i < currentIdx ? 'done' : (i === currentIdx ? 'current' : ''));
+    let when = '';
+    if (s.key === 'requested'  && t.requestedAt)  when = fmtDateTime(t.requestedAt);
+    if (s.key === 'approved'   && t.approvedAt)   when = fmtDateTime(t.approvedAt);
+    if (s.key === 'in-transit' && t.dispatchedAt) when = fmtDateTime(t.dispatchedAt);
+    if (s.key === 'received'   && t.receivedAt)   when = fmtDateTime(t.receivedAt);
+    html += '<div class="od-flow-step ' + cls + '">' + s.label + (when ? '<span class="when">' + escapeHtml(when) + '</span>' : '') + '</div>';
+  });
+  html += '</div>';
+  if (cancelled){
+    html += '<div style="margin-top:8px;font-size:11px;color:#ff8c8c;font-weight:600;letter-spacing:.3px">' + escapeHtml(t.status.toUpperCase()) + '</div>';
+  }
+
+  /* timeline */
+  if (sec.timeline){
+    html += '<h2 class="od-section">Activity timeline</h2>';
+    if (overviewAuditItems && overviewAuditItems.length){
+      html += '<div class="od-timeline">';
+      overviewAuditItems.forEach(it => {
+        html += '<div class="od-timeline-item">' +
+          '<div class="t-when">' + escapeHtml(relTime(it.at)) + ' · ' + escapeHtml(fmtDateTime(it.at)) + '</div>' +
+          '<div class="t-what"><b>' + escapeHtml(it.action || 'updated') + '</b>' +
+            (it.detail ? ' — ' + escapeHtml(it.detail) : '') + '</div>' +
+          (it.byEmail ? '<div class="t-by">by ' + escapeHtml(it.byEmail) + '</div>' : '') +
+        '</div>';
+      });
+      html += '</div>';
+    } else {
+      html += '<div class="od-timeline-empty">No activity recorded for this transfer yet.</div>';
+    }
+  }
+
+  /* signature */
+  if (sec.signature){
+    html += '<div class="od-sign">' +
+      '<div class="sig">' +
+        '<div class="line"></div>' +
+        '<div><span class="lbl">Prepared by</span><div class="nm">' + escapeHtml(t.createdByEmail || '—') + '</div></div>' +
+      '</div>' +
+      '<div class="sig">' +
+        '<div class="line"></div>' +
+        '<div><span class="lbl">Received by</span><div class="nm">&nbsp;</div></div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* footer */
+  if (sec.footer){
+    html += '<div class="od-foot">' +
+      '<div>Generated ' + escapeHtml(fmtDateTime(Date.now())) + '</div>' +
+      '<div class="od-foot-brand">Jasiri Portal · Transfer Orders</div>' +
+    '</div>';
+  }
+
+  doc.innerHTML = html;
+}
+function metaItem(label, value, raw){
+  return '<div class="od-meta-item"><span class="lbl">' + escapeHtml(label) + '</span><span class="val' + (raw ? '' : '') + '">' + (raw ? value : escapeHtml(value)) + '</span></div>';
+}
+
+/* ============ CUSTOMIZE PANEL ============ */
+function openCustomPanel(){
+  renderCustomPanel();
+  const cp = document.getElementById('ovCustomPanel');
+  cp.classList.add('open');
+  cp.setAttribute('aria-hidden', 'false');
+}
+function closeCustomPanel(){
+  const cp = document.getElementById('ovCustomPanel');
+  cp.classList.remove('open');
+  cp.setAttribute('aria-hidden', 'true');
+  if (overviewKey){
+    const t = transfers.find(x => x._key === overviewKey);
+    if (t) renderOverview(t);
+  }
+}
+function renderCustomPanel(){
+  const body = document.getElementById('ovCustomBody');
+  if (!body) return;
+  const secDefs = [
+    { key:'letterhead', label:'Letterhead', hint:'Jasiri brand + document title' },
+    { key:'meta',       label:'Order details', hint:'Status, priority, reference, created by' },
+    { key:'route',      label:'Route', hint:'From → To block' },
+    { key:'lines',      label:'Transfer lines', hint:'Items table' },
+    { key:'totals',     label:'Totals row', hint:'Total quantity under the lines table' },
+    { key:'notes',      label:'Notes', hint:'Free-text notes (hidden if empty)' },
+    { key:'timeline',   label:'Activity timeline', hint:'Audit entries for this transfer' },
+    { key:'signature',  label:'Signature block', hint:'Prepared by / Received by' },
+    { key:'footer',     label:'Footer', hint:'Generated date + brand mark' }
+  ];
+  const colDefs = [
+    { key:'sku',  label:'SKU column', hint:'Product code' },
+    { key:'name', label:'Name column', hint:'Product name' },
+    { key:'qty',  label:'Qty column', hint:'Quantity' },
+    { key:'unit', label:'Unit column', hint:'pcs / kg / etc.' }
+  ];
+
+  let html = '';
+  html += '<div class="ov-custom-group"><h5>Sections</h5>';
+  secDefs.forEach(s => {
+    const checked = exportPrefs.sections[s.key] ? ' checked' : '';
+    html += '<label class="ov-check"><input type="checkbox" data-sec="' + s.key + '"' + checked + '><span class="ov-check-label">' + s.label + '<span class="ov-check-hint">' + s.hint + '</span></span></label>';
+  });
+  html += '</div>';
+
+  html += '<div class="ov-custom-group"><h5>Lines table columns</h5>';
+  colDefs.forEach(c => {
+    const checked = exportPrefs.columns[c.key] ? ' checked' : '';
+    html += '<label class="ov-check"><input type="checkbox" data-col="' + c.key + '"' + checked + '><span class="ov-check-label">' + c.label + '<span class="ov-check-hint">' + c.hint + '</span></span></label>';
+  });
+  html += '</div>';
+
+  body.innerHTML = html;
+
+  body.querySelectorAll('input[data-sec]').forEach(cb => {
+    addListener(cb, 'change', () => {
+      exportPrefs.sections[cb.dataset.sec] = cb.checked;
+      saveExportPrefs();
+      if (overviewKey){
+        const t = transfers.find(x => x._key === overviewKey);
+        if (t) renderOverview(t);
+      }
+    });
+  });
+  body.querySelectorAll('input[data-col]').forEach(cb => {
+    addListener(cb, 'change', () => {
+      exportPrefs.columns[cb.dataset.col] = cb.checked;
+      saveExportPrefs();
+      if (overviewKey){
+        const t = transfers.find(x => x._key === overviewKey);
+        if (t) renderOverview(t);
+      }
+    });
+  });
+}
+
+/* ============ OVERVIEW EXPORTS ============ */
+function ovToast(msg){
+  const el = document.getElementById('overviewToast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(ovToast._t);
+  ovToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function currentOverview(){ return transfers.find(x => x._key === overviewKey) || null; }
+
+function doOverviewExport(fmt){
+  const t = currentOverview();
+  if (!t){ ovToast('No transfer to export'); return; }
+  const stamp = dateStamp(new Date());
+  const safeNum = String(t.number || 'TRF').replace(/[^A-Za-z0-9_-]/g, '_');
+  const base = 'transfer-' + safeNum + '-' + stamp;
+
+  if (fmt === 'print'){
+    window.print();
+    ovToast('Print dialog opened — choose "Save as PDF" to save');
+    return;
+  }
+  if (fmt === 'pdf'){
+    exportOverviewPdf(t, base);
+    return;
+  }
+  if (fmt === 'csv'){
+    const csv = buildOverviewCsv(t).map(r => r.map(csvEscape).join(',')).join('\r\n');
+    downloadBlob(base + '.csv', 'text/csv;charset=utf-8', '\uFEFF' + csv);
+    ovToast('Exported CSV');
+    return;
+  }
+  if (fmt === 'txt'){
+    const txt = buildOverviewTxt(t);
+    downloadBlob(base + '.txt', 'text/plain;charset=utf-8', txt);
+    ovToast('Exported TXT');
+    return;
+  }
+  if (fmt === 'json'){
+    const obj = buildOverviewJson(t);
+    downloadBlob(base + '.json', 'application/json', JSON.stringify(obj, null, 2));
+    ovToast('Exported JSON');
+    return;
+  }
+  if (fmt === 'md'){
+    const md = buildOverviewMd(t);
+    downloadBlob(base + '.md', 'text/markdown', md);
+    ovToast('Exported Markdown');
+    return;
+  }
+  if (fmt === 'xlsx'){
+    exportOverviewXlsx(t, base);
+    return;
+  }
+  ovToast('Unsupported format');
+}
+
+/* ---- builders honoring prefs ---- */
+function selectedColumns(){
+  const c = exportPrefs.columns;
+  const out = [];
+  if (c.sku) out.push({ key: 'sku', label: 'SKU' });
+  if (c.name) out.push({ key: 'name', label: 'Name' });
+  if (c.qty) out.push({ key: 'qty', label: 'Qty' });
+  if (c.unit) out.push({ key: 'unit', label: 'Unit' });
+  return out;
+}
+function selectedLines(t){
+  return (t.lines || []).map(l => ({
+    sku: l.sku || '', name: l.name || '',
+    qty: Number(l.qty) || 0, unit: l.unit || 'pcs'
+  }));
+}
+
+function buildOverviewCsv(t){
+  const sec = exportPrefs.sections;
+  const cols = selectedColumns();
+  const rows = [];
+  if (sec.letterhead){
+    rows.push(['JASIRI PORTAL — TRANSFER ORDER']);
+    rows.push(['Number', t.number || '']);
+    rows.push([]);
+  }
+  if (sec.meta){
+    rows.push(['Order details']);
+    if (sec.meta) rows.push(['Status', t.status || '']);
+    rows.push(['Priority', t.priority || 'normal']);
+    if (t.reference) rows.push(['Reference', t.reference]);
+    rows.push(['Created', t.createdAt ? fmtDateTime(t.createdAt) : '']);
+    if (t.createdByEmail) rows.push(['Created by', t.createdByEmail]);
+    rows.push([]);
+  }
+  if (sec.route){
+    rows.push(['Route']);
+    rows.push(['From', locationName(t.from)]);
+    rows.push(['To', locationName(t.to)]);
+    rows.push([]);
+  }
+  if (sec.lines){
+    rows.push(['Transfer lines']);
+    rows.push(cols.map(c => c.label));
+    selectedLines(t).forEach(l => {
+      rows.push(cols.map(c => c.key === 'qty' ? l.qty : l[c.key]));
+    });
+    if (sec.totals && exportPrefs.columns.qty){
+      rows.push(['Total', '', totalQty(t), '']);
+    }
+    rows.push([]);
+  }
+  if (sec.notes && t.notes){
+    rows.push(['Notes']);
+    rows.push([t.notes]);
+    rows.push([]);
+  }
+  if (sec.timeline){
+    rows.push(['Timeline']);
+    rows.push(['When', 'Action', 'Detail', 'By']);
+    (overviewAuditItems || []).forEach(it => {
+      rows.push([
+        it.at ? fmtDateTime(it.at) : '',
+        it.action || '',
+        it.detail || '',
+        it.byEmail || ''
+      ]);
+    });
+    rows.push([]);
+  }
+  if (sec.footer){
+    rows.push(['Generated', fmtDateTime(Date.now())]);
+  }
+  return rows;
+}
+
+function buildOverviewTxt(t){
+  const rows = buildOverviewCsv(t);
+  return rows.map(r => r.map(v => String(v == null ? '' : v).replace(/\t/g, ' ').replace(/\n/g, ' ')).join('\t')).join('\n');
+}
+
+function buildOverviewJson(t){
+  const sec = exportPrefs.sections;
+  const out = {};
+  if (sec.letterhead){ out.document = 'Jasiri Portal Transfer Order'; out.number = t.number || null; }
+  if (sec.meta){
+    out.meta = {
+      status: t.status || null,
+      priority: t.priority || 'normal',
+      reference: t.reference || null,
+      created: t.createdAt || null,
+      createdByEmail: t.createdByEmail || null,
+      lineCount: lineCount(t),
+      totalQty: totalQty(t)
+    };
+  }
+  if (sec.route){
+    out.route = { from: t.from || null, fromName: locationName(t.from), to: t.to || null, toName: locationName(t.to) };
+  }
+  if (sec.lines){
+    const cols = selectedColumns().map(c => c.key);
+    out.lines = selectedLines(t).map(l => {
+      const o = {};
+      cols.forEach(k => { o[k] = l[k]; });
+      return o;
+    });
+    if (sec.totals) out.totalQty = totalQty(t);
+  }
+  if (sec.notes && t.notes) out.notes = t.notes;
+  if (sec.timeline){
+    out.timeline = (overviewAuditItems || []).map(it => ({
+      at: it.at || null, action: it.action || null, detail: it.detail || null, byEmail: it.byEmail || null
+    }));
+  }
+  if (sec.footer) out.generatedAt = Date.now();
+  return out;
+}
+
+function buildOverviewMd(t){
+  const sec = exportPrefs.sections;
+  const cols = selectedColumns();
+  let md = '';
+  if (sec.letterhead){
+    md += '# Jasiri Portal — Transfer Order ' + (t.number || '') + '\n\n';
+  }
+  if (sec.meta){
+    md += '## Order details\n\n';
+    md += '- **Status:** ' + (t.status || '') + '\n';
+    md += '- **Priority:** ' + (t.priority || 'normal') + '\n';
+    if (t.reference) md += '- **Reference:** ' + t.reference + '\n';
+    md += '- **Created:** ' + (t.createdAt ? fmtDateTime(t.createdAt) : '—') + '\n';
+    if (t.createdByEmail) md += '- **Created by:** ' + t.createdByEmail + '\n';
+    md += '\n';
+  }
+  if (sec.route){
+    md += '## Route\n\n';
+    md += '- **From:** ' + locationName(t.from) + '\n';
+    md += '- **To:** ' + locationName(t.to) + '\n\n';
+  }
+  if (sec.lines){
+    md += '## Transfer lines\n\n';
+    md += '| ' + cols.map(c => c.label).join(' | ') + ' |\n';
+    md += '| ' + cols.map(() => '---').join(' | ') + ' |\n';
+    selectedLines(t).forEach(l => {
+      md += '| ' + cols.map(c => String(l[c.key]).replace(/\|/g, '\\|')).join(' | ') + ' |\n';
+    });
+    if (sec.totals && exportPrefs.columns.qty){
+      md += '| | | **' + totalQty(t) + '** | |\n';
+    }
+    md += '\n';
+  }
+  if (sec.notes && t.notes){
+    md += '## Notes\n\n' + t.notes + '\n\n';
+  }
+  if (sec.timeline){
+    md += '## Activity timeline\n\n';
+    if ((overviewAuditItems || []).length){
+      overviewAuditItems.forEach(it => {
+        md += '- ' + (it.at ? fmtDateTime(it.at) : '') + ' — **' + (it.action || 'updated') + '**' +
+          (it.detail ? ' — ' + it.detail : '') +
+          (it.byEmail ? ' _(by ' + it.byEmail + ')_' : '') + '\n';
+      });
+      md += '\n';
+    } else {
+      md += '_No activity recorded._\n\n';
+    }
+  }
+  if (sec.footer){
+    md += '---\n_Generated ' + fmtDateTime(Date.now()) + ' · Jasiri Portal_\n';
+  }
+  return md;
+}
+
+async function exportOverviewXlsx(t, base){
+  try {
+    if (!window.XLSX){
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    const rows = buildOverviewCsv(t);
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    const maxCols = Math.max.apply(null, rows.map(r => r.length)) || 4;
+    const colWidths = [];
+    for (let c = 0; c < maxCols; c++){
+      let max = 10;
+      rows.forEach(r => { const len = String(r[c] == null ? '' : r[c]).length; if (len > max) max = len; });
+      colWidths.push({ wch: Math.min(max + 2, 48) });
+    }
+    ws['!cols'] = colWidths;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Transfer');
+    XLSX.writeFile(wb, base + '.xlsx');
+    ovToast('Exported XLSX');
+  } catch(e){
+    console.warn('[overview xlsx]', e);
+    ovToast('XLSX export failed — falling back to CSV');
+    doOverviewExport('csv');
+  }
+}
+
+/* ---- PDF via jsPDF + AutoTable ---- */
+async function exportOverviewPdf(t, base){
+  try {
+    if (!window.jspdf || !window.jspdf.jsPDF){
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+        s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    if (!window.jspdf.jsPDF.API.autoTable){
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
+        s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const margin = 40;
+    let y = margin;
+
+    const sec = exportPrefs.sections;
+    const cols = selectedColumns();
+    const gold = [201, 150, 46];
+    const teal = [95, 217, 194];
+    const ink = [6, 6, 7];
+    const text = [244, 241, 234];
+    const muted = [120, 120, 120];
+
+    /* dark background */
+    doc.setFillColor(ink[0], ink[1], ink[2]);
+    doc.rect(0, 0, pageW, pageH, 'F');
+
+    /* letterhead */
+    if (sec.letterhead){
+      doc.setFillColor(gold[0], gold[1], gold[2]);
+      doc.roundedRect(margin, y, 34, 34, 8, 8, 'F');
+      doc.setTextColor(10, 10, 10);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(16);
+      doc.text('J', margin + 17, y + 22, { align: 'center' });
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.text('JASIRI', margin + 46, y + 15);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(150, 150, 150);
+      doc.text('PORTAL · TRANSFER ORDER', margin + 46, y + 27);
+
+      doc.setTextColor(teal[0], teal[1], teal[2]);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('TRANSFER ORDER', pageW - margin, y + 8, { align: 'right' });
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text(String(t.number || '—'), pageW - margin, y + 24, { align: 'right' });
+
+      y += 46;
+      doc.setDrawColor(gold[0], gold[1], gold[2]);
+      doc.setLineWidth(0.8);
+      doc.line(margin, y, pageW - margin, y);
+      y += 16;
+    }
+
+    /* helper to draw section heading */
+    function heading(label){
+      ensureSpace(40);
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text(label, margin, y);
+      doc.setDrawColor(teal[0], teal[1], teal[2]);
+      doc.setLineWidth(0.4);
+      doc.line(margin, y + 4, pageW - margin, y + 4);
+      y += 16;
+    }
+    function ensureSpace(need){
+      if (y + need > pageH - margin - 20){
+        doc.addPage();
+        doc.setFillColor(ink[0], ink[1], ink[2]);
+        doc.rect(0, 0, pageW, pageH, 'F');
+        y = margin;
+      }
+    }
+
+    /* meta */
+    if (sec.meta){
+      heading('Order details');
+      const meta = [
+        ['Status', String(t.status || '').toUpperCase()],
+        ['Priority', String(t.priority || 'normal').toUpperCase()]
+      ];
+      if (t.reference) meta.push(['Reference', t.reference]);
+      meta.push(['Created', t.createdAt ? fmtDateTime(t.createdAt) : '—']);
+      if (t.createdByEmail) meta.push(['Created by', t.createdByEmail]);
+      meta.push(['Lines', String(lineCount(t))]);
+      meta.push(['Total quantity', String(totalQty(t))]);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      let col = 0;
+      const colW = (pageW - margin * 2) / 2;
+      meta.forEach(([k, v]) => {
+        const x = margin + col * colW;
+        doc.setTextColor(teal[0], teal[1], teal[2]);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.text(String(k).toUpperCase(), x, y);
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.text(String(v), x, y + 12);
+        if (col === 1){ col = 0; y += 24; } else { col = 1; }
+      });
+      if (col === 1) y += 24;
+      y += 6;
+    }
+
+    /* route */
+    if (sec.route){
+      heading('Route');
+      ensureSpace(56);
+      doc.setFillColor(20, 24, 26);
+      doc.roundedRect(margin, y, pageW - margin * 2, 46, 8, 8, 'F');
+      doc.setDrawColor(teal[0], teal[1], teal[2]);
+      doc.setLineWidth(0.4);
+      doc.roundedRect(margin, y, pageW - margin * 2, 46, 8, 8, 'S');
+      doc.setTextColor(teal[0], teal[1], teal[2]);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('FROM', margin + 14, y + 16);
+      doc.text('TO', pageW - margin - 14, y + 16, { align: 'right' });
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text(locationName(t.from), margin + 14, y + 33);
+      doc.text(locationName(t.to), pageW - margin - 14, y + 33, { align: 'right' });
+      // arrow
+      doc.setTextColor(teal[0], teal[1], teal[2]);
+      doc.setFontSize(14);
+      doc.text('→', pageW / 2, y + 30, { align: 'center' });
+      y += 60;
+    }
+
+    /* lines */
+    if (sec.lines){
+      heading('Transfer lines');
+      const data = selectedLines(t);
+      const body = data.map(l => {
+        const row = [];
+        cols.forEach(c => { row.push(c.key === 'qty' ? String(l.qty) : String(l[c.key] || '')); });
+        return row;
+      });
+      if (body.length){
+        doc.autoTable({
+          startY: y,
+          head: [cols.map(c => c.label)],
+          body,
+          theme: 'plain',
+          styles: {
+            font: 'helvetica', fontSize: 10,
+            textColor: [244, 241, 234],
+            fillColor: [6, 6, 7],
+            lineColor: [40, 40, 40], lineWidth: 0.3,
+            cellPadding: 6
+          },
+          headStyles: {
+            fontStyle: 'bold', fontSize: 8,
+            textColor: [95, 217, 194],
+            fillColor: [18, 22, 24],
+            lineColor: [95, 217, 194], lineWidth: 0.3
+          },
+          alternateRowStyles: { fillColor: [12, 12, 14] },
+          margin: { left: margin, right: margin },
+          didDrawPage: (data) => { /* bg is already drawn on each addPage by ensureSpace? */ }
+        });
+        y = doc.lastAutoTable.finalY + 10;
+        if (sec.totals && exportPrefs.columns.qty){
+          doc.setFillColor(18, 22, 24);
+          doc.roundedRect(margin, y, pageW - margin * 2, 22, 5, 5, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(10);
+          doc.text('Total quantity', margin + 12, y + 15);
+          doc.text(String(totalQty(t)), pageW - margin - 12, y + 15, { align: 'right' });
+          y += 32;
+        }
+      } else {
+        doc.setTextColor(muted[0], muted[1], muted[2]);
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(10);
+        doc.text('No lines on this transfer.', margin, y + 10);
+        y += 20;
+      }
+    }
+
+    /* notes */
+    if (sec.notes && t.notes){
+      ensureSpace(40);
+      heading('Notes');
+      doc.setFillColor(14, 14, 16);
+      const wrapped = doc.splitTextToSize(String(t.notes), pageW - margin * 2 - 24);
+      const h = wrapped.length * 14 + 16;
+      doc.roundedRect(margin, y, pageW - margin * 2, h, 6, 6, 'F');
+      doc.setTextColor(244, 241, 234);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text(wrapped, margin + 12, y + 16);
+      y += h + 12;
+    }
+
+    /* lifecycle */
+    ensureSpace(52);
+    heading('Lifecycle');
+    const steps = ['draft','requested','approved','in-transit','received'];
+    const labels = ['DRAFT','REQUESTED','APPROVED','IN TRANSIT','RECEIVED'];
+    const currentIdx = steps.indexOf(t.status);
+    const cancelled = t.status === 'cancelled' || t.status === 'rejected';
+    const stepW = (pageW - margin * 2 - 8 * (steps.length - 1)) / steps.length;
+    steps.forEach((s, i) => {
+      const x = margin + i * (stepW + 8);
+      const done = !cancelled && i < currentIdx;
+      const cur = !cancelled && i === currentIdx;
+      const fill = done ? [61, 220, 132] : (cur ? [95, 217, 194] : [30, 30, 34]);
+      doc.setFillColor(fill[0], fill[1], fill[2]);
+      doc.roundedRect(x, y, stepW, 30, 5, 5, 'F');
+      doc.setTextColor(10, 10, 10);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.text(labels[i], x + stepW / 2, y + 18, { align: 'center' });
+    });
+    y += 44;
+    if (cancelled){
+      doc.setTextColor(255, 107, 107);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text(String(t.status).toUpperCase(), margin, y);
+      y += 16;
+    }
+
+    /* timeline */
+    if (sec.timeline){
+      ensureSpace(40);
+      heading('Activity timeline');
+      if ((overviewAuditItems || []).length){
+        overviewAuditItems.forEach(it => {
+          ensureSpace(30);
+          doc.setTextColor(150, 150, 150);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.text((it.at ? fmtDateTime(it.at) : ''), margin, y);
+          doc.setTextColor(95, 217, 194);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(10);
+          doc.text(String(it.action || 'updated'), margin, y + 12);
+          const detail = it.detail ? '— ' + it.detail : '';
+          if (detail){
+            doc.setTextColor(244, 241, 234);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            const wrapped = doc.splitTextToSize(detail, pageW - margin * 2);
+            doc.text(wrapped, margin, y + 24);
+            y += 12 + wrapped.length * 11;
+          } else {
+            y += 18;
+          }
+          if (it.byEmail){
+            doc.setTextColor(140, 140, 140);
+            doc.setFontSize(8);
+            doc.text('by ' + it.byEmail, margin, y + 10);
+            y += 12;
+          }
+          y += 4;
+        });
+      } else {
+        doc.setTextColor(muted[0], muted[1], muted[2]);
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(10);
+        doc.text('No activity recorded for this transfer yet.', margin, y + 8);
+        y += 18;
+      }
+    }
+
+    /* signature */
+    if (sec.signature){
+      ensureSpace(90);
+      y += 16;
+      const half = (pageW - margin * 2 - 30) / 2;
+      doc.setDrawColor(180, 180, 180);
+      doc.setLineWidth(0.5);
+      doc.line(margin, y + 30, margin + half, y + 30);
+      doc.line(pageW - margin - half, y + 30, pageW - margin, y + 30);
+      doc.setTextColor(95, 217, 194);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('PREPARED BY', margin, y + 44);
+      doc.text('RECEIVED BY', pageW - margin - half, y + 44);
+      doc.setTextColor(244, 241, 234);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text(t.createdByEmail || '—', margin, y + 58);
+      doc.text('', pageW - margin - half, y + 58);
+      y += 70;
+    }
+
+    /* footer */
+    if (sec.footer){
+      const footY = pageH - 24;
+      doc.setDrawColor(60, 60, 60);
+      doc.setLineWidth(0.4);
+      doc.line(margin, footY - 10, pageW - margin, footY - 10);
+      doc.setTextColor(120, 120, 120);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text('Generated ' + fmtDateTime(Date.now()), margin, footY);
+      doc.setTextColor(95, 217, 194);
+      doc.text('Jasiri Portal · Transfer Orders', pageW - margin, footY, { align: 'right' });
+    }
+
+    doc.save(base + '.pdf');
+    ovToast('Exported PDF');
+  } catch(e){
+    console.warn('[pdf]', e);
+    ovToast('PDF export failed — try Print / Save as PDF');
+  }
+}
 
 /* ============ DIAGNOSTIC ============ */
 console.log('[TransferOrders] boot', {
@@ -1823,8 +3082,7 @@ console.log('[TransferOrders] boot', {
   hasAuth: !!auth,
   hasDb: !!db,
   path: TRANSFERS_PATH,
-  inventoryPath: PATHS.inventory,
-  locationsPath: PATHS.locations
+  inventoryPath: PATHS.inventory
 });
 </script>
 </body>
