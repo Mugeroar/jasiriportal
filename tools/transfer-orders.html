@@ -42,23 +42,42 @@
     animation:gridPan 55s linear infinite;contain:layout paint}
   @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
 
-  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;
-    padding:12px 22px;background:rgba(10,10,12,.55);border-bottom:1px solid rgba(245,196,81,.14);
-    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .topbar{background:rgba(10,10,12,.92)} }
+  /* ============ TOPBAR (self-contained, robust) ============ */
+  .topbar{
+    position:sticky;top:0;z-index:40;
+    display:flex;align-items:center;gap:14px;
+    padding:12px 22px;
+    background:rgba(10,10,12,.6);
+    border-bottom:1px solid rgba(245,196,81,.14);
+    backdrop-filter:blur(18px) saturate(150%);
+    -webkit-backdrop-filter:blur(18px) saturate(150%);
+    min-width:0;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .topbar{background:rgba(10,10,12,.94)}
+  }
   .tb-brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
   .tb-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;box-shadow:0 6px 18px rgba(245,196,81,.4), inset 0 1px 0 rgba(255,255,255,.6)}
   .tb-mark i{font-size:15px;color:#0a0a0a}
+  .tb-title{line-height:1}
   .tb-title h1{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:1.5px;line-height:1;background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .tb-title span{font-size:7px;letter-spacing:3.5px;color:var(--muted);display:block;margin-top:2px}
+  .tb-title span{font-size:7px;letter-spacing:3.5px;color:var(--muted);display:block;margin-top:3px}
 
-  .tb-nav{display:flex;align-items:center;gap:6px;margin-left:14px}
+  .tb-nav{
+    display:flex;align-items:center;gap:6px;
+    flex:1 1 auto;min-width:0;
+    overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:none;
+    padding:2px 2px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .tb-nav::-webkit-scrollbar{display:none}
   .tb-nav-link{
-    display:inline-flex;align-items:center;gap:6px;
+    display:inline-flex;align-items:center;gap:6px;flex-shrink:0;
     padding:6px 10px;border-radius:9px;
     background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
     color:rgba(244,241,234,.6);font-size:10.5px;font-weight:600;letter-spacing:.3px;
-    text-decoration:none;transition:all .25s;
+    text-decoration:none;transition:all .25s;white-space:nowrap;
   }
   .tb-nav-link i{font-size:11px;color:rgba(245,196,81,.7)}
   .tb-nav-link:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.35);color:#fff}
@@ -86,6 +105,40 @@
   .live-pill .dot{width:6px;height:6px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite}
   @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
 
+  /* ============ EXPORT (robust) ============ */
+  .export-wrap{position:relative;display:inline-block}
+  .btn-export{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 16px;border-radius:11px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);
+    color:rgba(244,241,234,.85);font-size:12px;font-weight:600;letter-spacing:.3px;
+    cursor:pointer;transition:all .25s;
+  }
+  .btn-export:hover{background:rgba(245,196,81,.10);border-color:rgba(245,196,81,.45);color:#fff}
+  .btn-export:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  .btn-export .caret{font-size:8px;opacity:.7;transition:transform .25s}
+  .export-wrap.open .btn-export .caret{transform:rotate(180deg)}
+
+  .export-menu{
+    display:none !important;
+    position:absolute;top:calc(100% + 8px);right:0;min-width:200px;
+    background:linear-gradient(160deg,rgba(22,22,26,.99),rgba(12,12,14,.99));
+    border:1px solid rgba(245,196,81,.35);border-radius:14px;
+    box-shadow:0 20px 60px rgba(0,0,0,.75), 0 0 40px rgba(245,196,81,.10);
+    padding:6px;z-index:60;
+  }
+  .export-wrap.open .export-menu{display:block !important;animation:menuIn .18s ease}
+  @keyframes menuIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .export-item{
+    display:flex;align-items:center;gap:10px;width:100%;
+    padding:9px 11px;border-radius:9px;border:none;background:transparent;
+    color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.2px;
+    cursor:pointer;text-align:left;transition:background .2s,color .2s;
+  }
+  .export-item:hover{background:rgba(245,196,81,.12);color:#fff}
+  .export-item i{width:16px;color:var(--gold);font-size:11px;text-align:center}
+  .export-item small{margin-left:auto;color:rgba(244,241,234,.4);font-size:9px;font-weight:500}
+
   .btn-add{
     display:inline-flex;align-items:center;gap:8px;
     padding:10px 18px;border-radius:11px;border:1px solid rgba(255,255,255,.4);
@@ -96,35 +149,6 @@
   }
   .btn-add:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(245,196,81,.5)}
   .btn-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
-
-  .btn-export{
-    position:relative;
-    display:inline-flex;align-items:center;gap:8px;
-    padding:10px 16px;border-radius:11px;
-    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);
-    color:rgba(244,241,234,.85);font-size:12px;font-weight:600;letter-spacing:.3px;
-    cursor:pointer;transition:all .25s;
-  }
-  .btn-export:hover{background:rgba(245,196,81,.10);border-color:rgba(245,196,81,.45);color:#fff}
-  .btn-export:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-  .export-menu{
-    position:absolute;top:calc(100% + 8px);right:0;min-width:190px;
-    background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
-    border:1px solid rgba(245,196,81,.35);border-radius:14px;
-    box-shadow:0 20px 60px rgba(0,0,0,.75), 0 0 40px rgba(245,196,81,.10);
-    padding:6px;z-index:50;display:none;
-  }
-  .export-menu.open{display:block;animation:menuIn .18s ease}
-  @keyframes menuIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-  .export-item{
-    display:flex;align-items:center;gap:10px;width:100%;
-    padding:9px 11px;border-radius:9px;border:none;background:transparent;
-    color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.2px;
-    cursor:pointer;text-align:left;transition:background .2s,color .2s;
-  }
-  .export-item:hover{background:rgba(245,196,81,.12);color:#fff}
-  .export-item i{width:16px;color:var(--gold);font-size:11px}
-  .export-item small{margin-left:auto;color:rgba(244,241,234,.4);font-size:9px;font-weight:500}
 
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
   .kpi{position:relative;padding:16px 18px 14px;border-radius:16px;
@@ -210,7 +234,6 @@
 
   .loc-pill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:rgba(244,241,234,.85)}
   .loc-pill i{font-size:9px;color:var(--gold)}
-  .arrow-sep{color:rgba(245,196,81,.7);font-size:10px;margin:0 2px}
 
   .row-actions{display:flex;gap:5px;justify-content:flex-end}
   .row-btn{
@@ -274,20 +297,19 @@
   select.m-input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23F5C451'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px;padding-right:32px}
   select.m-input option{background:#16161a;color:#fff}
 
-  /* lines table inside modal */
   .lines-wrap{border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.22);overflow:hidden;margin-bottom:14px}
   .lines-head{
     display:flex;align-items:center;justify-content:space-between;
     padding:10px 12px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06);
   }
   .lines-head h5{font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.8);font-weight:600}
-  .lines-head .add-line-btn{
+  .add-line-btn{
     display:inline-flex;align-items:center;gap:6px;
     padding:6px 11px;border-radius:8px;border:1px solid rgba(245,196,81,.4);
     background:rgba(245,196,81,.10);color:var(--gold);font-size:10.5px;font-weight:600;cursor:pointer;
     transition:all .2s;
   }
-  .lines-head .add-line-btn:hover{background:rgba(245,196,81,.2);color:#fff}
+  .add-line-btn:hover{background:rgba(245,196,81,.2);color:#fff}
   .lines-table{width:100%;border-collapse:collapse}
   .lines-table th{
     text-align:left;padding:8px 10px;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;
@@ -401,15 +423,17 @@
   @media (max-width:1100px){
     .kpis{grid-template-columns:repeat(2,1fr)}
   }
-  @media (max-width:820px){
-    .tb-nav{display:none}
+  @media (max-width:900px){
     .tb-clock{display:none}
     .tb-user-meta{display:none}
     .tb-user{padding:4px}
+  }
+  @media (max-width:720px){
+    .topbar{padding:10px 14px;gap:10px}
+    .tb-nav{display:none}
     .m-grid, .m-grid.three{grid-template-columns:1fr}
   }
   @media (max-width:560px){
-    .topbar{padding:10px 14px}
     .main{padding:16px 14px 50px}
     .page-head h2{font-size:24px}
     .kpis{grid-template-columns:1fr;gap:10px}
@@ -434,7 +458,30 @@
   <div class="grid-floor"></div>
 </div>
 
-<header class="topbar" id="topbar"></header>
+<!-- ============ SELF-CONTAINED TOPBAR ============ -->
+<header class="topbar" id="topbar">
+  <div class="tb-brand">
+    <div class="tb-mark" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
+    <div class="tb-title">
+      <h1>JASIRI</h1>
+      <span>TRANSFER ORDERS</span>
+    </div>
+  </div>
+  <nav class="tb-nav" id="tbNav" aria-label="Modules"></nav>
+  <div class="tb-right">
+    <div class="tb-clock" id="tbClock">—</div>
+    <div class="tb-user">
+      <div class="tb-avatar" id="tbAvatar">—</div>
+      <div class="tb-user-meta">
+        <b id="tbName">—</b>
+        <span id="tbRole">—</span>
+      </div>
+    </div>
+    <button class="tb-signout" id="tbSignout" type="button" aria-label="Sign out" title="Sign out">
+      <i class="fas fa-arrow-right-from-bracket"></i>
+    </button>
+  </div>
+</header>
 
 <main class="main">
   <div class="page-head">
@@ -444,8 +491,10 @@
     </div>
     <div class="head-meta">
       <span class="live-pill"><span class="dot"></span> LIVE</span>
-      <button class="btn-export" id="exportBtn" type="button">
-        <i class="fas fa-download"></i> Export
+      <div class="export-wrap" id="exportWrap">
+        <button class="btn-export" id="exportBtn" type="button" aria-haspopup="true" aria-expanded="false">
+          <i class="fas fa-download"></i> Export <i class="fas fa-chevron-down caret"></i>
+        </button>
         <div class="export-menu" id="exportMenu" role="menu">
           <button class="export-item" data-fmt="xlsx" type="button"><i class="fas fa-file-excel"></i> Excel <small>.xlsx</small></button>
           <button class="export-item" data-fmt="csv" type="button"><i class="fas fa-file-csv"></i> CSV <small>.csv</small></button>
@@ -453,7 +502,7 @@
           <button class="export-item" data-fmt="txt" type="button"><i class="fas fa-file-lines"></i> Text <small>.txt</small></button>
           <button class="export-item" data-fmt="md" type="button"><i class="fas fa-file-markdown"></i> Markdown <small>.md</small></button>
         </div>
-      </button>
+      </div>
       <button class="btn-add" id="addBtn" type="button"><i class="fas fa-plus"></i> New transfer</button>
     </div>
   </div>
@@ -617,9 +666,9 @@
 
 <script type="module">
 import {
-  PATHS, requireAuth, renderTopbar, mountConstellation,
-  subscribe, subscribeRaw, addListener, toast,
-  kesFull, fmtDate, fmtDateTime, relTime, escapeHtml,
+  PATHS, MODULES, requireAuth, mountConstellation, doSignOut,
+  subscribe, addListener, toast,
+  fmtDate, fmtDateTime, relTime, escapeHtml, initialsFrom,
   addAudit, subscribeAuditForRef,
   requestApproval, decideApproval,
   adjustStock
@@ -627,7 +676,7 @@ import {
 import { db } from '../firebase-config.js';
 import { ref, push, set, update, remove, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
 
-/* ============ TRANSFERS PATH (lives under shared) ============ */
+/* ============ TRANSFERS PATH ============ */
 const TRANSFERS_PATH = PATHS.transfers || 'jasiri_portal/shared/transfers';
 
 /* ============ STATE ============ */
@@ -641,9 +690,9 @@ let filters = { status: '', from: '', to: '', q: '' };
 let sort = { col: 'createdAt', dir: 'desc' };
 let openKey = null;
 let auditUnsub = null;
-let editingKey = null; // when editing a draft
-let pendingLines = []; // lines in the modal
-let numberCounterCache = {}; // { yyyymmdd: lastNumber }
+let editingKey = null;
+let pendingLines = [];
+let numberCounterCache = {};
 
 /* ============ COLUMNS ============ */
 const COLUMNS = [
@@ -662,12 +711,51 @@ const COLUMNS = [
 requireAuth(async (user, role) => {
   currentUserObj = user;
   currentRole = role;
-  renderTopbar('erh', user, role); // highlight Resource Hub (transfers live here conceptually)
+  buildTopbar(user, role);
   mountConstellation('constellation');
-  await loadLocations();
-  await loadInventory();
   attachStaticListeners();
+  await Promise.all([loadLocations(), loadInventory()]);
 });
+
+/* ============ TOPBAR (self-contained, no renderTopbar) ============ */
+function buildTopbar(user, role){
+  // Nav links
+  const nav = document.getElementById('tbNav');
+  if (nav){
+    const order = ['efh','esh','eph','erh','prh','elh','emh'];
+    nav.innerHTML = order.map(code => {
+      const m = MODULES[code];
+      if (!m) return '';
+      const active = code === 'erh';
+      return '<a class="tb-nav-link ' + (active ? 'active' : '') + '" href="' + m.href + '" title="' + escapeHtml(m.name) + '">' +
+        '<i class="fas ' + m.icon + '"></i><span>' + escapeHtml(m.code) + '</span></a>';
+    }).join('');
+  }
+  // User meta
+  const name = (user && (user.displayName || (user.email || '').split('@')[0])) || 'User';
+  const email = (user && user.email) || '';
+  const initials = initialsFrom(name, email);
+  const nameEl = document.getElementById('tbName');
+  const roleEl = document.getElementById('tbRole');
+  const avEl = document.getElementById('tbAvatar');
+  if (nameEl) nameEl.textContent = name;
+  if (roleEl) roleEl.textContent = role === 'admin' ? 'Administrator' : 'Operations Manager';
+  if (avEl) avEl.textContent = initials;
+  // Sign out
+  const out = document.getElementById('tbSignout');
+  if (out) addListener(out, 'click', doSignOut);
+  // Clock
+  const clock = document.getElementById('tbClock');
+  if (clock){
+    const tick = () => {
+      const d = new Date();
+      clock.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(n => String(n).padStart(2,'0')).join(':');
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+}
 
 /* ============ SUBSCRIPTIONS ============ */
 subscribe(TRANSFERS_PATH, items => {
@@ -723,21 +811,17 @@ function dateStamp(d){
   return '' + y + m + day;
 }
 async function generateTransferNumber(){
-  // TRF-YYYYMMDD-NNNN, derived from existing transfers for the day
   const stamp = dateStamp(new Date());
   const prefix = 'TRF-' + stamp + '-';
   let max = 0;
   try {
-    // Prefer cached value from last generation
     if (numberCounterCache[stamp]) max = numberCounterCache[stamp];
-    // Also scan current list (best effort)
     for (const t of transfers){
       if (t.number && t.number.indexOf(prefix) === 0){
         const n = parseInt(t.number.slice(prefix.length), 10);
         if (isFinite(n) && n > max) max = n;
       }
     }
-    // And check DB directly for the day's max in case list isn't loaded yet
     const snap = await get(ref(db, TRANSFERS_PATH));
     if (snap && snap.exists()){
       const v = snap.val() || {};
@@ -759,7 +843,7 @@ async function generateTransferNumber(){
 function recompute(){
   const total = transfers.length;
   const inTransit = transfers.filter(t => t.status === 'in-transit').length;
-  const pending = transfers.filter(t => ['draft', 'requested', 'approved'].includes(t.status)).length;
+  const pending = transfers.filter(t => ['draft','requested','approved'].includes(t.status)).length;
   const received = transfers.filter(t => t.status === 'received');
   const unitsMoved = received.reduce((s, t) => s + totalQty(t), 0);
 
@@ -795,18 +879,17 @@ function applyFilters(list){
 function sortList(list, s){
   const dir = s.dir === 'asc' ? 1 : -1;
   return list.slice().sort((a, b) => {
-    let av, bv;
     switch (s.col){
-      case 'lineCount': av = lineCount(a); bv = lineCount(b); return (av - bv) * dir;
-      case 'totalQty':  av = totalQty(a);  bv = totalQty(b);  return (av - bv) * dir;
-      case 'createdAt': av = a.createdAt || 0; bv = b.createdAt || 0; return (av - bv) * dir;
-      case 'fromName':  av = a.fromName || ''; bv = b.fromName || ''; return String(av).localeCompare(String(bv)) * dir;
-      case 'toName':    av = a.toName || '';   bv = b.toName || '';   return String(av).localeCompare(String(bv)) * dir;
-      case 'priority':  av = a.priority || ''; bv = b.priority || ''; return String(av).localeCompare(String(bv)) * dir;
-      case 'status':    av = a.status || '';   bv = b.status || '';   return String(av).localeCompare(String(bv)) * dir;
-      case 'number':    av = a.number || '';   bv = b.number || '';   return String(av).localeCompare(String(bv)) * dir;
-      default:          av = a[s.col] == null ? '' : a[s.col]; bv = b[s.col] == null ? '' : b[s.col];
-                        return String(av).localeCompare(String(bv)) * dir;
+      case 'lineCount': return (lineCount(a) - lineCount(b)) * dir;
+      case 'totalQty':  return (totalQty(a) - totalQty(b)) * dir;
+      case 'createdAt': return ((a.createdAt || 0) - (b.createdAt || 0)) * dir;
+      case 'fromName':  return String(a.fromName || '').localeCompare(String(b.fromName || '')) * dir;
+      case 'toName':    return String(a.toName || '').localeCompare(String(b.toName || '')) * dir;
+      case 'priority':  return String(a.priority || '').localeCompare(String(b.priority || '')) * dir;
+      case 'status':    return String(a.status || '').localeCompare(String(b.status || '')) * dir;
+      case 'number':    return String(a.number || '').localeCompare(String(b.number || '')) * dir;
+      default:
+        return String(a[s.col] == null ? '' : a[s.col]).localeCompare(String(b[s.col] == null ? '' : b[s.col])) * dir;
     }
   });
 }
@@ -823,12 +906,9 @@ function renderTable(){
   const filtered = applyFilters(transfers);
   const sorted = sortList(filtered, sort);
 
-  // totals strip
-  const totalLines = filtered.reduce((s, t) => s + lineCount(t), 0);
-  const totalUnits = filtered.reduce((s, t) => s + totalQty(t), 0);
   setText('tsOrders', filtered.length);
-  setText('tsLines', totalLines);
-  setText('tsUnits', totalUnits);
+  setText('tsLines', filtered.reduce((s, t) => s + lineCount(t), 0));
+  setText('tsUnits', filtered.reduce((s, t) => s + totalQty(t), 0));
 
   if (countEl) countEl.textContent = filtered.length + ' order' + (filtered.length === 1 ? '' : 's');
 
@@ -845,7 +925,6 @@ function renderTable(){
   if (wrap) wrap.style.display = '';
   if (empty) empty.style.display = 'none';
 
-  // head
   head.innerHTML = '<tr>' + COLUMNS.map(c => {
     const isSort = sort.col === c.key;
     const cls = (c.sortable ? 'sortable ' : 'no-sort ') + (isSort ? ('sort-' + sort.dir) : '');
@@ -853,17 +932,15 @@ function renderTable(){
     return '<th class="' + cls.trim() + '" data-sort="' + c.key + '"' + align + '>' + escapeHtml(c.label) + '</th>';
   }).join('') + '<th class="no-sort" style="text-align:right">Actions</th></tr>';
 
-  // body
   body.innerHTML = sorted.map(t => {
     const key = escapeHtml(t._key || '');
-    const lineCls = 'num';
     return '<tr data-key="' + key + '" style="cursor:pointer">' +
       '<td><b style="font-family:ui-monospace,monospace;color:var(--gold);font-size:11px;letter-spacing:.4px">' + escapeHtml(t.number || '—') + '</b></td>' +
       '<td>' + statusBadge(t.status) + '</td>' +
       '<td><span class="loc-pill"><i class="fas fa-location-dot"></i>' + escapeHtml(t.fromName || '—') + '</span></td>' +
       '<td><span class="loc-pill"><i class="fas fa-location-dot"></i>' + escapeHtml(t.toName || '—') + '</span></td>' +
-      '<td class="' + lineCls + '">' + lineCount(t) + '</td>' +
-      '<td class="' + lineCls + '">' + totalQty(t) + '</td>' +
+      '<td class="num">' + lineCount(t) + '</td>' +
+      '<td class="num">' + totalQty(t) + '</td>' +
       '<td>' + priorityBadge(t.priority) + '</td>' +
       '<td>' + escapeHtml(relTime(t.createdAt)) + '</td>' +
       '<td>' + escapeHtml(t.createdByEmail || '—') + '</td>' +
@@ -901,13 +978,8 @@ function refreshLocationSelects(){
 
   if (fromSel) fromSel.innerHTML = '<option value="">Select…</option>' + opts;
   if (toSel)   toSel.innerHTML   = '<option value="">Select…</option>' + opts;
-
-  if (filterFrom && filterFrom.children.length <= 1){
-    filterFrom.innerHTML = '<option value="">Any</option>' + opts;
-  }
-  if (filterTo && filterTo.children.length <= 1){
-    filterTo.innerHTML = '<option value="">Any</option>' + opts;
-  }
+  if (filterFrom && filterFrom.children.length <= 1) filterFrom.innerHTML = '<option value="">Any</option>' + opts;
+  if (filterTo   && filterTo.children.length   <= 1) filterTo.innerHTML   = '<option value="">Any</option>' + opts;
 }
 function locationName(key){
   const l = locations.find(x => x._key === key);
@@ -916,7 +988,6 @@ function locationName(key){
 
 /* ============ STATIC LISTENERS ============ */
 function attachStaticListeners(){
-  // header sort
   addListener(document.getElementById('dataHead'), 'click', e => {
     const th = e.target.closest('th[data-sort]');
     if (!th) return;
@@ -925,7 +996,6 @@ function attachStaticListeners(){
     renderTable();
   });
 
-  // row open
   addListener(document.getElementById('dataBody'), 'click', e => {
     const row = e.target.closest('tr[data-key]');
     if (!row) return;
@@ -933,7 +1003,6 @@ function attachStaticListeners(){
     if (t) openDrawer(t);
   });
 
-  // filters
   addListener(document.getElementById('filterStatus'), 'change', e => { filters.status = e.target.value || ''; renderTable(); });
   addListener(document.getElementById('filterFrom'), 'change', e => { filters.from = e.target.value || ''; renderTable(); });
   addListener(document.getElementById('filterTo'), 'change', e => { filters.to = e.target.value || ''; renderTable(); });
@@ -945,23 +1014,39 @@ function attachStaticListeners(){
     renderTable();
   });
 
-  // add button
   addListener(document.getElementById('addBtn'), 'click', () => openModal(null));
 
-  // export menu
+  /* ---- EXPORT MENU (robust) ---- */
+  const exportWrap = document.getElementById('exportWrap');
   const exportBtn = document.getElementById('exportBtn');
   const exportMenu = document.getElementById('exportMenu');
+
+  function closeExport(){
+    exportWrap.classList.remove('open');
+    exportBtn.setAttribute('aria-expanded', 'false');
+  }
+  function toggleExport(){
+    const open = exportWrap.classList.toggle('open');
+    exportBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
   addListener(exportBtn, 'click', e => {
+    e.preventDefault();
     e.stopPropagation();
-    exportMenu.classList.toggle('open');
+    toggleExport();
   });
-  addListener(document, 'click', () => { if (exportMenu) exportMenu.classList.remove('open'); });
+  // close on any click outside the wrap — capture phase so it fires before button
+  document.addEventListener('click', e => {
+    if (!exportWrap.contains(e.target)) closeExport();
+  }, true);
   addListener(exportMenu, 'click', e => {
     const item = e.target.closest('.export-item');
     if (!item) return;
     e.stopPropagation();
-    exportMenu.classList.remove('open');
+    closeExport();
     doExport(item.dataset.fmt);
+  });
+  addListener(document, 'keydown', e => {
+    if (e.key === 'Escape') closeExport();
   });
 }
 
@@ -1020,11 +1105,9 @@ function doExport(fmt){
     const filtered = applyFilters(transfers);
     const sorted = sortList(filtered, sort).map(t => ({
       number: t.number, status: t.status,
-      from: t.from, to: t.to,
-      fromName: t.fromName, toName: t.toName,
+      from: t.from, to: t.to, fromName: t.fromName, toName: t.toName,
       priority: t.priority, reference: t.reference, notes: t.notes,
-      lines: t.lines,
-      totalQty: totalQty(t), lineCount: lineCount(t),
+      lines: t.lines, totalQty: totalQty(t), lineCount: lineCount(t),
       createdAt: t.createdAt, createdByEmail: t.createdByEmail
     }));
     downloadBlob(`transfer-orders-${stamp}.json`, 'application/json', JSON.stringify(sorted, null, 2));
@@ -1044,7 +1127,6 @@ function doExport(fmt){
 }
 async function exportXlsx(rows, stamp){
   try {
-    // Dynamically load SheetJS
     if (!window.XLSX){
       await new Promise((resolve, reject) => {
         const s = document.createElement('script');
@@ -1054,7 +1136,6 @@ async function exportXlsx(rows, stamp){
       });
     }
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    // autosize columns
     const colWidths = rows[0].map((_, c) => {
       let max = 8;
       rows.forEach(r => { const len = String(r[c] || '').length; if (len > max) max = len; });
@@ -1086,17 +1167,15 @@ async function openModal(existing){
 
   document.getElementById('modalTitle').innerHTML = existing ? 'Edit <span>draft</span>' : 'New <span>transfer</span>';
   document.getElementById('transferForm').reset();
-
-  // fill location options
   refreshLocationSelects();
 
-  // number
   const numField = document.getElementById('fNumber');
   if (existing && existing.number){
     numField.value = existing.number;
   } else {
     numField.value = 'Generating…';
-    try { numField.value = await generateTransferNumber(); } catch(e){ numField.value = 'TRF-' + dateStamp(new Date()) + '-0001'; }
+    try { numField.value = await generateTransferNumber(); }
+    catch(e){ numField.value = 'TRF-' + dateStamp(new Date()) + '-0001'; }
   }
 
   if (existing){
@@ -1136,7 +1215,6 @@ function renderLinesEditor(){
     '</tr>'
   ).join('');
 }
-// line editor input handlers (delegated)
 addListener(document.getElementById('linesBody'), 'input', e => {
   const tr = e.target.closest('tr[data-line]');
   if (!tr) return;
@@ -1216,7 +1294,6 @@ async function saveTransfer(asDraft){
     }
 
     if (!asDraft){
-      // auto-request approval
       try {
         await requestApproval({
           module: 'erh',
@@ -1257,20 +1334,18 @@ function openDrawer(t){
   drawer.setAttribute('aria-hidden', 'false');
   drawerBackdrop.setAttribute('aria-hidden', 'false');
 
-  // build KV
   let html = '<div class="drawer-kv">';
   html += kv('Number', t.number || '—', true);
-  html += kv('Status', statusBadge(t.status));
+  html += kv('Status', statusBadge(t.status), false, true);
   html += kv('From', locationName(t.from), false);
   html += kv('To', locationName(t.to), false);
-  html += kv('Priority', priorityBadge(t.priority));
+  html += kv('Priority', priorityBadge(t.priority), false, true);
   if (t.reference) html += kv('Reference', t.reference, true);
   html += kv('Created', t.createdAt ? fmtDateTime(t.createdAt) : '—');
   if (t.createdByEmail) html += kv('Created by', t.createdByEmail);
   if (t.notes) html += kv('Notes', t.notes);
   html += '</div>';
 
-  // lines table
   html += '<div class="drawer-section"><h5>Lines (' + lineCount(t) + ' · ' + totalQty(t) + ' units)</h5>';
   if ((t.lines || []).length){
     html += '<table class="drawer-lines"><thead><tr><th>SKU</th><th>Item</th><th style="text-align:right">Qty</th><th>Unit</th></tr></thead><tbody>';
@@ -1286,24 +1361,25 @@ function openDrawer(t){
   }
   html += '</div>';
 
-  // flow rail (lifecycle)
   html += '<div class="drawer-section"><h5>Lifecycle</h5><div class="flow-rail">';
   const steps = [
-    { key: 'draft',     label: 'Draft' },
-    { key: 'requested', label: 'Requested' },
-    { key: 'approved',  label: 'Approved' },
-    { key: 'in-transit',label: 'In transit' },
-    { key: 'received',  label: 'Received' }
+    { key: 'draft',      label: 'Draft' },
+    { key: 'requested',  label: 'Requested' },
+    { key: 'approved',   label: 'Approved' },
+    { key: 'in-transit', label: 'In transit' },
+    { key: 'received',   label: 'Received' }
   ];
   const currentIdx = steps.findIndex(s => s.key === t.status);
   const cancelled = t.status === 'cancelled' || t.status === 'rejected';
   steps.forEach((s, i) => {
     const cls = cancelled ? '' : (i < currentIdx ? 'done' : (i === currentIdx ? 'current' : ''));
+    let when = '';
+    if (s.key === 'requested'  && t.requestedAt)  when = fmtDateTime(t.requestedAt);
+    if (s.key === 'approved'   && t.approvedAt)   when = fmtDateTime(t.approvedAt);
+    if (s.key === 'in-transit' && t.dispatchedAt) when = fmtDateTime(t.dispatchedAt);
+    if (s.key === 'received'   && t.receivedAt)   when = fmtDateTime(t.receivedAt);
     html += '<div class="flow-step ' + cls + '"><div class="fs-label">' + s.label + '</div>' +
-      (s.key === 'requested' && t.requestedAt ? '<div class="fs-when">' + escapeHtml(fmtDateTime(t.requestedAt)) + '</div>' : '') +
-      (s.key === 'approved' && t.approvedAt ? '<div class="fs-when">' + escapeHtml(fmtDateTime(t.approvedAt)) + '</div>' : '') +
-      (s.key === 'in-transit' && t.dispatchedAt ? '<div class="fs-when">' + escapeHtml(fmtDateTime(t.dispatchedAt)) + '</div>' : '') +
-      (s.key === 'received' && t.receivedAt ? '<div class="fs-when">' + escapeHtml(fmtDateTime(t.receivedAt)) + '</div>' : '') +
+      (when ? '<div class="fs-when">' + escapeHtml(when) + '</div>' : '') +
     '</div>';
   });
   if (cancelled){
@@ -1311,12 +1387,10 @@ function openDrawer(t){
   }
   html += '</div></div>';
 
-  // timeline
   html += '<div class="drawer-section"><h5>Timeline</h5><div id="d_timeline" class="timeline"><div class="timeline-empty">Loading…</div></div></div>';
 
   drawerBody.innerHTML = html;
 
-  // Foot buttons depending on status
   renderDrawerFoot(t);
   subscribeTimeline(t.number);
 }
@@ -1325,6 +1399,7 @@ function kv(label, value, mono, raw){
   if (raw) return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v">' + value + '</div></div>';
   return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v' + (mono ? ' mono' : '') + '">' + escapeHtml(value == null ? '—' : value) + '</div></div>';
 }
+
 function renderDrawerFoot(t){
   const status = t.status;
   let buttons = '';
@@ -1346,7 +1421,6 @@ function renderDrawerFoot(t){
   }
   drawerFoot.innerHTML = buttons;
 
-  // wire
   const wire = (id, fn) => { const el = document.getElementById(id); if (el) addListener(el, 'click', fn); };
 
   wire('d_close', closeDrawer);
@@ -1373,7 +1447,6 @@ function renderDrawerFoot(t){
     try {
       await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'approved', approvedAt: Date.now(), approvedBy: currentUserObj ? currentUserObj.uid : null });
       await addAudit({ module: 'erh', action: 'transfer.approved', detail: t.number + ' approved', reference: t.number });
-      // decide any pending approval matching reference
       const ap = approvals.find(a => a.reference === t.number && a.status === 'pending');
       if (ap) { try { await decideApproval(ap._key, 'approved'); } catch(e){} }
       toast('Transfer approved'); closeDrawer();
@@ -1405,13 +1478,11 @@ function renderDrawerFoot(t){
   wire('d_receive', async () => {
     if (!confirm('Mark as received? Stock will move from ' + locationName(t.from) + ' to ' + locationName(t.to) + '.')) return;
     try {
-      // decrement source inventory (best effort by SKU match), credit destination
       const invSnap = await get(ref(db, PATHS.inventory));
       const inv = invSnap && invSnap.exists() ? invSnap.val() : {};
       for (const l of (t.lines || [])){
         const sku = String(l.sku || '').toLowerCase();
         if (!sku) continue;
-        // source decrement
         for (const k in inv){
           const it = inv[k];
           if (!it || String(it.sku || '').toLowerCase() !== sku) continue;
@@ -1419,7 +1490,6 @@ function renderDrawerFoot(t){
             try { await adjustStock(k, -Number(l.qty || 0)); } catch(e){}
           }
         }
-        // destination credit: find a matching item at destination or create one
         let foundDest = false;
         for (const k in inv){
           const it = inv[k];
