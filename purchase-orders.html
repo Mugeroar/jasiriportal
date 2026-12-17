@@ -785,6 +785,17 @@ subscribe(PATHS.inventory, items => {
   }));
   if (pendingLines.length) renderLinesEditor();
 });
+/* ---------- LIVE STORES (from dashboard/locations) ---------- */
+subscribe(PATHS.locations, items => {
+  locations = items
+    .filter(l => l && (l.name || l._key))
+    .map(l => ({
+      _key: l._key,
+      name: String(l.name || l._key).trim(),
+      status: (l.status || 'online').toLowerCase()
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+});
 
 subscribe(PATHS.approvals, items => {
   approvals = items.map(a => Object.assign({}, a, { status: (a.status || 'pending').toLowerCase() }));
