@@ -12,7 +12,7 @@
   :root{
     --gold:#F5C451; --gold-2:#C9962E; --gold-3:#8A6A1E;
     --ink:#060607; --text:#F4F1EA; --muted:rgba(244,241,234,0.55);
-    --ok:#3ddc84; --warn:#f5b942; --bad:#ff6b6b;
+    --ok:#3ddc84; --warn:#f5b942; --bad:#ff6b6b; --teal:#5fd9c2;
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%}
@@ -21,14 +21,14 @@
   button{font-family:inherit}
 
   .bg{position:fixed;inset:0;z-index:0;overflow:hidden;
-    background:radial-gradient(1200px 700px at 15% 10%, rgba(245,196,81,0.08), transparent 55%),
+    background:radial-gradient(1200px 700px at 15% 10%, rgba(95,217,194,0.08), transparent 55%),
                radial-gradient(1000px 800px at 88% 90%, rgba(201,150,46,0.07), transparent 55%),
                radial-gradient(900px 900px at 50% 50%, #0e0e10, #040405 72%);
     contain:strict}
   .bg::after{content:"";position:absolute;inset:0;pointer-events:none;
     background:radial-gradient(ellipse 85% 75% at 50% 50%, transparent 45%, rgba(0,0,0,.55) 100%)}
   .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;mix-blend-mode:screen;animation:drift 30s ease-in-out infinite;will-change:transform}
-  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(245,196,81,.28),transparent 70%);top:-10%;left:-8%}
+  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(95,217,194,.22),transparent 70%);top:-10%;left:-8%}
   .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.22),transparent 70%);bottom:-16%;right:-10%;animation-delay:-10s}
   .orb.o3{width:340px;height:340px;background:radial-gradient(circle,rgba(255,255,255,.07),transparent 70%);top:42%;left:50%;animation-duration:24s;animation-delay:-4s}
   @keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}33%{transform:translate3d(40px,-30px,0) scale(1.06)}66%{transform:translate3d(-30px,24px,0) scale(.96)}}
@@ -42,13 +42,12 @@
     animation:gridPan 55s linear infinite;contain:layout paint}
   @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
 
-  /* ============ TOPBAR (self-contained, robust) ============ */
   .topbar{
     position:sticky;top:0;z-index:40;
     display:flex;align-items:center;gap:14px;
     padding:12px 22px;
     background:rgba(10,10,12,.6);
-    border-bottom:1px solid rgba(245,196,81,.14);
+    border-bottom:1px solid rgba(95,217,194,.18);
     backdrop-filter:blur(18px) saturate(150%);
     -webkit-backdrop-filter:blur(18px) saturate(150%);
     min-width:0;
@@ -81,8 +80,8 @@
   }
   .tb-nav-link i{font-size:11px;color:rgba(245,196,81,.7)}
   .tb-nav-link:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.35);color:#fff}
-  .tb-nav-link.active{background:rgba(245,196,81,.14);border-color:rgba(245,196,81,.55);color:var(--gold)}
-  .tb-nav-link.active i{color:var(--gold)}
+  .tb-nav-link.active{background:rgba(95,217,194,.14);border-color:rgba(95,217,194,.55);color:var(--teal)}
+  .tb-nav-link.active i{color:var(--teal)}
 
   .tb-right{display:flex;align-items:center;gap:10px;flex-shrink:0;margin-left:auto}
   .tb-clock{font-size:11px;color:rgba(244,241,234,.55);letter-spacing:.4px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -96,16 +95,15 @@
 
   .main{position:relative;z-index:5;max-width:1440px;margin:0 auto;padding:22px 22px 60px}
   .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;position:relative}
-  .page-head::before{content:"";position:absolute;left:-30px;top:-30px;width:340px;height:130px;background:radial-gradient(ellipse at 30% 40%, rgba(245,196,81,.12), transparent 70%);pointer-events:none;z-index:-1}
+  .page-head::before{content:"";position:absolute;left:-30px;top:-30px;width:340px;height:130px;background:radial-gradient(ellipse at 30% 40%, rgba(95,217,194,.10), transparent 70%);pointer-events:none;z-index:-1}
   .page-head h2{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1.1;color:#fff}
-  .page-head h2 span{background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .page-head h2 span{background:linear-gradient(120deg,#fff 20%,var(--teal) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
   .page-head p{font-size:12px;color:var(--muted);margin-top:4px;font-weight:300}
   .head-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .live-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35);color:#b3ffcf;font-size:10.5px;font-weight:600;letter-spacing:.3px}
   .live-pill .dot{width:6px;height:6px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite}
   @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
 
-  /* ============ EXPORT (robust) ============ */
   .export-wrap{position:relative;display:inline-block}
   .btn-export{
     display:inline-flex;align-items:center;gap:8px;
@@ -114,8 +112,8 @@
     color:rgba(244,241,234,.85);font-size:12px;font-weight:600;letter-spacing:.3px;
     cursor:pointer;transition:all .25s;
   }
-  .btn-export:hover{background:rgba(245,196,81,.10);border-color:rgba(245,196,81,.45);color:#fff}
-  .btn-export:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  .btn-export:hover{background:rgba(95,217,194,.10);border-color:rgba(95,217,194,.45);color:#fff}
+  .btn-export:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
   .btn-export .caret{font-size:8px;opacity:.7;transition:transform .25s}
   .export-wrap.open .btn-export .caret{transform:rotate(180deg)}
 
@@ -123,8 +121,8 @@
     display:none !important;
     position:absolute;top:calc(100% + 8px);right:0;min-width:200px;
     background:linear-gradient(160deg,rgba(22,22,26,.99),rgba(12,12,14,.99));
-    border:1px solid rgba(245,196,81,.35);border-radius:14px;
-    box-shadow:0 20px 60px rgba(0,0,0,.75), 0 0 40px rgba(245,196,81,.10);
+    border:1px solid rgba(95,217,194,.35);border-radius:14px;
+    box-shadow:0 20px 60px rgba(0,0,0,.75), 0 0 40px rgba(95,217,194,.10);
     padding:6px;z-index:60;
   }
   .export-wrap.open .export-menu{display:block !important;animation:menuIn .18s ease}
@@ -135,47 +133,47 @@
     color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.2px;
     cursor:pointer;text-align:left;transition:background .2s,color .2s;
   }
-  .export-item:hover{background:rgba(245,196,81,.12);color:#fff}
-  .export-item i{width:16px;color:var(--gold);font-size:11px;text-align:center}
+  .export-item:hover{background:rgba(95,217,194,.12);color:#fff}
+  .export-item i{width:16px;color:var(--teal);font-size:11px;text-align:center}
   .export-item small{margin-left:auto;color:rgba(244,241,234,.4);font-size:9px;font-weight:500}
 
   .btn-add{
     display:inline-flex;align-items:center;gap:8px;
     padding:10px 18px;border-radius:11px;border:1px solid rgba(255,255,255,.4);
-    background:linear-gradient(135deg,#FFE08A 0%,var(--gold) 45%,var(--gold-2) 100%);
+    background:linear-gradient(135deg,#a7f0e3 0%,var(--teal) 45%,#3ba99a 100%);
     color:#0a0a0a;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;
-    box-shadow:0 10px 28px rgba(245,196,81,.35), inset 0 1px 0 rgba(255,255,255,.7);
+    box-shadow:0 10px 28px rgba(95,217,194,.35), inset 0 1px 0 rgba(255,255,255,.7);
     transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
   }
-  .btn-add:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(245,196,81,.5)}
+  .btn-add:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(95,217,194,.5)}
   .btn-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
   .kpi{position:relative;padding:16px 18px 14px;border-radius:16px;
-    background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 55%,rgba(245,196,81,.03));
-    border:1px solid rgba(245,196,81,.18);
+    background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 55%,rgba(95,217,194,.03));
+    border:1px solid rgba(95,217,194,.18);
     backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
     box-shadow:0 16px 44px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
     overflow:hidden;transition:transform .3s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .3s}
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .kpi{background:rgba(16,16,18,.94)} }
-  .kpi:hover{transform:translateY(-3px);border-color:rgba(245,196,81,.4);box-shadow:0 22px 54px rgba(0,0,0,.55), 0 0 30px rgba(245,196,81,.10)}
+  .kpi:hover{transform:translateY(-3px);border-color:rgba(95,217,194,.4);box-shadow:0 22px 54px rgba(0,0,0,.55), 0 0 30px rgba(95,217,194,.10)}
   .kpi .k-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-  .kpi .k-label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.8);font-weight:600}
-  .kpi .k-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(245,196,81,.10);border:1px solid rgba(245,196,81,.25);color:var(--gold);font-size:12px}
+  .kpi .k-label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(95,217,194,.85);font-weight:600}
+  .kpi .k-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(95,217,194,.10);border:1px solid rgba(95,217,194,.25);color:var(--teal);font-size:12px}
   .kpi .k-val{font-size:24px;font-weight:800;color:#fff;letter-spacing:-.7px;line-height:1;font-variant-numeric:tabular-nums}
   .kpi .k-sub{font-size:10px;color:rgba(244,241,234,.45);margin-top:6px}
 
   .panel{position:relative;padding:18px 18px 14px;border-radius:20px;
-    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 55%,rgba(245,196,81,.03));
-    border:1px solid rgba(245,196,81,.18);
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 55%,rgba(95,217,194,.03));
+    border:1px solid rgba(95,217,194,.18);
     backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
     box-shadow:0 22px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
     overflow:hidden;margin-bottom:16px}
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .panel{background:rgba(16,16,18,.94)} }
   .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
   .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:#fff;letter-spacing:.3px;display:flex;align-items:center;gap:9px}
-  .panel-head h4 i{color:var(--gold);font-size:14px}
-  .panel-head .count{font-size:10px;padding:3px 9px;border-radius:999px;background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.35);color:var(--gold);font-weight:600;letter-spacing:.3px}
+  .panel-head h4 i{color:var(--teal);font-size:14px}
+  .panel-head .count{font-size:10px;padding:3px 9px;border-radius:999px;background:rgba(95,217,194,.12);border:1px solid rgba(95,217,194,.35);color:var(--teal);font-weight:600;letter-spacing:.3px}
 
   .toolbar{
     display:flex;align-items:center;gap:8px;flex-wrap:wrap;
@@ -183,40 +181,40 @@
     background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);
     margin-bottom:12px;
   }
-  .toolbar label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(245,196,81,.75);font-weight:600}
+  .toolbar label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600}
   .toolbar select, .toolbar input{
     background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
     border-radius:8px;padding:7px 10px;font-size:11px;color:#fff;outline:none;
     transition:border-color .25s, background .25s;
   }
-  .toolbar select:focus, .toolbar input:focus{border-color:rgba(245,196,81,.6);background:rgba(0,0,0,.55)}
-  .toolbar select{appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23F5C451'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:9px}
+  .toolbar select:focus, .toolbar input:focus{border-color:rgba(95,217,194,.6);background:rgba(0,0,0,.55)}
+  .toolbar select{appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%235fd9c2'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:9px}
   .toolbar select option{background:#16161a;color:#fff}
   .toolbar .spacer{flex:1}
   .toolbar .tb-reset{
     font-size:10px;font-weight:600;letter-spacing:.3px;
-    color:rgba(245,196,81,.85);background:none;border:none;cursor:pointer;
+    color:rgba(95,217,194,.85);background:none;border:none;cursor:pointer;
     padding:4px 8px;border-radius:6px;transition:background .2s;
   }
-  .toolbar .tb-reset:hover{background:rgba(245,196,81,.12);color:#fff}
+  .toolbar .tb-reset:hover{background:rgba(95,217,194,.12);color:#fff}
 
   .table-wrap{position:relative;overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.18)}
   .table-wrap::-webkit-scrollbar{height:8px}
-  .table-wrap::-webkit-scrollbar-thumb{background:rgba(245,196,81,.3);border-radius:4px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(95,217,194,.3);border-radius:4px}
   table.data{width:100%;border-collapse:collapse;font-size:11.5px;color:rgba(244,241,234,.85)}
   table.data thead th{
     text-align:left;padding:10px 12px;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;
-    color:rgba(245,196,81,.8);font-weight:700;border-bottom:1px solid rgba(245,196,81,.18);
+    color:rgba(95,217,194,.85);font-weight:700;border-bottom:1px solid rgba(95,217,194,.18);
     background:rgba(255,255,255,.02);white-space:nowrap;user-select:none;
     cursor:pointer;transition:color .2s,background .2s;
   }
-  table.data thead th:hover{color:#fff;background:rgba(245,196,81,.06)}
+  table.data thead th:hover{color:#fff;background:rgba(95,217,194,.06)}
   table.data thead th.sortable::after{content:" ⇅";font-size:8px;opacity:.5}
-  table.data thead th.sort-asc::after{content:" ▲";opacity:1;color:var(--gold)}
-  table.data thead th.sort-desc::after{content:" ▼";opacity:1;color:var(--gold)}
+  table.data thead th.sort-asc::after{content:" ▲";opacity:1;color:var(--teal)}
+  table.data thead th.sort-desc::after{content:" ▼";opacity:1;color:var(--teal)}
   table.data thead th.no-sort::after{content:""}
   table.data tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:background .2s}
-  table.data tbody tr:hover{background:rgba(245,196,81,.06)}
+  table.data tbody tr:hover{background:rgba(95,217,194,.06)}
   table.data tbody tr:last-child{border-bottom:none}
   table.data tbody td{padding:9px 12px;white-space:nowrap;vertical-align:middle}
   table.data tbody td.wrap{white-space:normal;max-width:280px;line-height:1.4}
@@ -233,7 +231,7 @@
   .status-badge.cancelled{background:rgba(255,107,107,.10);color:#ff8c8c;border:1px solid rgba(255,107,107,.3)}
 
   .loc-pill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:rgba(244,241,234,.85)}
-  .loc-pill i{font-size:9px;color:var(--gold)}
+  .loc-pill i{font-size:9px;color:var(--teal)}
 
   .row-actions{display:flex;gap:5px;justify-content:flex-end}
   .row-btn{
@@ -241,22 +239,21 @@
     background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);cursor:pointer;
     display:grid;place-items:center;font-size:10px;transition:all .2s;
   }
-  .row-btn:hover{background:rgba(245,196,81,.12);border-color:rgba(245,196,81,.4);color:var(--gold)}
+  .row-btn:hover{background:rgba(95,217,194,.12);border-color:rgba(95,217,194,.4);color:var(--teal)}
 
   .empty{padding:30px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6}
-  .empty i{display:block;font-size:22px;color:rgba(245,196,81,.35);margin-bottom:8px}
+  .empty i{display:block;font-size:22px;color:rgba(95,217,194,.35);margin-bottom:8px}
 
   .totals-strip{
     display:flex;align-items:center;gap:16px;flex-wrap:wrap;
     padding:10px 14px;border-radius:12px;margin-bottom:12px;
-    background:rgba(245,196,81,.05);border:1px solid rgba(245,196,81,.18);
+    background:rgba(95,217,194,.05);border:1px solid rgba(95,217,194,.18);
     font-size:10.5px;color:rgba(244,241,234,.7);
   }
-  .totals-strip b{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+  .totals-strip b{color:var(--teal);font-weight:700;font-variant-numeric:tabular-nums}
   .totals-strip .ts-item{display:flex;align-items:center;gap:6px}
-  .totals-strip .ts-item i{font-size:10px;color:rgba(245,196,81,.7)}
+  .totals-strip .ts-item i{font-size:10px;color:rgba(95,217,194,.7)}
 
-  /* modal */
   .modal-backdrop{
     position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.65);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
@@ -265,10 +262,10 @@
   }
   .modal-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
   .modal{
-    width:min(760px,100%);border-radius:20px;
+    width:min(820px,100%);border-radius:20px;
     background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
-    border:1px solid rgba(245,196,81,.3);
-    box-shadow:0 30px 90px rgba(0,0,0,.8), 0 0 50px rgba(245,196,81,.15), inset 0 1px 0 rgba(255,255,255,.1);
+    border:1px solid rgba(95,217,194,.3);
+    box-shadow:0 30px 90px rgba(0,0,0,.8), 0 0 50px rgba(95,217,194,.15), inset 0 1px 0 rgba(255,255,255,.1);
     padding:22px 22px 20px;
     transform:translateY(20px) scale(.97);
     transition:transform .3s cubic-bezier(.2,.7,.2,1);
@@ -277,24 +274,24 @@
   .modal-backdrop.open .modal{transform:translateY(0) scale(1)}
   .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px}
   .modal-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
-  .modal-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .modal-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--teal) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
   .modal-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s;flex-shrink:0}
-  .modal-close:hover{background:rgba(245,196,81,.15);border-color:rgba(245,196,81,.5);color:var(--gold);transform:rotate(90deg)}
+  .modal-close:hover{background:rgba(95,217,194,.15);border-color:rgba(95,217,194,.5);color:var(--teal);transform:rotate(90deg)}
 
   .m-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
   .m-grid.three{grid-template-columns:1fr 1fr 1fr}
   .m-field{margin-bottom:0}
   .m-field.full{grid-column:1/-1}
-  .m-field label{display:block;font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.8);font-weight:600;margin-bottom:6px}
+  .m-field label{display:block;font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(95,217,194,.8);font-weight:600;margin-bottom:6px}
   .m-input{
     width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
     border-radius:10px;padding:11px 13px;font-size:13px;color:#fff;outline:none;
     transition:border-color .3s,background .3s,box-shadow .3s;
   }
-  .m-input:focus{border-color:rgba(245,196,81,.65);background:rgba(0,0,0,.55);box-shadow:0 0 0 4px rgba(245,196,81,.1)}
+  .m-input:focus{border-color:rgba(95,217,194,.65);background:rgba(0,0,0,.55);box-shadow:0 0 0 4px rgba(95,217,194,.1)}
   .m-input::placeholder{color:rgba(255,255,255,.3)}
-  .m-input:read-only{background:rgba(0,0,0,.5);color:var(--gold);font-family:ui-monospace,monospace;letter-spacing:.6px;font-size:12.5px}
-  select.m-input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23F5C451'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px;padding-right:32px}
+  .m-input:read-only{background:rgba(0,0,0,.5);color:var(--teal);font-family:ui-monospace,monospace;letter-spacing:.6px;font-size:12.5px}
+  select.m-input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%235fd9c2'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px;padding-right:32px}
   select.m-input option{background:#16161a;color:#fff}
 
   .lines-wrap{border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.22);overflow:hidden;margin-bottom:14px}
@@ -302,29 +299,41 @@
     display:flex;align-items:center;justify-content:space-between;
     padding:10px 12px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06);
   }
-  .lines-head h5{font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.8);font-weight:600}
+  .lines-head h5{font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(95,217,194,.8);font-weight:600}
   .add-line-btn{
     display:inline-flex;align-items:center;gap:6px;
-    padding:6px 11px;border-radius:8px;border:1px solid rgba(245,196,81,.4);
-    background:rgba(245,196,81,.10);color:var(--gold);font-size:10.5px;font-weight:600;cursor:pointer;
+    padding:6px 11px;border-radius:8px;border:1px solid rgba(95,217,194,.4);
+    background:rgba(95,217,194,.10);color:var(--teal);font-size:10.5px;font-weight:600;cursor:pointer;
     transition:all .2s;
   }
-  .add-line-btn:hover{background:rgba(245,196,81,.2);color:#fff}
+  .add-line-btn:hover{background:rgba(95,217,194,.2);color:#fff}
   .lines-table{width:100%;border-collapse:collapse}
   .lines-table th{
     text-align:left;padding:8px 10px;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;
-    color:rgba(245,196,81,.7);font-weight:700;border-bottom:1px solid rgba(255,255,255,.06);
+    color:rgba(95,217,194,.7);font-weight:700;border-bottom:1px solid rgba(255,255,255,.06);
     background:rgba(255,255,255,.02);
   }
   .lines-table td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
   .lines-table tr:last-child td{border-bottom:none}
-  .lines-table input{
+  .lines-table input, .lines-table select{
     width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);
     border-radius:7px;padding:7px 9px;font-size:11.5px;color:#fff;outline:none;
     transition:border-color .2s,background .2s;min-width:0;
   }
-  .lines-table input:focus{border-color:rgba(245,196,81,.6);background:rgba(0,0,0,.55)}
+  .lines-table input:focus, .lines-table select:focus{border-color:rgba(95,217,194,.6);background:rgba(0,0,0,.55)}
   .lines-table input.num{text-align:right;font-variant-numeric:tabular-nums}
+  .lines-table input[readonly]{background:rgba(0,0,0,.5);color:rgba(244,241,234,.7);cursor:not-allowed}
+  .lines-table select.appearance-none,
+  .lines-table select.sku-select{
+    appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%235fd9c2'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 8px center;background-size:9px;
+    padding-right:26px;
+  }
+  .lines-table select.sku-select option{background:#16161a;color:#fff}
+  .line-avail{font-size:9.5px;color:rgba(244,241,234,.55);letter-spacing:.2px;margin-top:3px;display:block}
+  .line-avail.low{color:#f5b942}
+  .line-avail.over{color:#ff8c8c;font-weight:600}
   .line-remove{
     width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,107,107,.35);
     background:rgba(255,107,107,.08);color:#ff8c8c;cursor:pointer;
@@ -339,11 +348,10 @@
   .m-foot{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
   .m-btn{flex:1;min-width:110px;padding:11px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(244,241,234,.8);font-size:12px;font-weight:600;cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
   .m-btn:hover{background:rgba(255,255,255,.08);color:#fff}
-  .m-btn.primary{background:linear-gradient(135deg,#FFE08A 0%,var(--gold) 45%,var(--gold-2) 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 24px rgba(245,196,81,.35)}
-  .m-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(245,196,81,.5)}
+  .m-btn.primary{background:linear-gradient(135deg,#a7f0e3 0%,var(--teal) 45%,#3ba99a 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 24px rgba(95,217,194,.35)}
+  .m-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(95,217,194,.5)}
   .m-btn:disabled{opacity:.5;cursor:not-allowed}
 
-  /* drawer */
   .drawer-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);
     backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
     opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
@@ -352,7 +360,7 @@
     position:fixed;top:0;right:0;bottom:0;z-index:91;
     width:min(560px,100vw);
     background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
-    border-left:1px solid rgba(245,196,81,.3);
+    border-left:1px solid rgba(95,217,194,.3);
     box-shadow:-20px 0 80px rgba(0,0,0,.75);
     transform:translateX(100%);
     transition:transform .35s cubic-bezier(.2,.7,.2,1);
@@ -362,43 +370,43 @@
   .drawer-head{display:flex;align-items:center;justify-content:space-between;
     padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
   .drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
-  .drawer-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .drawer-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--teal) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
   .drawer-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s}
-  .drawer-close:hover{background:rgba(245,196,81,.15);border-color:rgba(245,196,81,.5);color:var(--gold);transform:rotate(90deg)}
+  .drawer-close:hover{background:rgba(95,217,194,.15);border-color:rgba(95,217,194,.5);color:var(--teal);transform:rotate(90deg)}
   .drawer-body{padding:18px 20px;overflow-y:auto;flex:1}
   .drawer-body::-webkit-scrollbar{width:6px}
-  .drawer-body::-webkit-scrollbar-thumb{background:rgba(245,196,81,.3);border-radius:3px}
+  .drawer-body::-webkit-scrollbar-thumb{background:rgba(95,217,194,.3);border-radius:3px}
   .drawer-kv{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
   .drawer-kv .kv{display:flex;flex-direction:column;gap:4px}
-  .drawer-kv .kv label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(245,196,81,.75);font-weight:600}
+  .drawer-kv .kv label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600}
   .drawer-kv .kv .v{font-size:13px;color:#fff;word-break:break-word;font-weight:500}
-  .drawer-kv .kv .v.mono{font-family:ui-monospace,monospace;font-size:12px;color:var(--gold);letter-spacing:.5px}
+  .drawer-kv .kv .v.mono{font-family:ui-monospace,monospace;font-size:12px;color:var(--teal);letter-spacing:.5px}
   .drawer-section{border-top:1px solid rgba(255,255,255,.06);padding-top:16px;margin-top:16px}
-  .drawer-section h5{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(245,196,81,.75);font-weight:600;margin-bottom:10px}
+  .drawer-section h5{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600;margin-bottom:10px}
   .drawer-lines{width:100%;border-collapse:collapse;font-size:11px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.06)}
-  .drawer-lines th{text-align:left;padding:8px 10px;font-size:8.5px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(245,196,81,.75);font-weight:700;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06)}
+  .drawer-lines th{text-align:left;padding:8px 10px;font-size:8.5px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:700;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06)}
   .drawer-lines td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.04);color:rgba(244,241,234,.85)}
   .drawer-lines tr:last-child td{border-bottom:none}
   .drawer-lines td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#fff}
 
   .flow-rail{display:flex;flex-direction:column;gap:0;position:relative;padding-left:18px}
-  .flow-rail::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;background:linear-gradient(180deg,rgba(245,196,81,.35),rgba(245,196,81,.05))}
+  .flow-rail::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;background:linear-gradient(180deg,rgba(95,217,194,.35),rgba(95,217,194,.05))}
   .flow-step{position:relative;padding:6px 0 10px 10px;font-size:11px}
   .flow-step::before{content:"";position:absolute;left:-13px;top:9px;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25)}
   .flow-step.done::before{background:var(--ok);border-color:var(--ok);box-shadow:0 0 6px rgba(61,220,132,.7)}
-  .flow-step.current::before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(245,196,81,.8)}
+  .flow-step.current::before{background:var(--teal);border-color:var(--teal);box-shadow:0 0 8px rgba(95,217,194,.8)}
   .flow-step .fs-label{font-weight:600;color:rgba(244,241,234,.85);letter-spacing:.2px}
   .flow-step.done .fs-label{color:#3ddc84}
-  .flow-step.current .fs-label{color:var(--gold)}
+  .flow-step.current .fs-label{color:var(--teal)}
   .flow-step .fs-when{font-size:9.5px;color:rgba(244,241,234,.4);margin-top:2px}
 
   .timeline{display:flex;flex-direction:column;gap:0;position:relative;padding-left:16px}
-  .timeline::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1px;background:linear-gradient(180deg,rgba(245,196,81,.35),rgba(245,196,81,.05))}
+  .timeline::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1px;background:linear-gradient(180deg,rgba(95,217,194,.35),rgba(95,217,194,.05))}
   .timeline-item{position:relative;padding:6px 0 10px 10px;font-size:11px;line-height:1.5}
-  .timeline-item::before{content:"";position:absolute;left:-11px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(245,196,81,.7)}
+  .timeline-item::before{content:"";position:absolute;left:-11px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 6px rgba(95,217,194,.7)}
   .timeline-item .t-when{font-size:9.5px;color:rgba(244,241,234,.4);letter-spacing:.3px}
   .timeline-item .t-what{color:#fff;font-weight:500}
-  .timeline-item .t-what b{color:var(--gold);font-weight:600;letter-spacing:.2px}
+  .timeline-item .t-what b{color:var(--teal);font-weight:600;letter-spacing:.2px}
   .timeline-item .t-by{font-size:10px;color:rgba(244,241,234,.5);margin-top:2px}
   .timeline-empty{font-size:11px;color:rgba(244,241,234,.4);padding:8px 0;font-style:italic}
 
@@ -410,8 +418,8 @@
     cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px;
   }
   .drawer-btn:hover{background:rgba(255,255,255,.09);color:#fff}
-  .drawer-btn.primary{background:linear-gradient(135deg,#FFE08A 0%,var(--gold) 45%,var(--gold-2) 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 22px rgba(245,196,81,.35)}
-  .drawer-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(245,196,81,.5)}
+  .drawer-btn.primary{background:linear-gradient(135deg,#a7f0e3 0%,var(--teal) 45%,#3ba99a 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 22px rgba(95,217,194,.35)}
+  .drawer-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(95,217,194,.5)}
   .drawer-btn.danger{border-color:rgba(255,107,107,.4);color:#ff8c8c}
   .drawer-btn.danger:hover{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.6);color:#fff}
   .drawer-btn.ok{border-color:rgba(61,220,132,.4);color:#3ddc84}
@@ -632,10 +640,10 @@
         <table class="lines-table" id="linesTable">
           <thead>
             <tr>
-              <th style="width:32%">SKU</th>
-              <th style="width:36%">Item name</th>
+              <th style="width:36%">Product</th>
+              <th style="width:26%">Name</th>
               <th style="width:16%">Qty</th>
-              <th style="width:16%">Unit</th>
+              <th style="width:12%">Unit</th>
               <th style="width:40px"></th>
             </tr>
           </thead>
@@ -685,7 +693,7 @@ let currentUserObj = null;
 let currentRole = 'operations';
 let booted = false;
 let transfers = [];
-let locations = [];
+let locations = [];   // derived from inventory unique location values
 let inventory = [];
 let approvals = [];
 let filters = { status: '', from: '', to: '', q: '' };
@@ -695,6 +703,21 @@ let auditUnsub = null;
 let editingKey = null;
 let pendingLines = [];
 let numberCounterCache = {};
+
+/* ============ CANONICAL LOCATIONS (from ERH) ============ */
+const CANONICAL_LOCATIONS = ['nairobi','mombasa','kisumu','eldoret','unassigned'];
+function titleCase(s){
+  s = String(s || '');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function locationLabel(key){
+  if (!key) return '—';
+  // If it's a canonical slug, pretty it up; otherwise show as-is
+  return titleCase(key);
+}
+function locationKeyFromLabel(label){
+  return String(label || '').trim().toLowerCase();
+}
 
 /* ============ COLUMNS ============ */
 const COLUMNS = [
@@ -714,75 +737,78 @@ const COLUMNS = [
    ============================================================ */
 window.__jasiriReady = false;
 
-// 1) Wire all static UI listeners right now. Buttons must always respond.
 attachStaticListeners();
 mountConstellation('constellation');
-
-// 2) Render topbar nav immediately with placeholder user.
 buildTopbar(null, 'operations');
 
-// 3) Subscribe to live data right now — data will populate when auth is ready.
+/* ---------- subscribe: transfers ---------- */
 subscribe(TRANSFERS_PATH, items => {
   transfers = items.map(t => Object.assign({}, t, {
     createdAt: t.createdAt || 0,
     lines: normalizeLines(t.lines),
-    fromName: t.fromName || t.from || '—',
-    toName: t.toName || t.to || '—',
+    fromName: t.fromName || locationLabel(t.from) || '—',
+    toName: t.toName || locationLabel(t.to) || '—',
     status: (t.status || 'draft').toLowerCase(),
     priority: (t.priority || 'normal').toLowerCase()
   }));
   recompute();
 });
 
-subscribe(PATHS.locations, items => {
-  locations = items;
-  refreshLocationSelects();
-});
-
+/* ---------- subscribe: inventory (ERH) — source of products AND locations ---------- */
 subscribe(PATHS.inventory, items => {
-  inventory = items;
+  inventory = items.map(i => Object.assign({}, i, {
+    quantity: Number(i.quantity) || 0,
+    unitCost: Number(i.unitCost) || 0,
+    price: Number(i.price) || 0,
+    reorderLevel: Number(i.reorderLevel) || 0,
+    location: (i.location || 'unassigned').toString().toLowerCase(),
+    sku: String(i.sku || '').trim(),
+    name: String(i.name || '').trim(),
+    category: String(i.category || '').trim()
+  }));
+  // Derive unique locations from inventory items, preserving canonical order
+  const seen = new Set(CANONICAL_LOCATIONS);
+  const found = [];
+  inventory.forEach(it => {
+    if (it.location && !seen.has(it.location)){ seen.add(it.location); found.push(it.location); }
+  });
+  const orderedKeys = CANONICAL_LOCATIONS.concat(found);
+  // Only include locations that actually exist (are in inventory) OR are canonical
+  locations = orderedKeys.map(k => ({ _key: k, name: locationLabel(k) }));
+  refreshLocationSelects();
+  if (pendingLines.length) renderLinesEditor();
 });
 
+/* ---------- subscribe: approvals ---------- */
 subscribe(PATHS.approvals, items => {
   approvals = items.map(a => Object.assign({}, a, { status: (a.status || 'pending').toLowerCase() }));
 });
 
 /* ============================================================
-   AUTH — try requireAuth first, fall back to direct listener
+   AUTH
    ============================================================ */
 let authResolved = false;
-
 function onUserReady(user, role){
   if (authResolved) return;
   authResolved = true;
   currentUserObj = user || null;
   currentRole = role || 'operations';
   buildTopbar(user, currentRole);
-  loadLocations();
-  loadInventory();
   booted = true;
   window.__jasiriReady = true;
   try { document.documentElement.dataset.auth = 'ready'; } catch(e){}
 }
-
-// Primary path: core.js's requireAuth (also writes presence, sets up lifecycle)
 try {
   requireAuth((user, role) => onUserReady(user, role));
 } catch(e){
   console.warn('[transfer] requireAuth threw, falling back', e);
 }
-
-// Safety net: if requireAuth never fires within 3s, resolve auth directly.
 setTimeout(() => {
   if (authResolved) return;
   console.warn('[transfer] requireAuth did not fire in time — using direct listener');
   onAuthStateChanged(auth, async user => {
     if (authResolved) return;
-    if (!user){
-      // core.js normally redirects on no user; do it ourselves too
-      window.location.replace('index.html');
-      return;
-    }
+    if (!user){ window.location.replace('index.html'); return; }
     let role = 'operations';
     try {
       const snap = await get(ref(db, PATHS.roles + '/' + user.uid));
@@ -856,6 +882,25 @@ function linesToObj(lines){
 function lineCount(t){ return (t.lines || []).length; }
 function totalQty(t){ return (t.lines || []).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
 function setText(id, v){ const el = document.getElementById(id); if (el) el.textContent = String(v); }
+
+/* ============ PRODUCT LOOKUP ============ */
+function findInventoryBySku(sku){
+  const k = String(sku || '').trim().toLowerCase();
+  if (!k) return null;
+  return inventory.find(i => String(i.sku || '').trim().toLowerCase() === k) || null;
+}
+function inventoryAtLocation(locKey, sku){
+  const k = String(sku || '').trim().toLowerCase();
+  if (!k || !locKey) return null;
+  return inventory.find(i =>
+    String(i.sku || '').trim().toLowerCase() === k &&
+    (i.location || 'unassigned').toLowerCase() === String(locKey).toLowerCase()
+  ) || null;
+}
+function availableAtSource(locKey, sku){
+  const it = inventoryAtLocation(locKey, sku);
+  return it ? Number(it.quantity) || 0 : 0;
+}
 
 /* ============ AUTO NUMBER ============ */
 function dateStamp(d){
@@ -989,7 +1034,7 @@ function renderTable(){
   body.innerHTML = sorted.map(t => {
     const key = escapeHtml(t._key || '');
     return '<tr data-key="' + key + '" style="cursor:pointer">' +
-      '<td><b style="font-family:ui-monospace,monospace;color:var(--gold);font-size:11px;letter-spacing:.4px">' + escapeHtml(t.number || '—') + '</b></td>' +
+      '<td><b style="font-family:ui-monospace,monospace;color:var(--teal);font-size:11px;letter-spacing:.4px">' + escapeHtml(t.number || '—') + '</b></td>' +
       '<td>' + statusBadge(t.status) + '</td>' +
       '<td><span class="loc-pill"><i class="fas fa-location-dot"></i>' + escapeHtml(t.fromName || '—') + '</span></td>' +
       '<td><span class="loc-pill"><i class="fas fa-location-dot"></i>' + escapeHtml(t.toName || '—') + '</span></td>' +
@@ -1023,26 +1068,40 @@ function refreshLocationSelects(){
   const toSel = document.getElementById('fTo');
   const filterFrom = document.getElementById('filterFrom');
   const filterTo = document.getElementById('filterTo');
-  if (!locations.length) return;
 
-  const opts = locations.map(l => {
-    const name = l.name || l._key;
-    return '<option value="' + escapeHtml(l._key) + '">' + escapeHtml(name) + '</option>';
-  }).join('');
+  const opts = locations.map(l =>
+    '<option value="' + escapeHtml(l._key) + '">' + escapeHtml(l.name) + '</option>'
+  ).join('');
 
-  if (fromSel) fromSel.innerHTML = '<option value="">Select…</option>' + opts;
-  if (toSel)   toSel.innerHTML   = '<option value="">Select…</option>' + opts;
-  if (filterFrom && filterFrom.children.length <= 1) filterFrom.innerHTML = '<option value="">Any</option>' + opts;
-  if (filterTo   && filterTo.children.length   <= 1) filterTo.innerHTML   = '<option value="">Any</option>' + opts;
+  if (fromSel){
+    const cur = fromSel.value;
+    fromSel.innerHTML = '<option value="">Select…</option>' + opts;
+    if (cur) fromSel.value = cur;
+  }
+  if (toSel){
+    const cur = toSel.value;
+    toSel.innerHTML = '<option value="">Select…</option>' + opts;
+    if (cur) toSel.value = cur;
+  }
+  if (filterFrom){
+    const cur = filterFrom.value;
+    filterFrom.innerHTML = '<option value="">Any</option>' + opts;
+    if (cur) filterFrom.value = cur;
+  }
+  if (filterTo){
+    const cur = filterTo.value;
+    filterTo.innerHTML = '<option value="">Any</option>' + opts;
+    if (cur) filterTo.value = cur;
+  }
 }
 function locationName(key){
-  const l = locations.find(x => x._key === key);
-  return l ? (l.name || key) : key || '—';
+  if (!key) return '—';
+  const l = locations.find(x => x._key === String(key).toLowerCase());
+  return l ? l.name : locationLabel(key);
 }
 
 /* ============ STATIC LISTENERS ============ */
 function attachStaticListeners(){
-  // Guard: only attach once
   if (window.__transferListenersAttached) return;
   window.__transferListenersAttached = true;
 
@@ -1277,6 +1336,43 @@ function closeModal(){
   editingKey = null;
   pendingLines = [];
 }
+
+/* ---------- product picker for a line ---------- */
+function buildSkuSelect(selectedSku, fromLoc){
+  // If a From location is chosen, only show SKUs that exist there (except for the currently selected one)
+  let sourceItems = inventory;
+  if (fromLoc){
+    sourceItems = inventory.filter(i => (i.location || 'unassigned').toLowerCase() === String(fromLoc).toLowerCase());
+    // If no items at source, fall back to all so the user can still see what's in the catalog
+    if (!sourceItems.length) sourceItems = inventory;
+  }
+  // Deduplicate by SKU (keep first / highest qty)
+  const bySku = {};
+  sourceItems.forEach(i => {
+    const s = String(i.sku || '').trim();
+    if (!s) return;
+    const k = s.toLowerCase();
+    if (!bySku[k]) bySku[k] = i;
+  });
+  // Sort by name
+  const opts = Object.values(bySku).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  // Build options
+  let html = '<option value="">— Select product —</option>';
+  if (selectedSku){
+    // Ensure selected value is present even if not in filtered list
+    const found = opts.find(o => String(o.sku).toLowerCase() === String(selectedSku).toLowerCase());
+    if (!found){
+      const alt = findInventoryBySku(selectedSku);
+      if (alt) html += '<option value="' + escapeHtml(alt.sku) + '" selected>' + escapeHtml(alt.sku + ' — ' + (alt.name || '')) + '</option>';
+    }
+  }
+  opts.forEach(i => {
+    const sel = selectedSku && String(i.sku).toLowerCase() === String(selectedSku).toLowerCase() ? ' selected' : '';
+    html += '<option value="' + escapeHtml(i.sku) + '"' + sel + '>' + escapeHtml(i.sku + ' — ' + (i.name || '')) + '</option>';
+  });
+  return html;
+}
+
 function renderLinesEditor(){
   if (!linesBody) return;
   if (!pendingLines.length){
@@ -1285,25 +1381,79 @@ function renderLinesEditor(){
     return;
   }
   if (linesEmpty) linesEmpty.style.display = 'none';
-  linesBody.innerHTML = pendingLines.map((l, i) =>
-    '<tr data-line="' + i + '">' +
-      '<td><input type="text" data-f="sku" value="' + escapeHtml(l.sku || '') + '" placeholder="SKU"></td>' +
-      '<td><input type="text" data-f="name" value="' + escapeHtml(l.name || '') + '" placeholder="Item name"></td>' +
-      '<td><input class="num" type="number" min="0" data-f="qty" value="' + (Number(l.qty) || 0) + '"></td>' +
+  const fromLoc = (document.getElementById('fFrom') && document.getElementById('fFrom').value) || '';
+
+  linesBody.innerHTML = pendingLines.map((l, i) => {
+    const avail = l.sku && fromLoc ? availableAtSource(fromLoc, l.sku) : null;
+    let availText = '';
+    let availCls = '';
+    if (fromLoc && l.sku){
+      if (avail == null){ availText = 'Not at source location'; availCls = 'over'; }
+      else if (avail < (Number(l.qty) || 0)){ availText = 'Available: ' + avail + ' (short by ' + ((Number(l.qty)||0) - avail) + ')'; availCls = 'over'; }
+      else { availText = 'Available at source: ' + avail; }
+    }
+    return '<tr data-line="' + i + '">' +
+      '<td><select class="sku-select" data-f="sku">' + buildSkuSelect(l.sku || '', fromLoc) + '</select></td>' +
+      '<td><input type="text" data-f="name" value="' + escapeHtml(l.name || '') + '" placeholder="Auto-filled" readonly></td>' +
+      '<td><input class="num" type="number" min="0" data-f="qty" value="' + (Number(l.qty) || 0) + '">' +
+        (availText ? '<span class="line-avail ' + availCls + '">' + escapeHtml(availText) + '</span>' : '') +
+      '</td>' +
       '<td><input type="text" data-f="unit" value="' + escapeHtml(l.unit || 'pcs') + '" placeholder="pcs"></td>' +
       '<td><button type="button" class="line-remove" data-remove="' + i + '" title="Remove"><i class="fas fa-xmark"></i></button></td>' +
-    '</tr>'
-  ).join('');
+    '</tr>';
+  }).join('');
 }
+
+/* ---------- line handlers ---------- */
 addListener(document.getElementById('linesBody'), 'input', e => {
   const tr = e.target.closest('tr[data-line]');
   if (!tr) return;
   const i = Number(tr.dataset.line);
   const field = e.target.dataset.f;
   if (!field) return;
-  if (field === 'qty') pendingLines[i].qty = Number(e.target.value) || 0;
+  if (field === 'qty'){ pendingLines[i].qty = Number(e.target.value) || 0; updateAvailabilityHint(tr, pendingLines[i]); }
   else pendingLines[i][field] = e.target.value;
 });
+addListener(document.getElementById('linesBody'), 'change', e => {
+  const tr = e.target.closest('tr[data-line]');
+  if (!tr) return;
+  const i = Number(tr.dataset.line);
+  const field = e.target.dataset.f;
+  if (field === 'sku'){
+    const sku = e.target.value || '';
+    pendingLines[i].sku = sku;
+    // Auto-fill name from inventory
+    const it = findInventoryBySku(sku);
+    if (it){
+      pendingLines[i].name = it.name || '';
+      pendingLines[i].unit = it.unit || pendingLines[i].unit || 'pcs';
+      const nameInput = tr.querySelector('input[data-f="name"]');
+      if (nameInput) nameInput.value = pendingLines[i].name;
+    }
+    // Recompute availability hint
+    updateAvailabilityHint(tr, pendingLines[i]);
+    // Update the select option list in case From changed meaning
+  }
+});
+function updateAvailabilityHint(tr, line){
+  const fromLoc = (document.getElementById('fFrom') && document.getElementById('fFrom').value) || '';
+  const qtyCell = tr.children[2];
+  // Remove old hint
+  const oldHint = qtyCell.querySelector('.line-avail');
+  if (oldHint) oldHint.remove();
+  if (!fromLoc || !line.sku) return;
+  const avail = availableAtSource(fromLoc, line.sku);
+  const it = inventoryAtLocation(fromLoc, line.sku);
+  let text = '', cls = '';
+  if (!it){ text = 'Not at source location'; cls = 'over'; }
+  else if (avail < (Number(line.qty) || 0)){ text = 'Available: ' + avail + ' (short by ' + ((Number(line.qty)||0) - avail) + ')'; cls = 'over'; }
+  else { text = 'Available at source: ' + avail; }
+  const span = document.createElement('span');
+  span.className = 'line-avail ' + cls;
+  span.textContent = text;
+  qtyCell.appendChild(span);
+}
+
 addListener(document.getElementById('linesBody'), 'click', e => {
   const btn = e.target.closest('[data-remove]');
   if (!btn) return;
@@ -1316,7 +1466,11 @@ addListener(document.getElementById('addLineBtn'), 'click', () => {
   renderLinesEditor();
   const rows = linesBody.querySelectorAll('tr');
   const last = rows[rows.length - 1];
-  if (last){ const inp = last.querySelector('input[data-f="sku"]'); if (inp) inp.focus(); }
+  if (last){ const inp = last.querySelector('select[data-f="sku"]'); if (inp) inp.focus(); }
+});
+/* when From changes, re-render lines so the picker filters to the new source */
+addListener(document.getElementById('fFrom'), 'change', () => {
+  if (pendingLines.length) renderLinesEditor();
 });
 
 function showModalError(msg){
@@ -1346,8 +1500,14 @@ async function saveTransfer(asDraft){
     .filter(l => l.sku || l.name || l.qty > 0);
   if (!cleanLines.length){ showModalError('Add at least one line.'); return; }
   for (const l of cleanLines){
-    if (!l.sku){ showModalError('Every line needs a SKU.'); return; }
+    if (!l.sku){ showModalError('Every line needs a product.'); return; }
     if (!l.qty || l.qty <= 0){ showModalError('Every line needs a positive quantity.'); return; }
+    // Check SKU exists in inventory at source
+    const it = inventoryAtLocation(from, l.sku);
+    if (!it){
+      showModalError('Product ' + l.sku + ' does not exist at ' + locationName(from) + '. Pick a product available at the source location.');
+      return;
+    }
   }
 
   const status = asDraft ? 'draft' : 'requested';
@@ -1434,7 +1594,7 @@ function openDrawer(t){
   if ((t.lines || []).length){
     html += '<table class="drawer-lines"><thead><tr><th>SKU</th><th>Item</th><th style="text-align:right">Qty</th><th>Unit</th></tr></thead><tbody>';
     t.lines.forEach(l => {
-      html += '<tr><td><b style="font-family:ui-monospace,monospace;color:var(--gold);font-size:10.5px">' + escapeHtml(l.sku) + '</b></td>' +
+      html += '<tr><td><b style="font-family:ui-monospace,monospace;color:var(--teal);font-size:10.5px">' + escapeHtml(l.sku) + '</b></td>' +
         '<td>' + escapeHtml(l.name || '—') + '</td>' +
         '<td class="num">' + (Number(l.qty) || 0) + '</td>' +
         '<td>' + escapeHtml(l.unit || 'pcs') + '</td></tr>';
@@ -1577,7 +1737,7 @@ function renderDrawerFoot(t){
         for (const k in inv){
           const it = inv[k];
           if (!it || String(it.sku || '').toLowerCase() !== sku) continue;
-          if ((it.location || '') === t.from){
+          if ((it.location || 'unassigned').toLowerCase() === String(t.from || '').toLowerCase()){
             try { await adjustStock(k, -Number(l.qty || 0)); } catch(e){}
           }
         }
@@ -1585,7 +1745,7 @@ function renderDrawerFoot(t){
         for (const k in inv){
           const it = inv[k];
           if (!it || String(it.sku || '').toLowerCase() !== sku) continue;
-          if ((it.location || '') === t.to){
+          if ((it.location || 'unassigned').toLowerCase() === String(t.to || '').toLowerCase()){
             try { await adjustStock(k, Number(l.qty || 0)); } catch(e){}
             foundDest = true; break;
           }
@@ -1597,6 +1757,7 @@ function renderDrawerFoot(t){
             category: 'transfer',
             quantity: Number(l.qty) || 0,
             reorderLevel: 0,
+            unitCost: 0, price: 0,
             location: t.to,
             source: 'erh',
             createdAt: Date.now(),
@@ -1656,29 +1817,14 @@ addListener(document, 'keydown', e => {
   }
 });
 
-/* ============ BOOT LOADERS ============ */
-async function loadLocations(){
-  try {
-    const snap = await get(ref(db, PATHS.locations));
-    const v = snap && snap.exists() ? snap.val() : {};
-    locations = Object.keys(v).map(k => Object.assign({ _key: k }, v[k]));
-    refreshLocationSelects();
-  } catch(e){ locations = []; }
-}
-async function loadInventory(){
-  try {
-    const snap = await get(ref(db, PATHS.inventory));
-    const v = snap && snap.exists() ? snap.val() : {};
-    inventory = Object.keys(v).map(k => Object.assign({ _key: k }, v[k]));
-  } catch(e){ inventory = []; }
-}
-
-/* ============ DIAGNOSTIC (visible in console) ============ */
+/* ============ DIAGNOSTIC ============ */
 console.log('[TransferOrders] boot', {
   hasRequireAuth: typeof requireAuth,
   hasAuth: !!auth,
   hasDb: !!db,
-  path: TRANSFERS_PATH
+  path: TRANSFERS_PATH,
+  inventoryPath: PATHS.inventory,
+  locationsPath: PATHS.locations
 });
 </script>
 </body>
