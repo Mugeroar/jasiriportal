@@ -409,11 +409,7 @@
       <div class="m-field">
         <label for="itLocation">Location</label>
         <select class="m-input" id="itLocation">
-          <option value="nairobi">Nairobi</option>
-          <option value="mombasa">Mombasa</option>
-          <option value="kisumu">Kisumu</option>
-          <option value="eldoret">Eldoret</option>
-          <option value="unassigned">Unassigned</option>
+          <!-- dynamically populated -->
         </select>
       </div>
 
@@ -451,9 +447,12 @@ import { ref, update, remove } from "https://www.gstatic.com/firebasejs/10.13.0/
 let currentRole = 'operations';
 let currentUserObj = null;
 let inventory = [];
+let locations = [];          // ← live from dashboard/locations
 let itemSort = { col: 'updatedAt', dir: 'desc' };
 let filters = { location:'', reorder:'', q:'' };
 let openDrawerKey = null;
+
+const FALLBACK_LOCATIONS = ['nairobi','mombasa','kisumu','eldoret','unassigned'];
 
 requireAuth((user, role) => {
   currentUserObj = user;
@@ -476,19 +475,59 @@ subscribe(PATHS.inventory, items => {
   populateLocationFilter();
 });
 
+/* ---------- LIVE STORES (from dashboard/locations) ---------- */
+subscribe(PATHS.locations, items => {
+  locations = items
+    .filter(l => l && (l.name || l._key))
+    .map(l => ({
+      _key: l._key,
+      name: String(l.name || l._key).trim(),
+      status: (l.status || 'online').toLowerCase()
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  populateLocationFilter();
+  refreshModalLocationSelect();
+});
+
+/* ---------- helper: list of location keys + labels ---------- */
+function getLocationOptions(){
+  // Prefer live stores. Fall back to canonical 5 if none configured yet.
+  if (locations.length){
+    return locations.map(l => ({ key: l._key, label: l.name }));
+  }
+  return FALLBACK_LOCATIONS.map(k => ({ key: k, label: k.charAt(0).toUpperCase() + k.slice(1) }));
+}
+
 function populateLocationFilter(){
   const sel = document.getElementById('filterLocation');
   if (!sel) return;
   const cur = sel.value;
-  const locs = new Set(['nairobi','mombasa','kisumu','eldoret','unassigned']);
-  inventory.forEach(i => { if (i.location) locs.add(i.location); });
+  const opts = getLocationOptions();
   sel.innerHTML = '<option value="">All locations</option>' +
-    Array.from(locs).sort().map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
-  if (cur) sel.value = cur;
+    opts.map(l => `<option value="${escapeHtml(l.key)}">${escapeHtml(l.label)}</option>`).join('');
+  if (cur && Array.from(sel.options).some(o => o.value === cur)) sel.value = cur;
+}
+
+function refreshModalLocationSelect(){
+  const sel = document.getElementById('itLocation');
+  if (!sel) return;
+  const cur = sel.value;
+  const opts = getLocationOptions();
+  sel.innerHTML = opts.map(l =>
+    `<option value="${escapeHtml(l.key)}">${escapeHtml(l.label)}</option>`
+  ).join('');
+  if (cur && Array.from(sel.options).some(o => o.value === cur)) sel.value = cur;
 }
 
 function isLow(item){
   return (item.quantity || 0) <= (item.reorderLevel || 0);
+}
+
+function locationLabel(key){
+  if (!key) return '—';
+  const found = locations.find(l => l._key === key);
+  if (found) return found.name;
+  return key.charAt(0).toUpperCase() + key.slice(1);
 }
 
 function recompute(){
@@ -589,7 +628,7 @@ function renderItems(){
         <td class="right">${escapeHtml(it.reorderLevel)}</td>
         <td class="right">${escapeHtml(kesFull(it.unitCost))}</td>
         <td class="right">${escapeHtml(kesFull(it.price))}</td>
-        <td>${escapeHtml(it.location || '—')}</td>
+        <td>${escapeHtml(locationLabel(it.location))}</td>
         <td><span class="status-badge ${low ? 'low' : 'ok'}">${low ? 'reorder' : 'ok'}</span></td>
         <td>
           <div class="row-actions">
@@ -664,6 +703,7 @@ const itemModal = document.getElementById('itemModal');
 const itemModalError = document.getElementById('itemModalError');
 
 function openItemModal(){
+  refreshModalLocationSelect();
   itemModal.classList.add('open');
   itemModal.setAttribute('aria-hidden', 'false');
   itemModalError.classList.remove('show');
@@ -750,6 +790,15 @@ function openDrawer(it){
   drawer.setAttribute('aria-hidden', 'false');
   drawerBackdrop.setAttribute('aria-hidden', 'false');
 
+  const opts = getLocationOptions();
+  const currentLoc = (it.location || 'unassigned').toLowerCase();
+  const locOptions = opts.map(l =>
+    `<option value="${escapeHtml(l.key)}"${l.key === currentLoc ? ' selected' : ''}>${escapeHtml(l.label)}</option>`
+  ).join('');
+  // if the item's location isn't in the store list anymore, add it as an extra option
+  const hasCurrent = opts.some(l => l.key === currentLoc);
+  const extraOpt = hasCurrent ? '' : `<option value="${escapeHtml(currentLoc)}" selected>${escapeHtml(currentLoc)}</option>`;
+
   let html = '<div class="drawer-kv">';
   html += kv('SKU', it.sku || '—');
   html += kv('Name', it.name || '—');
@@ -758,7 +807,7 @@ function openDrawer(it){
   html += kv('Reorder level', String(it.reorderLevel));
   html += kv('Unit cost', kesFull(it.unitCost));
   html += kv('Price', kesFull(it.price));
-  html += kv('Location', it.location || '—');
+  html += kv('Location', locationLabel(it.location));
   html += kv('Source', (it.source || 'erh').toUpperCase());
   html += '</div>';
 
@@ -768,10 +817,7 @@ function openDrawer(it){
   html += '<div class="drawer-field"><label>Unit cost (KES)</label><input id="di_cost" type="number" min="0" step="1" value="' + escapeHtml(it.unitCost) + '"></div>';
   html += '<div class="drawer-field"><label>Price (KES)</label><input id="di_price" type="number" min="0" step="1" value="' + escapeHtml(it.price) + '"></div>';
   html += '<div class="drawer-field"><label>Reorder level</label><input id="di_reorder" type="number" min="0" step="1" value="' + escapeHtml(it.reorderLevel) + '"></div>';
-  html += '<div class="drawer-field"><label>Location</label><select id="di_loc">' +
-    ['nairobi','mombasa','kisumu','eldoret','unassigned'].map(l =>
-      '<option value="' + l + '"' + (l === (it.location || '') ? ' selected' : '') + '>' + l + '</option>'
-    ).join('') + '</select></div>';
+  html += '<div class="drawer-field"><label>Location</label><select id="di_loc">' + locOptions + extraOpt + '</select></div>';
   html += '</div>';
 
   drawerBody.innerHTML = html;
