@@ -18,9 +18,9 @@
   body{
     font-family:'Inter',system-ui,sans-serif;
     background:var(--ink);color:var(--text);
-    overflow:hidden;position:relative;
+    overflow-x:hidden;
     -webkit-font-smoothing:antialiased;
-    overscroll-behavior:none;user-select:none;
+    overscroll-behavior-y:none;
   }
   input,button{user-select:text}
   button{font-family:inherit}
@@ -29,8 +29,8 @@
   .bg{
     position:fixed;inset:0;z-index:0;overflow:hidden;
     background:
-      radial-gradient(1200px 700px at 15% 10%, rgba(245,196,81,0.08), transparent 55%),
-      radial-gradient(1000px 800px at 88% 90%, rgba(201,150,46,0.07), transparent 55%),
+      radial-gradient(1200px 700px at 15% 10%, rgba(245,196,81,0.07), transparent 55%),
+      radial-gradient(1000px 800px at 88% 90%, rgba(201,150,46,0.06), transparent 55%),
       radial-gradient(900px 900px at 50% 50%, #0e0e10, #040405 72%);
     contain:strict;
   }
@@ -38,20 +38,19 @@
     content:"";position:absolute;inset:0;pointer-events:none;
     background:radial-gradient(ellipse 85% 75% at 50% 50%, transparent 45%, rgba(0,0,0,.55) 100%);
   }
-  .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.4;mix-blend-mode:screen;animation:drift 30s ease-in-out infinite;will-change:transform}
-  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(245,196,81,.30),transparent 70%);top:-10%;left:-8%}
-  .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.24),transparent 70%);bottom:-16%;right:-10%;animation-delay:-10s}
-  .orb.o3{width:340px;height:340px;background:radial-gradient(circle,rgba(255,255,255,.08),transparent 70%);top:42%;left:50%;animation-duration:24s;animation-delay:-4s}
+  .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;mix-blend-mode:screen;animation:drift 30s ease-in-out infinite;will-change:transform}
+  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(245,196,81,.28),transparent 70%);top:-10%;left:-8%}
+  .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.22),transparent 70%);bottom:-16%;right:-10%;animation-delay:-10s}
   @keyframes drift{
     0%,100%{transform:translate3d(0,0,0) scale(1)}
     33%{transform:translate3d(40px,-30px,0) scale(1.06)}
     66%{transform:translate3d(-30px,24px,0) scale(.96)}
   }
-  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.55;display:block}
+  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.5;display:block}
   .grid-floor{
     position:absolute;inset:0;pointer-events:none;
-    background-image:linear-gradient(rgba(245,196,81,.035) 1px,transparent 1px),
-                     linear-gradient(90deg,rgba(245,196,81,.035) 1px,transparent 1px);
+    background-image:linear-gradient(rgba(245,196,81,.03) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(245,196,81,.03) 1px,transparent 1px);
     background-size:72px 72px;
     mask-image:radial-gradient(ellipse 75% 65% at 50% 50%,#000 10%,transparent 72%);
     -webkit-mask-image:radial-gradient(ellipse 75% 65% at 50% 50%,#000 10%,transparent 72%);
@@ -60,334 +59,145 @@
   }
   @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
 
-  /* Optional CRT / scanline overlay for secure-terminal vibe */
+  /* CRT overlay */
   .scanlines{
     position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;
-    background:repeating-linear-gradient(0deg,rgba(245,196,81,.05) 0px,rgba(245,196,81,.05) 1px,transparent 1px,transparent 3px);
+    background:repeating-linear-gradient(0deg,rgba(245,196,81,.04) 0px,rgba(245,196,81,.04) 1px,transparent 1px,transparent 3px);
     mix-blend-mode:overlay;transition:opacity .5s ease;
   }
-  .scanlines.on{opacity:.55}
+  .scanlines.on{opacity:.5}
   .scanlines::after{
     content:"";position:absolute;inset:0;
-    background:linear-gradient(180deg,transparent,rgba(245,196,81,.06),transparent);
+    background:linear-gradient(180deg,transparent,rgba(245,196,81,.05),transparent);
     height:35%;animation:scanSweep 9s linear infinite;
   }
   @keyframes scanSweep{0%{transform:translateY(-120%)}100%{transform:translateY(420%)}}
 
-  /* ============ GLOBE STAGE ============ */
-  .globe-stage{
-    position:fixed;
-    top:50%; left:60%;
-    transform:translate(-50%,-50%);
-    width:min(760px, 62vw);
-    height:min(760px, 62vw);
-    z-index:2;
-    pointer-events:none;
-    animation:stageDrift 26s ease-in-out infinite;
-    will-change:transform;
-  }
-  .globe-stage svg{width:100%;height:100%;display:block;overflow:visible}
-  .globe-hit{
-    position:absolute;inset:8% 8% 8% 8%;
-    border-radius:50%;pointer-events:auto;cursor:grab;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .globe-hit.grabbing{cursor:grabbing}
-  .globe-hit:focus-visible{outline:2px solid var(--gold);outline-offset:-4px;border-radius:50%}
-
-  @keyframes stageDrift{
-    0%,100%{transform:translate(-50%,-50%) translateY(0) rotate(0deg)}
-    50%{transform:translate(-50%,-50%) translateY(-8px) rotate(.35deg)}
+  /* ============ PAGE LAYOUT ============ */
+  .page{
+    position:relative;z-index:2;
+    min-height:100vh;
+    display:grid;
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+    gap:clamp(24px, 4vw, 64px);
+    align-items:center;
+    max-width:1480px;
+    margin:0 auto;
+    padding:clamp(28px, 5vh, 64px) clamp(20px, 4vw, 56px) 96px;
   }
 
-  /* --- The realistic globe --- */
-  .globe-tilt{transform-origin:center;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
-  .globe-spin{transform-origin:center;animation:globeSpin 160s linear infinite;will-change:transform}
-  .globe-spin.manual{animation:none}
-  @keyframes globeSpin{to{transform:rotate(360deg)}}
-
-  .globe-ocean{fill:url(#oceanGrad)}
-  .globe-continents{fill:url(#landGrad);stroke:url(#landStroke);stroke-width:.35;stroke-linejoin:round}
-  .graticule{fill:none;stroke:rgba(245,196,81,.16);stroke-width:.4}
-  .graticule-strong{fill:none;stroke:rgba(245,196,81,.26);stroke-width:.5}
-
-  /* Orbital rings around the globe */
-  .orbit-ring{
-    fill:none;stroke:#F5C451;stroke-width:1;
-    transform-origin:center;animation:orbitSpin 60s linear infinite;
-  }
-  .orbit-ring.o2{animation-duration:80s;animation-direction:reverse;stroke-opacity:.1}
-  .orbit-ring.o3{animation-duration:100s;stroke-opacity:.08}
-  @keyframes orbitSpin{to{transform:rotate(360deg)}}
-
-  /* Data arcs — from Nairobi on the globe out to destinations */
-  .arc-line{
-    fill:none;stroke:url(#arcGrad);stroke-width:1.4;stroke-linecap:round;
-    stroke-dasharray:340;stroke-dashoffset:340;opacity:0.75;
-    animation:arcDraw 3.5s ease forwards, arcFade 5s ease-in-out 3.5s infinite;
-  }
-  .arc-line.delay1{animation-delay:0.6s, 4.1s}
-  .arc-line.delay2{animation-delay:1.2s, 4.7s}
-  .arc-line.delay3{animation-delay:1.8s, 5.3s}
-  .arc-line.delay4{animation-delay:2.4s, 5.9s}
-  @keyframes arcDraw{to{stroke-dashoffset:0}}
-  @keyframes arcFade{0%,100%{opacity:.75}50%{opacity:.25}}
-
-  .arc-packet{fill:#F5C451;filter:drop-shadow(0 0 6px rgba(245,196,81,1));opacity:0}
-  @keyframes packetTravel{0%{opacity:0}5%{opacity:1}50%{opacity:1}95%{opacity:0}100%{opacity:0}}
-
-  /* City dots (Kenya hubs) — pulse */
-  .city-dot{fill:#F5C451;filter:drop-shadow(0 0 8px rgba(245,196,81,.9))}
-  @keyframes cityPulse{0%,100%{r:1.4;opacity:1}50%{r:2.6;opacity:.55}}
-  .city-ring{fill:none;stroke:#F5C451;stroke-width:0.8;opacity:.65}
-  @keyframes cityRing{0%{r:1.5;opacity:.75}100%{r:12;opacity:0}}
-
-  /* Kenya highlight on the globe */
-  .kenya-mark{
-    fill:#F5C451;fill-opacity:0.35;stroke:#F5C451;stroke-width:0.6;
-    stroke-opacity:1;filter:drop-shadow(0 0 6px rgba(245,196,81,.7));
-  }
-
-  /* Ping ripple on the globe */
-  .ping-ring{
-    fill:none;stroke:#FFE08A;stroke-width:1.6;opacity:0;
-    transform-origin:center;pointer-events:none;
-  }
-  .ping-ring.fire{animation:pingRipple 1.1s ease-out forwards}
-  @keyframes pingRipple{
-    0%{r:4;opacity:.95;stroke-width:2.4}
-    100%{r:150;opacity:0;stroke-width:.3}
-  }
-
-  /* Floating widget cards behind the art for depth */
-  .widget-layer{position:absolute;inset:0;pointer-events:none;contain:layout paint}
-  .widget{
-    position:absolute;
-    background:rgba(14,14,16,.55);
-    border:1px solid rgba(245,196,81,.18);
-    border-radius:16px;
-    backdrop-filter:blur(14px) saturate(140%);
-    -webkit-backdrop-filter:blur(14px) saturate(140%);
-    padding:12px 14px;
-    box-shadow:0 20px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
-    animation:floatY 12s ease-in-out infinite;
-    opacity:.75;contain:layout paint style;
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
-    .widget{background:rgba(14,14,16,.88)}
-  }
-  .widget .w-title{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.8);font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px}
-  .widget .w-title i{font-size:9px}
-  .widget .w-val{font-size:16px;font-weight:700;color:#fff;letter-spacing:-.5px}
-  .widget .w-sub{font-size:9px;color:rgba(255,255,255,.45);margin-top:2px}
-
-  .w-chart  { width:180px; top:clamp(16px,4vh,44px); left:clamp(16px,3vw,44px); animation-duration:13s }
-  .w-bars   { width:160px; top:clamp(16px,4vh,44px); right:clamp(16px,3vw,44px); animation-duration:14s; animation-delay:-5s }
-  .w-ticker { width:200px; bottom:clamp(16px,4vh,44px); right:clamp(16px,3vw,44px); animation-duration:16s; animation-delay:-7s }
-  .w-radial { width:130px; bottom:clamp(16px,4vh,44px); left:clamp(16px,3vw,44px); animation-duration:12s; animation-delay:-2s; text-align:center }
-
-  @keyframes floatY{
-    0%,100%{transform:translate3d(0,0,0) rotate(-.4deg)}
-    50%{transform:translate3d(0,-14px,0) rotate(.5deg)}
-  }
-
-  .sparkline{width:100%;height:40px;overflow:visible;display:block}
-  .sparkline path.line{
-    fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
-    filter:drop-shadow(0 0 6px rgba(245,196,81,.6));
-    stroke-dasharray:400;stroke-dashoffset:400;
-    animation:draw 4s ease forwards, pulseLine 3s ease-in-out 4s infinite;
-  }
-  @keyframes draw{to{stroke-dashoffset:0}}
-  @keyframes pulseLine{50%{filter:drop-shadow(0 0 12px rgba(245,196,81,.9))}}
-  .sparkline .area{fill:url(#goldArea);opacity:.35}
-  .sparkline .dot{fill:#F5C451;filter:drop-shadow(0 0 6px #F5C451)}
-
-  .bars{display:flex;align-items:flex-end;gap:5px;height:42px;margin-top:6px}
-  .bars span{flex:1;background:linear-gradient(180deg,var(--gold),rgba(245,196,81,.15));border-radius:3px 3px 2px 2px;height:20%;animation:barGrow 2.4s ease-in-out infinite alternate;transform-origin:bottom;will-change:height}
-  .bars span:nth-child(1){animation-delay:0s}
-  .bars span:nth-child(2){animation-delay:.2s}
-  .bars span:nth-child(3){animation-delay:.4s}
-  .bars span:nth-child(4){animation-delay:.6s}
-  .bars span:nth-child(5){animation-delay:.8s}
-  .bars span:nth-child(6){animation-delay:1s}
-  @keyframes barGrow{0%{height:18%}100%{height:92%}}
-
-  .ticker-line{overflow:hidden;height:16px;margin-top:6px;position:relative}
-  .ticker-track{display:flex;gap:24px;white-space:nowrap;animation:tickerMove 14s linear infinite;font-size:9.5px;color:rgba(255,255,255,.6);will-change:transform}
-  .ticker-track b{color:var(--gold);font-weight:600}
-  @keyframes tickerMove{to{transform:translate3d(-50%,0,0)}}
-
-  .radial-svg{width:88px;height:88px;margin:0 auto;display:block}
-  .radial-track{fill:none;stroke:rgba(255,255,255,.07);stroke-width:7}
-  .radial-fill{
-    fill:none;stroke:url(#goldGrad);stroke-width:7;stroke-linecap:round;
-    stroke-dasharray:276;stroke-dashoffset:276;
-    transform:rotate(-90deg);transform-origin:center;
-    animation:radialFill 3s ease forwards, radialPulse 3s ease-in-out 3s infinite;
-  }
-  @keyframes radialFill{to{stroke-dashoffset:88}}
-  @keyframes radialPulse{50%{filter:drop-shadow(0 0 12px rgba(245,196,81,.9))}}
-
-  /* ============ TELEMETRY READOUT ============ */
-  .telemetry{
-    position:fixed;z-index:6;left:50%;bottom:14px;
-    transform:translateX(-50%);
-    display:flex;align-items:center;gap:16px;
-    padding:8px 16px;border-radius:999px;
-    background:rgba(8,8,10,.72);
-    border:1px solid rgba(245,196,81,.2);
-    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    font-size:9px;letter-spacing:1.4px;text-transform:uppercase;
-    color:rgba(244,241,234,.55);font-weight:600;
-    box-shadow:0 12px 34px rgba(0,0,0,.55);
-    pointer-events:none;white-space:nowrap;
-    font-variant-numeric:tabular-nums;
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
-    .telemetry{background:rgba(8,8,10,.94)}
-  }
-  .telemetry .t-item{display:flex;align-items:center;gap:6px}
-  .telemetry .t-val{color:var(--gold);font-weight:700}
-  .telemetry .t-dot{
-    width:6px;height:6px;border-radius:50%;background:#3ddc84;
-    box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite;
-  }
-  .telemetry .t-sep{width:1px;height:12px;background:rgba(245,196,81,.2)}
-  @media (max-width:980px){ .telemetry{display:none} }
-
-  /* ============ BRAND DOCK (left) ============ */
-  .brand-screen{
-    position:fixed;top:50%;left:clamp(20px, 3vw, 48px);
-    transform:translateY(-50%);z-index:8;
-    width:min(360px, 34vw);
-    padding:26px 24px;
-    border-radius:22px;
-    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015) 55%,rgba(245,196,81,.035));
-    border:1px solid rgba(245,196,81,.18);
-    backdrop-filter:blur(20px) saturate(150%);
-    -webkit-backdrop-filter:blur(20px) saturate(150%);
-    box-shadow:0 24px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
-    pointer-events:none;
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
-    .brand-screen{background:rgba(16,16,18,.92)}
-  }
-  .brand-screen .mark{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  /* ============ LEFT: HERO + INFO ============ */
+  .hero-col{min-width:0;display:flex;flex-direction:column;gap:22px}
+  .mark{display:flex;align-items:center;gap:13px}
   .mark-badge{
-    width:46px;height:46px;border-radius:12px;position:relative;flex-shrink:0;
+    width:50px;height:50px;border-radius:13px;position:relative;flex-shrink:0;
     background:linear-gradient(145deg,var(--gold),var(--gold-3));
     display:grid;place-items:center;
     box-shadow:0 8px 24px rgba(245,196,81,.4), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 6px rgba(0,0,0,.4);
     animation:badgeFloat 6s ease-in-out infinite;will-change:transform;
   }
   @keyframes badgeFloat{50%{transform:translate3d(0,-3px,0) rotate(1.5deg)}}
-  .mark-badge i{font-size:20px;color:#0a0a0a;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
+  .mark-badge i{font-size:21px;color:#0a0a0a;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
   .mark-badge::after{
-    content:"";position:absolute;inset:-5px;border-radius:15px;
+    content:"";position:absolute;inset:-5px;border-radius:16px;
     border:1px solid rgba(245,196,81,.35);
     animation:ringPulse 2.6s ease-out infinite;
   }
   @keyframes ringPulse{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.35);opacity:0}}
-
   .mark-text h1{
     font-family:'Cormorant Garamond',serif;
-    font-size:28px;font-weight:700;letter-spacing:2px;line-height:1;
+    font-size:30px;font-weight:700;letter-spacing:2px;line-height:1;
     background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
     filter:drop-shadow(0 2px 10px rgba(245,196,81,.35));
   }
   .mark-text span{
-    font-size:8px;letter-spacing:5px;color:var(--muted);font-weight:500;
+    font-size:8.5px;letter-spacing:5px;color:var(--muted);font-weight:500;
     display:block;margin-top:4px;
   }
-  .brand-tagline{
-    font-size:12.5px;line-height:1.65;color:rgba(244,241,234,.68);
-    font-weight:300;margin-bottom:14px;
-  }
-  .brand-tagline em{color:var(--gold);font-style:normal;font-weight:500}
 
-  .kazinni-block{
-    position:relative;
-    padding:14px 14px 12px;
-    border-radius:14px;
-    background:linear-gradient(150deg,rgba(245,196,81,.09),rgba(245,196,81,.02));
-    border:1px solid rgba(245,196,81,.25);
-    margin-bottom:14px;
-    overflow:hidden;
+  .hero-eyebrow{
+    display:inline-flex;align-items:center;gap:9px;
+    font-size:9.5px;letter-spacing:3px;text-transform:uppercase;
+    color:rgba(245,196,81,.8);font-weight:600;
   }
-  .kazinni-block::before{
-    content:"";position:absolute;top:-30px;right:-30px;width:110px;height:110px;
-    border-radius:50%;
-    background:radial-gradient(circle,rgba(245,196,81,.30),transparent 70%);
-    pointer-events:none;
-  }
-  .kz-head{
-    display:flex;align-items:center;gap:8px;
-    font-size:9.5px;letter-spacing:1.8px;text-transform:uppercase;
-    color:var(--gold);font-weight:600;margin-bottom:8px;
-  }
-  .kz-head .live-dot{
+  .hero-eyebrow .live-dot{
     width:7px;height:7px;border-radius:50%;background:#3ddc84;
-    box-shadow:0 0 0 0 rgba(61,220,132,.6);
-    animation:livePulse 2s infinite;flex-shrink:0;
+    box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite;flex-shrink:0;
   }
   @keyframes livePulse{
     0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}
     70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}
     100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}
   }
-  .kz-statement{
-    font-family:'Cormorant Garamond',serif;
-    font-size:16px;font-weight:600;line-height:1.35;
-    color:#fff;letter-spacing:.2px;margin-bottom:10px;position:relative;z-index:1;
-  }
-  .kz-statement em{color:var(--gold);font-style:italic;}
-  .kz-counters{
-    display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:relative;z-index:1;
-  }
-  .kz-counter{
-    text-align:center;padding:8px 4px;border-radius:9px;
-    background:rgba(0,0,0,.28);border:1px solid rgba(245,196,81,.18);
-  }
-  .kz-counter .kz-num{
-    font-size:17px;font-weight:800;letter-spacing:-.5px;
-    color:var(--gold);line-height:1;
-    font-variant-numeric:tabular-nums;
-    text-shadow:0 0 12px rgba(245,196,81,.45);
-  }
-  .kz-counter .kz-lbl{
-    font-size:8px;letter-spacing:1.2px;text-transform:uppercase;
-    color:rgba(244,241,234,.55);font-weight:600;margin-top:4px;
-  }
 
-  .features{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+  .hero-headline{
+    font-family:'Cormorant Garamond',serif;
+    font-size:clamp(34px, 4.6vw, 58px);font-weight:600;line-height:1.05;
+    letter-spacing:.2px;color:#fff;
+    text-shadow:0 4px 30px rgba(0,0,0,.6);
+  }
+  .hero-headline span{
+    background:linear-gradient(120deg,#fff 20%,var(--gold) 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero-sub{
+    font-size:14px;line-height:1.65;color:rgba(244,241,234,.66);
+    font-weight:300;max-width:46ch;
+  }
+  .hero-sub em{color:var(--gold);font-style:normal;font-weight:500}
+
+  .feature-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    max-width:520px;
+  }
   .feature{
-    display:flex;align-items:center;gap:10px;
-    padding:8px 10px;border-radius:11px;
-    background:rgba(255,255,255,.03);
-    border:1px solid rgba(255,255,255,.06);
+    display:flex;align-items:flex-start;gap:11px;
+    padding:13px 14px;border-radius:14px;
+    background:linear-gradient(150deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+    border:1px solid rgba(255,255,255,.07);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     animation:featureIn .7s both;
   }
-  .feature:nth-child(1){animation-delay:.1s}
-  .feature:nth-child(2){animation-delay:.2s}
-  .feature:nth-child(3){animation-delay:.3s}
-  .feature:nth-child(4){animation-delay:.4s}
-  @keyframes featureIn{from{opacity:0;transform:translate3d(-16px,0,0)}to{opacity:1;transform:none}}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .feature{background:rgba(16,16,18,.85)}
+  }
+  .feature:nth-child(1){animation-delay:.05s}
+  .feature:nth-child(2){animation-delay:.12s}
+  .feature:nth-child(3){animation-delay:.19s}
+  .feature:nth-child(4){animation-delay:.26s}
+  @keyframes featureIn{from{opacity:0;transform:translate3d(-14px,0,0)}to{opacity:1;transform:none}}
   .feature-ic{
-    width:26px;height:26px;border-radius:7px;flex-shrink:0;
+    width:30px;height:30px;border-radius:9px;flex-shrink:0;
     display:grid;place-items:center;
     background:rgba(245,196,81,.10);
     border:1px solid rgba(245,196,81,.25);
-    color:var(--gold);font-size:10px;
+    color:var(--gold);font-size:11px;
   }
-  .feature-t{font-size:11px;font-weight:500;color:rgba(244,241,234,.85);letter-spacing:.2px}
-  .feature-s{font-size:9px;color:rgba(244,241,234,.4);margin-top:1px}
+  .feature-t{font-size:11.5px;font-weight:600;color:rgba(244,241,234,.9);letter-spacing:.2px}
+  .feature-s{font-size:9.5px;color:rgba(244,241,234,.42);margin-top:2px;line-height:1.4}
 
-  .brand-foot{
-    display:flex;align-items:center;gap:8px;font-size:9.5px;
-    color:rgba(244,241,234,.4);letter-spacing:.4px;
-    padding-top:12px;border-top:1px solid rgba(255,255,255,.06);
+  .footprint{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:520px;
+  }
+  .fp-cell{
+    padding:12px 10px;border-radius:13px;text-align:center;
+    background:linear-gradient(150deg,rgba(245,196,81,.09),rgba(245,196,81,.015));
+    border:1px solid rgba(245,196,81,.2);
+  }
+  .fp-num{
+    font-size:22px;font-weight:800;letter-spacing:-.5px;
+    color:var(--gold);line-height:1;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 14px rgba(245,196,81,.4);
+  }
+  .fp-lbl{
+    font-size:8px;letter-spacing:1.3px;text-transform:uppercase;
+    color:rgba(244,241,234,.5);font-weight:600;margin-top:5px;
+  }
+
+  .hero-foot{
+    display:flex;align-items:center;gap:8px;font-size:10px;
+    color:rgba(244,241,234,.42);letter-spacing:.4px;
   }
   .status-dot{
     width:6px;height:6px;border-radius:50%;background:#3ddc84;
@@ -395,147 +205,92 @@
     animation:livePulse 2s infinite;flex-shrink:0;
   }
 
-  /* ============ CENTER CTA ============ */
-  .cta-zone{
-    position:fixed;inset:0;z-index:7;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    pointer-events:none;padding:20px;
-    padding-left:max(20px, 40vw);
-  }
-  .cta-inner{
-    pointer-events:auto;
-    display:flex;flex-direction:column;align-items:center;text-align:center;
-    transition:opacity .4s ease, transform .4s cubic-bezier(.2,.7,.2,1);
-    max-width:460px;
-  }
-  .cta-zone.hidden .cta-inner{
-    opacity:0;transform:translate3d(0,20px,0) scale(.96);pointer-events:none;
-  }
-  .cta-eyebrow{
-    font-size:9.5px;letter-spacing:3px;text-transform:uppercase;
-    color:rgba(245,196,81,.75);font-weight:600;margin-bottom:12px;
-    display:inline-flex;align-items:center;gap:10px;
-  }
-  .cta-eyebrow::before,.cta-eyebrow::after{
-    content:"";width:28px;height:1px;background:linear-gradient(90deg,transparent,rgba(245,196,81,.5));
-  }
-  .cta-eyebrow::after{background:linear-gradient(90deg,rgba(245,196,81,.5),transparent)}
-
-  .cta-headline{
-    font-family:'Cormorant Garamond',serif;
-    font-size:clamp(26px,3.4vw,40px);font-weight:600;line-height:1.12;
-    color:#fff;margin-bottom:10px;letter-spacing:.3px;
-    text-shadow:0 4px 30px rgba(0,0,0,.85);
-  }
-  .cta-headline span{
-    background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-  }
-  .cta-sub{
-    font-size:12.5px;color:rgba(244,241,234,.62);font-weight:300;
-    line-height:1.6;margin-bottom:22px;
-    text-shadow:0 2px 16px rgba(0,0,0,.9);
+  /* ============ RIGHT: GLOBE + LOGIN ============ */
+  .login-col{
+    position:relative;min-width:0;
+    display:flex;flex-direction:column;align-items:center;gap:20px;
   }
 
-  .launcher{
-    position:relative;
-    display:inline-flex;align-items:center;gap:12px;
-    padding:15px 28px 15px 22px;
-    border-radius:999px;
-    background:linear-gradient(135deg,#FFE08A 0%,var(--gold) 45%,var(--gold-2) 100%);
-    border:1px solid rgba(255,255,255,.4);
-    color:#0a0a0a;
-    font-size:13.5px;font-weight:700;letter-spacing:.5px;
-    cursor:pointer;
-    box-shadow:0 18px 50px rgba(245,196,81,.5), 0 0 0 1px rgba(255,255,255,.08) inset, inset 0 1px 0 rgba(255,255,255,.75);
-    transition:transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s, opacity .3s;
+  .globe-wrap{
+    position:relative;width:min(440px, 100%);aspect-ratio:1/1;
+    margin-top:-6px;
+  }
+  .globe-wrap svg{width:100%;height:100%;display:block;overflow:visible}
+  .globe-hit{
+    position:absolute;inset:8%;border-radius:50%;
+    background:transparent;border:none;cursor:grab;padding:0;
     -webkit-tap-highlight-color:transparent;
-    font-family:inherit;
-    overflow:hidden;
   }
-  .launcher::before{
-    content:"";position:absolute;top:0;left:-120%;width:55%;height:100%;
-    background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);
-    transform:skewX(-20deg);
-    animation:shine 4.5s ease-in-out infinite;
+  .globe-hit.grabbing{cursor:grabbing}
+  .globe-hit:focus-visible{outline:2px solid var(--gold);outline-offset:-6px;border-radius:50%}
+
+  .globe-tilt{transform-origin:center;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+  .globe-spin{transform-origin:center;animation:globeSpin 180s linear infinite;will-change:transform}
+  .globe-spin.manual{animation:none}
+  @keyframes globeSpin{to{transform:rotate(360deg)}}
+
+  .graticule{fill:none;stroke:rgba(180,210,255,.14);stroke-width:.5}
+  .graticule-strong{fill:none;stroke:rgba(180,210,255,.22);stroke-width:.6}
+
+  .arc-line{
+    fill:none;stroke:url(#arcGrad);stroke-width:1.6;stroke-linecap:round;
+    stroke-dasharray:340;stroke-dashoffset:340;opacity:0.85;
+    animation:arcDraw 3.5s ease forwards, arcFade 5s ease-in-out 3.5s infinite;
   }
-  @keyframes shine{0%,70%{left:-120%}100%{left:160%}}
-  .launcher i{font-size:13px}
-  .launcher:hover{transform:translateY(-3px);box-shadow:0 24px 60px rgba(245,196,81,.65), inset 0 1px 0 rgba(255,255,255,.85)}
-  .launcher:active{transform:translateY(-1px) scale(.98)}
-  .launcher:focus-visible{outline:2px solid #fff;outline-offset:5px}
-  .launcher .pulse-dot{
-    width:8px;height:8px;border-radius:50%;background:#0a0a0a;
-    box-shadow:0 0 0 0 rgba(10,10,10,.5);
-    animation:dotPulse 2.2s infinite;
-  }
-  @keyframes dotPulse{
-    0%{box-shadow:0 0 0 0 rgba(10,10,10,.5)}
-    70%{box-shadow:0 0 0 8px rgba(10,10,10,0)}
-    100%{box-shadow:0 0 0 0 rgba(10,10,10,0)}
-  }
-  .cta-hint{
-    font-size:10.5px;color:rgba(244,241,234,.4);margin-top:14px;
-    letter-spacing:.4px;
-    text-shadow:0 1px 8px rgba(0,0,0,.9);
-  }
-  .cta-hint kbd{
-    display:inline-block;padding:2px 6px;border-radius:5px;
-    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
-    font-family:inherit;font-size:9.5px;color:rgba(244,241,234,.6);
-    margin:0 2px;
+  .arc-line.delay1{animation-delay:0.6s, 4.1s}
+  .arc-line.delay2{animation-delay:1.2s, 4.7s}
+  .arc-line.delay3{animation-delay:1.8s, 5.3s}
+  .arc-line.delay4{animation-delay:2.4s, 5.9s}
+  @keyframes arcDraw{to{stroke-dashoffset:0}}
+  @keyframes arcFade{0%,100%{opacity:.85}50%{opacity:.3}}
+
+  .arc-packet{fill:#FFE08A;filter:drop-shadow(0 0 6px rgba(255,224,138,1));opacity:0}
+
+  .city-dot{fill:#FFE08A;filter:drop-shadow(0 0 8px rgba(245,196,81,.9))}
+  .city-ring{fill:none;stroke:#FFE08A;stroke-width:0.9;opacity:.7}
+
+  .kenya-mark{
+    fill:#FFE08A;fill-opacity:0.55;stroke:#FFF3C4;stroke-width:0.7;
+    stroke-opacity:1;filter:drop-shadow(0 0 8px rgba(255,224,138,.9));
   }
 
-  /* ============ LOGIN CARD (slim, on-demand) ============ */
-  .card-stage{
-    position:fixed;inset:0;z-index:9;
-    display:flex;align-items:center;justify-content:center;
-    pointer-events:none;padding:20px;perspective:1400px;
+  .ping-ring{
+    fill:none;stroke:#FFF3C4;stroke-width:1.8;opacity:0;
+    transform-origin:center;pointer-events:none;
   }
+  .ping-ring.fire{animation:pingRipple 1.1s ease-out forwards}
+  @keyframes pingRipple{
+    0%{r:4;opacity:.95;stroke-width:2.6}
+    100%{r:120;opacity:0;stroke-width:.3}
+  }
+
+  /* ============ LOGIN CARD ============ */
   .card{
-    position:relative;
-    width:min(340px,100%);
-    max-height:calc(100vh - 40px);overflow-y:auto;
-    border-radius:20px;
-    background:linear-gradient(140deg,rgba(255,255,255,.08),rgba(255,255,255,.015) 40%,rgba(245,196,81,.05));
-    border:1px solid rgba(245,196,81,.26);
+    position:relative;width:min(400px, 100%);
+    border-radius:22px;
+    background:linear-gradient(150deg,rgba(255,255,255,.075),rgba(255,255,255,.012) 42%,rgba(245,196,81,.045));
+    border:1px solid rgba(245,196,81,.24);
     backdrop-filter:blur(26px) saturate(160%);
     -webkit-backdrop-filter:blur(26px) saturate(160%);
     box-shadow:
-      0 30px 90px rgba(0,0,0,.75),
+      0 30px 90px rgba(0,0,0,.7),
       0 0 0 1px rgba(255,255,255,.04) inset,
       0 1px 0 rgba(255,255,255,.10) inset,
-      0 0 60px rgba(245,196,81,.14);
-    padding:24px 22px 20px;
-    transform-origin:center bottom;
-    transition:opacity .4s ease, transform .45s cubic-bezier(.2,.7,.2,1), visibility .4s;
-    pointer-events:auto;
-    scrollbar-width:thin;scrollbar-color:rgba(245,196,81,.3) transparent;
+      0 0 60px rgba(245,196,81,.12);
+    padding:26px 24px 22px;
+    overflow:hidden;
   }
-  .card::-webkit-scrollbar{width:6px}
-  .card::-webkit-scrollbar-thumb{background:rgba(245,196,81,.3);border-radius:3px}
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
-    .card{background:linear-gradient(140deg,rgba(22,22,24,.96),rgba(10,10,12,.98))}
+    .card{background:linear-gradient(150deg,rgba(22,22,24,.97),rgba(10,10,12,.99))}
   }
   .card::before{
-    content:"";position:absolute;inset:0;border-radius:20px;pointer-events:none;
-    background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.08) 45%,rgba(245,196,81,.10) 50%,transparent 65%);
+    content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;
+    background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.07) 45%,rgba(245,196,81,.09) 50%,transparent 65%);
     background-size:300% 100%;
     animation:sheen 9s ease-in-out infinite;
     mix-blend-mode:overlay;contain:strict;
   }
   @keyframes sheen{0%,100%{background-position:200% 0}50%{background-position:-100% 0}}
-  .card.closed{opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,40px,0) scale(.94)}
-
-  .card-close{
-    position:absolute;top:10px;right:10px;z-index:3;
-    width:26px;height:26px;border-radius:50%;
-    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
-    color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;
-    font-size:10px;transition:all .25s;-webkit-tap-highlight-color:transparent;
-  }
-  .card-close:hover{background:rgba(245,196,81,.15);border-color:rgba(245,196,81,.5);color:var(--gold);transform:rotate(90deg)}
-  .card-close:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
   .eyebrow{
     display:inline-flex;align-items:center;gap:7px;
@@ -545,8 +300,8 @@
   .eyebrow::before{content:"";width:18px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
   h2.title{
     font-family:'Cormorant Garamond',serif;
-    font-size:22px;font-weight:600;line-height:1.2;letter-spacing:.2px;
-    color:#fff;margin-bottom:16px;
+    font-size:23px;font-weight:600;line-height:1.2;letter-spacing:.2px;
+    color:#fff;margin-bottom:18px;
   }
   h2.title span{
     background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);
@@ -556,12 +311,8 @@
   .role-wrap{position:relative;margin-bottom:14px}
   .role-switch{
     position:relative;display:grid;grid-template-columns:1fr 1fr;
-    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);
+    background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.08);
     border-radius:13px;padding:4px;
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
-    .role-switch{background:rgba(0,0,0,.55)}
   }
   .role-indicator{
     position:absolute;top:4px;left:4px;height:calc(100% - 8px);width:calc(50% - 4px);
@@ -584,26 +335,20 @@
   .role-btn.active{color:var(--gold)}
   .role-btn.active i{color:var(--gold);filter:drop-shadow(0 0 8px rgba(245,196,81,.8));transform:scale(1.08)}
 
-  .field{margin-bottom:10px;position:relative}
+  .field{margin-bottom:11px;position:relative}
   .field label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(245,196,81,.8);font-weight:600;margin-bottom:6px;display:block;transition:color .3s}
   .field.focused label{color:var(--gold)}
   .field.valid label::after{content:" ✓";color:#3ddc84;font-weight:700}
   .input-shell{
     position:relative;display:flex;align-items:center;
-    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.10);
+    background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.10);
     border-radius:11px;padding:0 13px;
     transition:border-color .35s,background .35s,box-shadow .35s;overflow:hidden;
   }
-  .input-shell::before{
-    content:"";position:absolute;inset:0;border-radius:11px;pointer-events:none;
-    background:linear-gradient(120deg,transparent,rgba(245,196,81,.10),transparent);
-    background-size:200% 100%;background-position:200% 0;transition:background-position .6s;
-  }
   .input-shell:focus-within{
-    border-color:rgba(245,196,81,.65);background:rgba(0,0,0,.55);
+    border-color:rgba(245,196,81,.65);background:rgba(0,0,0,.6);
     box-shadow:0 0 0 4px rgba(245,196,81,.10), 0 8px 30px rgba(245,196,81,.15);
   }
-  .input-shell:focus-within::before{background-position:-200% 0}
   .input-shell i{color:rgba(245,196,81,.75);font-size:12px;margin-right:9px;transition:color .3s,transform .3s}
   .input-shell:focus-within i{color:var(--gold);transform:scale(1.1)}
   .input-shell input{
@@ -619,7 +364,7 @@
   .toggle-pw:hover{color:var(--gold)}
   .toggle-pw:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
 
-  .field-row{display:flex;justify-content:space-between;align-items:center;margin:2px 0 14px;gap:8px;flex-wrap:wrap}
+  .field-row{display:flex;justify-content:space-between;align-items:center;margin:2px 0 15px;gap:8px;flex-wrap:wrap}
   .remember{display:flex;align-items:center;gap:6px;font-size:10.5px;color:rgba(244,241,234,.55);cursor:pointer}
   .remember input{display:none}
   .checkbox{
@@ -636,7 +381,7 @@
 
   .submit{
     position:relative;width:100%;border:none;cursor:pointer;
-    padding:12px;border-radius:11px;font-size:12px;font-weight:700;letter-spacing:.5px;
+    padding:13px;border-radius:11px;font-size:12px;font-weight:700;letter-spacing:.5px;
     color:#0a0a0a;
     background:linear-gradient(135deg,#FFE08A 0%,var(--gold) 45%,var(--gold-2) 100%);
     box-shadow:0 8px 26px rgba(245,196,81,.32), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 8px rgba(138,106,30,.5);
@@ -651,6 +396,7 @@
     background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
     transform:skewX(-20deg);animation:shine 4.5s ease-in-out infinite;
   }
+  @keyframes shine{0%,70%{left:-120%}100%{left:160%}}
   .submit:hover{transform:translate3d(0,-2px,0);box-shadow:0 12px 34px rgba(245,196,81,.5), inset 0 1px 0 rgba(255,255,255,.8)}
   .submit:active{transform:translate3d(0,0,0) scale(.99)}
   .submit .btn-text{position:relative;z-index:1}
@@ -680,53 +426,85 @@
 
   .card-foot{
     text-align:center;font-size:10px;color:rgba(244,241,234,.38);
-    margin-top:14px;padding-top:12px;
+    margin-top:15px;padding-top:13px;
     border-top:1px solid rgba(255,255,255,.06);
   }
   .card-foot a{color:rgba(245,196,81,.8);text-decoration:none;font-weight:500;transition:color .2s}
   .card-foot a:hover{color:#fff}
 
-  /* ============ RESPONSIVE ============ */
-  @media (max-width:1180px){
-    .brand-screen{width:min(310px, 40vw);padding:22px 18px}
-    .globe-stage{width:min(640px, 60vw);height:min(640px, 60vw);left:61%}
-    .cta-zone{padding-left:max(16px, 42vw)}
+  /* ============ STATS STRIP ============ */
+  .stats-strip{
+    position:relative;z-index:2;
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:1px;
+    max-width:1480px;margin:0 auto;
+    padding:0 clamp(20px, 4vw, 56px) 22px;
   }
-  @media (max-width:980px){
-    .w-chart,.w-bars,.w-ticker,.w-radial{display:none}
-    .globe-stage{
-      left:50%; top:60%;
-      width:min(560px, 88vw); height:min(560px, 88vw);
-      opacity:.55;
-    }
-    .brand-screen{
-      position:static;transform:none;width:min(440px, 92vw);
-      margin:18px auto 0;pointer-events:auto;
-      max-height:52vh;overflow-y:auto;
-    }
-    .cta-zone{
-      position:relative;min-height:auto;padding:18px;
-      padding-left:18px;
-      padding-top:22vh;
-      align-items:center;
-      justify-content:flex-start;
-    }
-    .cta-zone .cta-inner{
-      background:rgba(0,0,0,.35);
-      padding:16px 18px;border-radius:16px;
-      backdrop-filter:blur(10px);
-    }
+  .stat{
+    text-align:center;padding:14px 10px;
+    background:rgba(255,255,255,.02);
+    border-top:1px solid rgba(245,196,81,.14);
+    border-bottom:1px solid rgba(245,196,81,.14);
+  }
+  .stat:first-child{border-left:1px solid rgba(245,196,81,.14);border-radius:12px 0 0 12px}
+  .stat:last-child{border-right:1px solid rgba(245,196,81,.14);border-radius:0 12px 12px 0}
+  .stat-num{
+    font-size:clamp(20px, 2.2vw, 28px);font-weight:800;letter-spacing:-.5px;
+    color:var(--gold);line-height:1;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 18px rgba(245,196,81,.35);
+  }
+  .stat-lbl{
+    font-size:8.5px;letter-spacing:1.5px;text-transform:uppercase;
+    color:rgba(244,241,234,.45);font-weight:600;margin-top:6px;
+  }
+
+  /* ============ TELEMETRY ============ */
+  .telemetry{
+    position:fixed;z-index:20;left:50%;bottom:14px;
+    transform:translateX(-50%);
+    display:flex;align-items:center;gap:16px;
+    padding:8px 16px;border-radius:999px;
+    background:rgba(8,8,10,.78);
+    border:1px solid rgba(245,196,81,.2);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    font-size:9px;letter-spacing:1.4px;text-transform:uppercase;
+    color:rgba(244,241,234,.55);font-weight:600;
+    box-shadow:0 12px 34px rgba(0,0,0,.55);
+    pointer-events:none;white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .telemetry{background:rgba(8,8,10,.96)}
+  }
+  .telemetry .t-item{display:flex;align-items:center;gap:6px}
+  .telemetry .t-val{color:var(--gold);font-weight:700}
+  .telemetry .t-dot{
+    width:6px;height:6px;border-radius:50%;background:#3ddc84;
+    box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite;
+  }
+  .telemetry .t-sep{width:1px;height:12px;background:rgba(245,196,81,.2)}
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:1080px){
+    .page{grid-template-columns:1fr;gap:30px;padding-bottom:80px;max-width:680px}
+    .hero-col{align-items:center;text-align:center}
+    .hero-sub{margin:0 auto}
+    .feature-grid,.footprint{margin:0 auto}
+    .login-col{order:2}
+    .globe-wrap{width:min(360px,80vw)}
+    .stats-strip{grid-template-columns:repeat(2,1fr);max-width:680px}
+    .stat:nth-child(2){border-right:1px solid rgba(245,196,81,.14);border-radius:0 12px 12px 0}
+    .stat:nth-child(3){border-left:1px solid rgba(245,196,81,.14);border-radius:12px 0 0 12px}
   }
   @media (max-width:560px){
-    .card{border-radius:18px;padding:20px 18px 16px}
-    h2.title{font-size:20px}
-    .launcher{padding:14px 24px 14px 20px;font-size:13px}
-    .cta-headline{font-size:24px}
-    .brand-screen{padding:18px 16px}
-    .kz-statement{font-size:15px}
-    .kz-counter .kz-num{font-size:15px}
-    .globe-stage{width:min(440px, 98vw);height:min(440px, 98vw);top:64%}
-    .cta-zone{padding-top:16vh}
+    .page{padding:24px 16px 72px;gap:24px}
+    .hero-headline{font-size:32px}
+    .feature-grid{grid-template-columns:1fr}
+    .footprint{grid-template-columns:repeat(3,1fr)}
+    .card{padding:22px 18px 18px;border-radius:18px}
+    .globe-wrap{width:min(300px,86vw)}
+    .telemetry{display:none}
+    .stat-num{font-size:19px}
   }
 
   @media (prefers-reduced-motion:reduce){
@@ -734,13 +512,10 @@
       animation-duration:.001ms!important;animation-iteration-count:1!important;
       transition-duration:.001ms!important;scroll-behavior:auto!important;
     }
-    .orb,.widget,.mark-badge,.globe-stage,.orbit-ring,.arc-line,.arc-packet,.city-dot,.city-ring,.globe-spin,.scanlines::after{animation:none!important}
-    .ticker-track{animation:none!important}
-    .card{transition:none!important}
-    .arc-line{stroke-dashoffset:0!important;opacity:.8!important}
+    .orb,.mark-badge,.globe-spin,.scanlines::after,.arc-line,.arc-packet,.city-dot,.city-ring{animation:none!important}
+    .arc-line{stroke-dashoffset:0!important;opacity:.85!important}
     .arc-packet{opacity:.6!important}
   }
-  .no-js .widget-layer, .no-js #constellation{display:none}
 </style>
 </head>
 <body>
@@ -754,313 +529,407 @@
 <div class="bg" aria-hidden="true">
   <div class="orb o1"></div>
   <div class="orb o2"></div>
-  <div class="orb o3"></div>
   <canvas id="constellation"></canvas>
   <div class="grid-floor"></div>
+</div>
 
-  <div class="widget-layer" id="widgetLayer">
-    <div class="widget w-chart" data-depth="18">
-      <div class="w-title"><i class="fas fa-chart-line"></i> THROUGHPUT</div>
-      <div class="w-val">2,847 <span style="font-size:9px;color:#3ddc84;font-weight:600">▲ 12.4%</span></div>
-      <svg class="sparkline" viewBox="0 0 180 44" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="goldArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#F5C451" stop-opacity=".7"/>
-            <stop offset="100%" stop-color="#F5C451" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-        <path class="area" d="M0,34 L15,28 L30,31 L45,20 L60,25 L75,14 L90,18 L105,10 L120,16 L135,8 L150,13 L165,5 L180,9 L180,44 L0,44 Z"/>
-        <path class="line" d="M0,34 L15,28 L30,31 L45,20 L60,25 L75,14 L90,18 L105,10 L120,16 L135,8 L150,13 L165,5 L180,9"/>
-        <circle class="dot" cx="180" cy="9" r="3"/>
-      </svg>
+<!-- ================= PAGE ================= -->
+<main class="page">
+
+  <!-- ============ LEFT: HERO + INFO ============ -->
+  <section class="hero-col" aria-label="About Jasiri Portal">
+    <div class="mark">
+      <div class="mark-badge" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
+      <div class="mark-text">
+        <h1>JASIRI</h1>
+        <span>PORTAL</span>
+      </div>
     </div>
 
-    <div class="widget w-bars" data-depth="26">
-      <div class="w-title"><i class="fas fa-chart-column"></i> ORDERS / HOUR</div>
-      <div class="w-val">128 <span style="font-size:9px;color:rgba(255,255,255,.4);font-weight:400">live</span></div>
-      <div class="bars"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    </div>
+    <div class="hero-eyebrow"><span class="live-dot"></span>KazInni Operations Backbone</div>
 
-    <div class="widget w-radial" data-depth="20">
-      <div class="w-title" style="justify-content:center"><i class="fas fa-circle-notch"></i> CAPACITY</div>
-      <svg class="radial-svg" viewBox="0 0 120 120">
-        <defs>
-          <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FFE08A"/>
-            <stop offset="100%" stop-color="#C9962E"/>
-          </linearGradient>
-        </defs>
-        <circle class="radial-track" cx="60" cy="60" r="44"/>
-        <circle class="radial-fill" cx="60" cy="60" r="44"/>
-      </svg>
-      <div class="w-val" style="font-size:15px">68%</div>
-      <div class="w-sub">used</div>
-    </div>
+    <h2 class="hero-headline">Connecting the globe,<br><span>one operation after the other.</span></h2>
 
-    <div class="widget w-ticker" data-depth="30">
-      <div class="w-title"><i class="fas fa-satellite-dish"></i> OPERATIONS FEED</div>
-      <div class="ticker-line">
-        <div class="ticker-track">
-          <span><b>INV-2041</b> dispatched · 2m</span>
-          <span><b>PO-8832</b> approved · 5m</span>
-          <span><b>SHIP-119</b> in transit · 8m</span>
-          <span><b>INV-2042</b> dispatched · 12m</span>
-          <span><b>PO-8833</b> approved · 15m</span>
-          <span><b>INV-2041</b> dispatched · 2m</span>
-          <span><b>PO-8832</b> approved · 5m</span>
-          <span><b>SHIP-119</b> in transit · 8m</span>
-          <span><b>INV-2042</b> dispatched · 12m</span>
-          <span><b>PO-8833</b> approved · 15m</span>
+    <p class="hero-sub">
+      The central hub for all <em>KazInni</em> operations management — finance, supply chain,
+      production and logistics unified in one secure workspace.
+    </p>
+
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="feature-ic"><i class="fas fa-bolt"></i></div>
+        <div>
+          <div class="feature-t">Real-time sync</div>
+          <div class="feature-s">Every node, every second</div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-ic"><i class="fas fa-chart-pie"></i></div>
+        <div>
+          <div class="feature-t">Unified dashboards</div>
+          <div class="feature-s">Finance · Ops · Supply</div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-ic"><i class="fas fa-shield-halved"></i></div>
+        <div>
+          <div class="feature-t">Enterprise security</div>
+          <div class="feature-s">SSO · audit trails · roles</div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-ic"><i class="fas fa-cloud"></i></div>
+        <div>
+          <div class="feature-t">Cloud native</div>
+          <div class="feature-s">99.99% uptime SLA</div>
         </div>
       </div>
     </div>
-  </div>
-</div>
 
-<!-- ================= REALISTIC GLOBE ================= -->
-<div class="globe-stage" aria-hidden="true">
-  <svg viewBox="0 0 700 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
-    <defs>
-      <!-- Ocean: deep navy with a light-source bias to top-left -->
-      <radialGradient id="oceanGrad" cx="34%" cy="30%" r="78%">
-        <stop offset="0%" stop-color="#123a52"/>
-        <stop offset="34%" stop-color="#0c2a3e"/>
-        <stop offset="72%" stop-color="#071a29"/>
-        <stop offset="100%" stop-color="#030b13"/>
-      </radialGradient>
+    <div class="footprint" aria-label="KazInni global footprint">
+      <div class="fp-cell">
+        <div class="fp-num" id="cntHubs">0</div>
+        <div class="fp-lbl">Active hubs</div>
+      </div>
+      <div class="fp-cell">
+        <div class="fp-num" id="cntCountries">0</div>
+        <div class="fp-lbl">Countries</div>
+      </div>
+      <div class="fp-cell">
+        <div class="fp-num" id="cntLanes">0</div>
+        <div class="fp-lbl">Global lanes</div>
+      </div>
+    </div>
 
-      <!-- Land: warm gold-tinted continents -->
-      <linearGradient id="landGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#F7D77E"/>
-        <stop offset="45%" stop-color="#D9A93C"/>
-        <stop offset="100%" stop-color="#8A6A1E"/>
-      </linearGradient>
-      <linearGradient id="landStroke" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#FFE9A8" stop-opacity=".9"/>
-        <stop offset="100%" stop-color="#C9962E" stop-opacity=".35"/>
-      </linearGradient>
+    <div class="hero-foot">
+      <span class="status-dot"></span>
+      <span>All systems operational · v4.2.1 · Rooted in Africa, running the world’s operations</span>
+    </div>
+  </section>
 
-      <!-- Specular highlight -->
-      <radialGradient id="specGrad" cx="30%" cy="26%" r="42%">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity=".32"/>
-        <stop offset="45%" stop-color="#ffffff" stop-opacity=".07"/>
-        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-      </radialGradient>
+  <!-- ============ RIGHT: GLOBE + LOGIN ============ -->
+  <section class="login-col" aria-label="Sign in">
 
-      <!-- Terminator / shadow on the far side -->
-      <radialGradient id="shadowGrad" cx="32%" cy="30%" r="82%">
-        <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
-        <stop offset="55%" stop-color="#000000" stop-opacity="0"/>
-        <stop offset="82%" stop-color="#000000" stop-opacity=".42"/>
-        <stop offset="100%" stop-color="#000000" stop-opacity=".82"/>
-      </radialGradient>
+    <!-- Realistic globe -->
+    <div class="globe-wrap">
+      <svg viewBox="0 0 700 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Globe with Nairobi hub">
+        <defs>
+          <!-- Ocean: Earth blue, light from top-left -->
+          <radialGradient id="oceanGrad" cx="34%" cy="30%" r="80%">
+            <stop offset="0%" stop-color="#1b5c86"/>
+            <stop offset="30%" stop-color="#12456a"/>
+            <stop offset="62%" stop-color="#0b2e4a"/>
+            <stop offset="88%" stop-color="#061a2c"/>
+            <stop offset="100%" stop-color="#030d18"/>
+          </radialGradient>
 
-      <!-- Rim light -->
-      <radialGradient id="rimGrad" cx="50%" cy="50%" r="50%">
-        <stop offset="80%" stop-color="#F5C451" stop-opacity="0"/>
-        <stop offset="93%" stop-color="#F5C451" stop-opacity=".20"/>
-        <stop offset="100%" stop-color="#FFE08A" stop-opacity=".55"/>
-      </radialGradient>
+          <!-- Land: bright gold with depth -->
+          <linearGradient id="landGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFE9A8"/>
+            <stop offset="42%" stop-color="#E8BC52"/>
+            <stop offset="100%" stop-color="#9C7A22"/>
+          </linearGradient>
+          <linearGradient id="landStroke" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFF6D6"/>
+            <stop offset="100%" stop-color="#7a5f18"/>
+          </linearGradient>
 
-      <!-- Atmospheric halo -->
-      <radialGradient id="haloGrad" cx="50%" cy="50%" r="50%">
-        <stop offset="62%" stop-color="#F5C451" stop-opacity="0"/>
-        <stop offset="78%" stop-color="#F5C451" stop-opacity=".10"/>
-        <stop offset="90%" stop-color="#C9962E" stop-opacity=".16"/>
-        <stop offset="100%" stop-color="#C9962E" stop-opacity="0"/>
-      </radialGradient>
+          <!-- Specular highlight -->
+          <radialGradient id="specGrad" cx="30%" cy="26%" r="44%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity=".30"/>
+            <stop offset="40%" stop-color="#ffffff" stop-opacity=".08"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+          </radialGradient>
 
-      <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="#F5C451" stop-opacity="0.95"/>
-        <stop offset="60%" stop-color="#FFE08A" stop-opacity="0.6"/>
-        <stop offset="100%" stop-color="#F5C451" stop-opacity="0"/>
-      </linearGradient>
+          <!-- Terminator: dark on the far side, only at the edges -->
+          <radialGradient id="shadowGrad" cx="34%" cy="30%" r="86%">
+            <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+            <stop offset="60%" stop-color="#000000" stop-opacity="0"/>
+            <stop offset="82%" stop-color="#000000" stop-opacity=".30"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity=".72"/>
+          </radialGradient>
 
-      <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur stdDeviation="3" result="blur"/>
-        <feMerge>
-          <feMergeNode in="blur"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
-      <filter id="globeShadow" x="-30%" y="-30%" width="160%" height="160%">
-        <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity="0.55"/>
-      </filter>
+          <!-- Rim light -->
+          <radialGradient id="rimGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="82%" stop-color="#F5C451" stop-opacity="0"/>
+            <stop offset="93%" stop-color="#F5C451" stop-opacity=".22"/>
+            <stop offset="100%" stop-color="#FFE08A" stop-opacity=".6"/>
+          </radialGradient>
 
-      <!-- Clip to globe circle -->
-      <clipPath id="globeClip">
-        <circle cx="350" cy="350" r="238"/>
-      </clipPath>
-    </defs>
+          <!-- Atmospheric halo -->
+          <radialGradient id="haloGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="60%" stop-color="#F5C451" stop-opacity="0"/>
+            <stop offset="78%" stop-color="#F5C451" stop-opacity=".10"/>
+            <stop offset="90%" stop-color="#C9962E" stop-opacity=".18"/>
+            <stop offset="100%" stop-color="#C9962E" stop-opacity="0"/>
+          </radialGradient>
 
-    <!-- Atmospheric halo behind globe -->
-    <circle cx="350" cy="350" r="300" fill="url(#haloGrad)"/>
+          <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#FFE08A" stop-opacity="1"/>
+            <stop offset="60%" stop-color="#F5C451" stop-opacity="0.7"/>
+            <stop offset="100%" stop-color="#F5C451" stop-opacity="0"/>
+          </linearGradient>
 
-    <!-- Orbital rings -->
-    <g style="transform-origin: 350px 350px;">
-      <circle class="orbit-ring" cx="350" cy="350" r="292" stroke-dasharray="3 9"/>
-      <circle class="orbit-ring o2" cx="350" cy="350" r="262"/>
-      <circle class="orbit-ring o3" cx="350" cy="350" r="226" stroke-dasharray="2 7"/>
-    </g>
+          <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <filter id="globeShadow" x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#000" flood-opacity="0.6"/>
+          </filter>
 
-    <!-- Globe group (tilts with pointer) -->
-    <g class="globe-tilt" id="globeTilt">
-      <g filter="url(#globeShadow)">
-        <circle cx="350" cy="350" r="238" fill="url(#oceanGrad)"/>
-      </g>
+          <clipPath id="globeClip">
+            <circle cx="350" cy="350" r="232"/>
+          </clipPath>
+        </defs>
 
-      <!-- Rotating content, clipped to the sphere -->
-      <g clip-path="url(#globeClip)">
-        <g class="globe-spin" id="globeSpin">
-          <!-- Graticule: parallels + meridians, projected for a sphere -->
-          <g class="graticule">
-            <!-- parallels -->
-            <ellipse cx="350" cy="350" rx="238" ry="42" fill="none"/>
-            <ellipse cx="350" cy="350" rx="238" ry="96" fill="none"/>
-            <ellipse cx="350" cy="350" rx="238" ry="150" fill="none"/>
-            <ellipse cx="350" cy="350" rx="238" ry="200" fill="none"/>
-            <!-- meridians -->
-            <ellipse cx="350" cy="350" rx="46" ry="238" fill="none"/>
-            <ellipse cx="350" cy="350" rx="96" ry="238" fill="none"/>
-            <ellipse cx="350" cy="350" rx="150" ry="238" fill="none"/>
-            <ellipse cx="350" cy="350" rx="200" ry="238" fill="none"/>
-          </g>
-          <g class="graticule-strong">
-            <ellipse cx="350" cy="350" rx="238" ry="96" fill="none"/>
-            <ellipse cx="350" cy="350" rx="96" ry="238" fill="none"/>
+        <!-- Atmospheric halo -->
+        <circle cx="350" cy="350" r="298" fill="url(#haloGrad)"/>
+
+        <!-- Globe group (tilts with pointer) -->
+        <g class="globe-tilt" id="globeTilt">
+          <g filter="url(#globeShadow)">
+            <circle cx="350" cy="350" r="232" fill="url(#oceanGrad)"/>
           </g>
 
-          <!-- Continents (simplified but recognizable, Africa-centred) -->
-          <g class="globe-continents">
-            <!-- AFRICA -->
-            <path d="M 322 268
-                     L 344 258 L 366 258 L 388 264 L 404 276 L 416 292 L 424 310
-                     L 432 328 L 442 344 L 452 360 L 458 378 L 456 396 L 448 412
-                     L 438 428 L 424 444 L 410 458 L 396 472 L 382 484 L 368 492
-                     L 354 494 L 340 488 L 328 476 L 320 460 L 316 442 L 314 424
-                     L 310 406 L 304 388 L 296 372 L 286 358 L 274 344 L 262 330
-                     L 250 316 L 240 300 L 234 284 L 232 268 L 236 252 L 246 238
-                     L 260 226 L 276 218 L 292 212 L 306 210 L 316 218 L 320 234
-                     L 318 250 Z"/>
-            <!-- Madagascar -->
-            <path d="M 448 430 L 456 436 L 460 450 L 456 464 L 448 470 L 442 462 L 442 446 Z"/>
-            <!-- EUROPE -->
-            <path d="M 300 206 L 320 200 L 344 196 L 368 196 L 392 200 L 414 206
-                     L 434 214 L 450 224 L 462 236 L 468 250 L 464 262 L 452 268
-                     L 438 266 L 424 260 L 410 256 L 394 254 L 378 254 L 362 252
-                     L 346 250 L 330 246 L 316 240 L 306 232 L 298 222 Z"/>
-            <!-- British Isles -->
-            <path d="M 292 208 L 302 204 L 308 212 L 304 222 L 294 222 Z"/>
-            <!-- ASIA (right of Africa/Europe) -->
-            <path d="M 414 200 L 444 192 L 478 188 L 512 190 L 546 196 L 578 206
-                     L 606 220 L 626 238 L 638 258 L 640 280 L 630 300 L 614 316
-                     L 594 330 L 572 340 L 548 346 L 526 348 L 506 344 L 490 336
-                     L 476 326 L 462 314 L 452 300 L 446 284 L 442 266 L 440 248
-                     L 432 232 L 420 220 Z"/>
-            <!-- Arabian peninsula -->
-            <path d="M 446 320 L 470 316 L 486 326 L 490 344 L 480 360 L 462 364 L 450 352 Z"/>
-            <!-- India -->
-            <path d="M 506 346 L 530 348 L 540 362 L 534 380 L 520 394 L 506 390 L 498 374 Z"/>
-            <!-- SE Asia / islands -->
-            <path d="M 590 360 L 610 356 L 622 368 L 614 384 L 598 390 L 584 380 Z"/>
-            <!-- NORTH AMERICA (left edge, foreshortened) -->
-            <path d="M 168 230 L 190 214 L 216 206 L 242 206 L 260 214 L 270 228
-                     L 266 244 L 252 256 L 234 264 L 216 276 L 202 290 L 190 304
-                     L 180 316 L 170 306 L 162 288 L 158 268 L 160 248 Z"/>
-            <!-- SOUTH AMERICA (lower left) -->
-            <path d="M 214 368 L 234 360 L 252 364 L 262 380 L 260 400 L 250 420
-                     L 238 440 L 224 456 L 210 462 L 198 452 L 192 436 L 194 418
-                     L 200 400 L 206 384 Z"/>
-            <!-- AUSTRALIA (lower right) -->
-            <path d="M 560 470 L 590 462 L 618 468 L 636 484 L 636 504 L 620 518
-                     L 596 522 L 572 516 L 558 500 L 554 484 Z"/>
+          <!-- Rotating content, clipped -->
+          <g clip-path="url(#globeClip)">
+            <g class="globe-spin" id="globeSpin">
+              <!-- Graticule -->
+              <g class="graticule">
+                <ellipse cx="350" cy="350" rx="232" ry="40" fill="none"/>
+                <ellipse cx="350" cy="350" rx="232" ry="92" fill="none"/>
+                <ellipse cx="350" cy="350" rx="232" ry="146" fill="none"/>
+                <ellipse cx="350" cy="350" rx="232" ry="196" fill="none"/>
+                <ellipse cx="350" cy="350" rx="44" ry="232" fill="none"/>
+                <ellipse cx="350" cy="350" rx="92" ry="232" fill="none"/>
+                <ellipse cx="350" cy="350" rx="146" ry="232" fill="none"/>
+                <ellipse cx="350" cy="350" rx="196" ry="232" fill="none"/>
+              </g>
+              <g class="graticule-strong">
+                <ellipse cx="350" cy="350" rx="232" ry="92" fill="none"/>
+                <ellipse cx="350" cy="350" rx="92" ry="232" fill="none"/>
+              </g>
+
+              <!-- Continents (Africa-centred) -->
+              <g fill="url(#landGrad)" stroke="url(#landStroke)" stroke-width="1.1" stroke-linejoin="round">
+                <!-- AFRICA -->
+                <path d="M 318 258
+                         L 340 246 L 364 246 L 388 252 L 406 264 L 420 282 L 430 302
+                         L 440 322 L 452 340 L 462 358 L 468 378 L 466 398 L 458 416
+                         L 446 434 L 432 450 L 418 464 L 404 478 L 390 490 L 376 498
+                         L 360 502 L 344 496 L 330 484 L 320 468 L 314 450 L 312 430
+                         L 308 410 L 302 392 L 294 374 L 284 358 L 272 342 L 260 326
+                         L 248 310 L 238 294 L 232 276 L 232 258 L 238 240 L 250 224
+                         L 266 212 L 284 204 L 300 200 L 312 206 L 318 222 L 320 242 Z"/>
+                <!-- Madagascar -->
+                <path d="M 454 438 L 464 444 L 468 460 L 462 476 L 452 482 L 444 472 L 444 454 Z"/>
+                <!-- EUROPE -->
+                <path d="M 296 196 L 318 188 L 342 184 L 366 184 L 390 188 L 412 194
+                         L 432 202 L 450 214 L 462 228 L 468 242 L 464 254 L 450 260
+                         L 434 258 L 420 252 L 404 248 L 388 246 L 372 246 L 356 244
+                         L 340 240 L 326 234 L 312 226 L 302 214 Z"/>
+                <!-- British Isles -->
+                <path d="M 286 198 L 298 192 L 306 202 L 300 214 L 288 214 Z"/>
+                <!-- ASIA -->
+                <path d="M 410 190 L 442 182 L 478 178 L 512 180 L 546 186 L 578 196
+                         L 606 210 L 626 228 L 638 248 L 640 270 L 630 290 L 614 306
+                         L 594 320 L 572 330 L 548 336 L 526 338 L 506 334 L 490 326
+                         L 476 316 L 462 304 L 452 290 L 446 274 L 442 256 L 440 238
+                         L 432 222 L 420 210 Z"/>
+                <!-- Arabia -->
+                <path d="M 446 310 L 470 306 L 486 316 L 490 334 L 480 350 L 462 354 L 450 342 Z"/>
+                <!-- India -->
+                <path d="M 506 336 L 530 338 L 540 352 L 534 370 L 520 384 L 506 380 L 498 364 Z"/>
+                <!-- SE Asia -->
+                <path d="M 590 350 L 610 346 L 622 358 L 614 374 L 598 380 L 584 370 Z"/>
+                <!-- North America -->
+                <path d="M 160 224 L 184 206 L 212 198 L 240 198 L 260 206 L 270 220
+                         L 266 236 L 252 248 L 234 256 L 216 268 L 202 282 L 190 296
+                         L 180 308 L 170 298 L 162 280 L 156 260 L 156 240 Z"/>
+                <!-- South America -->
+                <path d="M 208 362 L 228 354 L 246 358 L 256 374 L 254 394 L 244 414
+                         L 232 434 L 218 450 L 204 456 L 192 446 L 186 430 L 188 412
+                         L 194 394 L 200 378 Z"/>
+                <!-- Australia -->
+                <path d="M 556 466 L 586 458 L 614 464 L 632 480 L 632 500 L 616 514
+                         L 592 518 L 568 512 L 554 496 L 550 480 Z"/>
+              </g>
+            </g>
+
+            <!-- Lighting overlays on top of the land (light source stays fixed) -->
+            <ellipse cx="236" cy="208" rx="140" ry="120" fill="url(#specGrad)"/>
+            <circle cx="350" cy="350" r="232" fill="url(#shadowGrad)"/>
+            <circle cx="350" cy="350" r="232" fill="url(#rimGrad)"/>
+          </g>
+
+          <!-- Crisp rim -->
+          <circle cx="350" cy="350" r="232" fill="none" stroke="url(#rimGrad)" stroke-width="1.6"/>
+
+          <!-- Kenya highlight -->
+          <g filter="url(#softGlow)" id="kenyaGroup">
+            <polygon class="kenya-mark"
+              points="362,290 374,292 380,304 380,320 374,334 364,340 354,332 352,316 352,302"/>
+          </g>
+
+          <!-- Ping ripple -->
+          <circle class="ping-ring" id="pingRing" cx="366" cy="314" r="4"/>
+
+          <!-- City nodes -->
+          <g filter="url(#softGlow)">
+            <circle class="city-ring" cx="366" cy="314" r="5">
+              <animate attributeName="r" values="3;12;3" dur="3s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".75;0;.75" dur="3s" repeatCount="indefinite"/>
+            </circle>
+            <circle class="city-dot" cx="366" cy="314" r="3">
+              <animate attributeName="r" values="2;3.4;2" dur="3s" repeatCount="indefinite"/>
+            </circle>
+
+            <circle class="city-ring" cx="378" cy="334" r="4">
+              <animate attributeName="r" values="2.5;10;2.5" dur="3.4s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".7;0;.7" dur="3.4s" repeatCount="indefinite"/>
+            </circle>
+            <circle class="city-dot" cx="378" cy="334" r="2.4">
+              <animate attributeName="r" values="1.8;2.8;1.8" dur="3.4s" repeatCount="indefinite"/>
+            </circle>
+
+            <circle class="city-ring" cx="348" cy="308" r="4">
+              <animate attributeName="r" values="2.5;10;2.5" dur="3.8s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".7;0;.7" dur="3.8s" repeatCount="indefinite"/>
+            </circle>
+            <circle class="city-dot" cx="348" cy="308" r="2.2">
+              <animate attributeName="r" values="1.6;2.6;1.6" dur="3.8s" repeatCount="indefinite"/>
+            </circle>
+
+            <circle class="city-ring" cx="392" cy="266" r="4">
+              <animate attributeName="r" values="2.5;10;2.5" dur="4.2s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".7;0;.7" dur="4.2s" repeatCount="indefinite"/>
+            </circle>
+            <circle class="city-dot" cx="392" cy="266" r="2.2">
+              <animate attributeName="r" values="1.6;2.6;1.6" dur="4.2s" repeatCount="indefinite"/>
+            </circle>
+          </g>
+
+          <!-- City labels -->
+          <g font-family="Inter, sans-serif" font-size="9" fill="#FFE9A8" opacity="0.9" letter-spacing="1.2" font-weight="600">
+            <text x="402" y="268">ADDIS</text>
+            <text x="390" y="320">NAIROBI</text>
+            <text x="388" y="352">MOMBASA</text>
+            <text x="326" y="312" text-anchor="end">KISUMU</text>
           </g>
         </g>
 
-        <!-- Lighting overlays (do not rotate — they are the light source) -->
-        <ellipse cx="238" cy="212" rx="150" ry="130" fill="url(#specGrad)"/>
-        <circle cx="350" cy="350" r="238" fill="url(#shadowGrad)"/>
-        <circle cx="350" cy="350" r="238" fill="url(#rimGrad)"/>
-      </g>
+        <!-- Data arcs (fixed layer) -->
+        <path class="arc-line" d="M 366 314 Q 276 180 130 120" />
+        <circle class="arc-packet" r="3">
+          <animateMotion dur="6s" repeatCount="indefinite" path="M 366 314 Q 276 180 130 120" begin="1.2s"/>
+        </circle>
+        <path class="arc-line delay1" d="M 366 314 Q 466 240 610 210" />
+        <circle class="arc-packet" r="3">
+          <animateMotion dur="6s" repeatCount="indefinite" path="M 366 314 Q 466 240 610 210" begin="2.4s"/>
+        </circle>
+        <path class="arc-line delay2" d="M 366 314 Q 576 250 660 130" />
+        <circle class="arc-packet" r="3">
+          <animateMotion dur="6s" repeatCount="indefinite" path="M 366 314 Q 576 250 660 130" begin="3.6s"/>
+        </circle>
+        <path class="arc-line delay3" d="M 366 314 Q 166 280 56 190" />
+        <circle class="arc-packet" r="3">
+          <animateMotion dur="6s" repeatCount="indefinite" path="M 366 314 Q 166 280 56 190" begin="4.8s"/>
+        </circle>
+        <path class="arc-line delay4" d="M 366 314 Q 356 460 326 580" />
+      </svg>
 
-      <!-- Crisp rim -->
-      <circle cx="350" cy="350" r="238" fill="none" stroke="url(#rimGrad)" stroke-width="1.4"/>
+      <button class="globe-hit" id="globeHit" type="button"
+              aria-label="Globe — drag to rotate, click to ping Nairobi"></button>
+    </div>
 
-      <!-- Kenya highlight (positioned on the Africa region) -->
-      <g filter="url(#softGlow)" id="kenyaGroup">
-        <polygon class="kenya-mark"
-          points="366,300 378,302 384,314 384,330 378,344 368,350 358,342 356,326 356,312"/>
-      </g>
+    <!-- Login card (always visible) -->
+    <section class="card" id="card" aria-label="Sign in to Jasiri Portal">
+      <div class="eyebrow"><i class="fas fa-fingerprint"></i> Secure sign in</div>
+      <h2 class="title">How would you like<br>to <span>sign in today?</span></h2>
 
-      <!-- Ping ripple (fires on click) -->
-      <circle class="ping-ring" id="pingRing" cx="370" cy="324" r="4"/>
+      <div class="role-wrap">
+        <div class="role-switch" id="roleSwitch" role="tablist" aria-label="Sign in role">
+          <div class="role-indicator" aria-hidden="true"></div>
+          <button class="role-btn active" data-role="operations" type="button" role="tab" aria-selected="true">
+            <i class="fas fa-user-tie"></i>
+            <span>Operations Manager</span>
+          </button>
+          <button class="role-btn" data-role="admin" type="button" role="tab" aria-selected="false">
+            <i class="fas fa-user-gear"></i>
+            <span>Administrator</span>
+          </button>
+        </div>
+      </div>
 
-      <!-- City nodes -->
-      <g filter="url(#softGlow)">
-        <circle class="city-ring" cx="370" cy="324" r="5"><animate attributeName="r" values="3;12;3" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values=".75;0;.75" dur="3s" repeatCount="indefinite"/></circle>
-        <circle class="city-dot" cx="370" cy="324" r="3"><animate attributeName="r" values="2;3.4;2" dur="3s" repeatCount="indefinite"/></circle>
+      <div class="auth-status" id="authStatus" role="alert" aria-live="assertive"></div>
 
-        <circle class="city-ring" cx="382" cy="344" r="4"><animate attributeName="r" values="2.5;10;2.5" dur="3.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0;.7" dur="3.4s" repeatCount="indefinite"/></circle>
-        <circle class="city-dot" cx="382" cy="344" r="2.4"><animate attributeName="r" values="1.8;2.8;1.8" dur="3.4s" repeatCount="indefinite"/></circle>
+      <form id="signinForm" autocomplete="on" novalidate>
+        <div class="field" id="fieldEmail">
+          <label for="email">Email</label>
+          <div class="input-shell">
+            <i class="fas fa-envelope"></i>
+            <input id="email" name="email" type="email" placeholder="you@jasiri.erp" required>
+          </div>
+        </div>
 
-        <circle class="city-ring" cx="352" cy="318" r="4"><animate attributeName="r" values="2.5;10;2.5" dur="3.8s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0;.7" dur="3.8s" repeatCount="indefinite"/></circle>
-        <circle class="city-dot" cx="352" cy="318" r="2.2"><animate attributeName="r" values="1.6;2.6;1.6" dur="3.8s" repeatCount="indefinite"/></circle>
+        <div class="field" id="fieldPassword">
+          <label for="password">Password</label>
+          <div class="input-shell">
+            <i class="fas fa-lock"></i>
+            <input id="password" name="password" type="password" placeholder="••••••••••" required>
+            <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
 
-        <circle class="city-ring" cx="396" cy="276" r="4"><animate attributeName="r" values="2.5;10;2.5" dur="4.2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0;.7" dur="4.2s" repeatCount="indefinite"/></circle>
-        <circle class="city-dot" cx="396" cy="276" r="2.2"><animate attributeName="r" values="1.6;2.6;1.6" dur="4.2s" repeatCount="indefinite"/></circle>
-      </g>
+        <div class="field-row">
+          <label class="remember">
+            <input type="checkbox" id="rememberMe" checked>
+            <span class="checkbox"><i class="fas fa-check"></i></span>
+            <span>Keep me signed in</span>
+          </label>
+          <a href="#" class="forgot">Forgot password?</a>
+        </div>
 
-      <!-- City labels -->
-      <g font-family="Inter, sans-serif" font-size="9" fill="#F5C451" opacity="0.8" letter-spacing="1.2">
-        <text x="406" y="278">ADDIS</text>
-        <text x="394" y="330">NAIROBI</text>
-        <text x="392" y="362">MOMBASA</text>
-        <text x="330" y="322" text-anchor="end">KISUMU</text>
-      </g>
-    </g>
+        <button type="submit" class="submit" id="submitBtn">
+          <span class="btn-text" id="btnText">Sign in as Operations Manager</span>
+          <i class="fas fa-arrow-right"></i>
+        </button>
+      </form>
 
-    <!-- ===== DATA ARCS from Nairobi outward (fixed layer) ===== -->
-    <!-- Nairobi reference point on canvas ~ (370, 324) -->
-    <path class="arc-line" d="M 370 324 Q 280 190 130 120" />
-    <circle class="arc-packet" r="3">
-      <animateMotion dur="6s" repeatCount="indefinite" path="M 370 324 Q 280 190 130 120" begin="1.2s"/>
-    </circle>
-    <path class="arc-line delay1" d="M 370 324 Q 470 250 610 220" />
-    <circle class="arc-packet" r="3">
-      <animateMotion dur="6s" repeatCount="indefinite" path="M 370 324 Q 470 250 610 220" begin="2.4s"/>
-    </circle>
-    <path class="arc-line delay2" d="M 370 324 Q 580 260 660 140" />
-    <circle class="arc-packet" r="3">
-      <animateMotion dur="6s" repeatCount="indefinite" path="M 370 324 Q 580 260 660 140" begin="3.6s"/>
-    </circle>
-    <path class="arc-line delay3" d="M 370 324 Q 170 290 60 200" />
-    <circle class="arc-packet" r="3">
-      <animateMotion dur="6s" repeatCount="indefinite" path="M 370 324 Q 170 290 60 200" begin="4.8s"/>
-    </circle>
-    <path class="arc-line delay4" d="M 370 324 Q 360 470 330 590" />
+      <div class="card-foot">
+        Need access? <a href="#">Request workspace</a>
+      </div>
+    </section>
+  </section>
+</main>
 
-    <!-- Sparkle particles -->
-    <g fill="#F5C451">
-      <circle cx="150" cy="210" r="1" opacity="0.5"><animate attributeName="opacity" values="0.5;0.1;0.5" dur="5s" repeatCount="indefinite"/></circle>
-      <circle cx="600" cy="290" r="1.2" opacity="0.45"><animate attributeName="opacity" values="0.45;0.1;0.45" dur="6.5s" repeatCount="indefinite"/></circle>
-      <circle cx="560" cy="600" r="1" opacity="0.4"><animate attributeName="opacity" values="0.4;0.1;0.4" dur="5.5s" repeatCount="indefinite"/></circle>
-      <circle cx="220" cy="600" r="1.1" opacity="0.4"><animate attributeName="opacity" values="0.4;0.1;0.4" dur="7s" repeatCount="indefinite"/></circle>
-      <circle cx="120" cy="420" r="0.9" opacity="0.45"><animate attributeName="opacity" values="0.45;0.15;0.45" dur="4.8s" repeatCount="indefinite"/></circle>
-      <circle cx="640" cy="440" r="1.2" opacity="0.4"><animate attributeName="opacity" values="0.4;0.1;0.4" dur="6s" repeatCount="indefinite"/></circle>
-    </g>
-
-    <!-- Bottom caption -->
-    <g font-family="Cormorant Garamond, serif" font-style="italic" font-size="15" fill="#F5C451" opacity="0.85" letter-spacing="0.5">
-      <text x="350" y="672" text-anchor="middle">Connecting the globe · one operation after the other</text>
-    </g>
-  </svg>
-
-  <!-- Interactive hit area (pointer events on top of the SVG) -->
-  <button class="globe-hit" id="globeHit" type="button"
-          aria-label="Globe — drag to rotate, click to ping Nairobi"></button>
+<!-- ================= STATS STRIP ================= -->
+<div class="stats-strip" aria-label="Platform metrics">
+  <div class="stat">
+    <div class="stat-num" id="stEvents">0</div>
+    <div class="stat-lbl">Events / day</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num" id="stUptime">0</div>
+    <div class="stat-lbl">Uptime %</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num" id="stResp">0</div>
+    <div class="stat-lbl">Response ms</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num" id="stUsers">0</div>
+    <div class="stat-lbl">Active users</div>
+  </div>
 </div>
 
-<!-- ================= TELEMETRY READOUT ================= -->
+<!-- ================= TELEMETRY ================= -->
 <div class="telemetry" aria-hidden="true">
   <span class="t-item"><span class="t-dot"></span>SECURE CHANNEL</span>
   <span class="t-sep"></span>
@@ -1073,159 +942,7 @@
   <span class="t-item">PINGS <span class="t-val" id="tPing">0</span></span>
 </div>
 
-<!-- ================= BRAND DOCK ================= -->
-<aside class="brand-screen" aria-label="About Jasiri Portal">
-  <div class="mark">
-    <div class="mark-badge" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
-    <div class="mark-text">
-      <h1>JASIRI</h1>
-      <span>PORTAL</span>
-    </div>
-  </div>
-
-  <p class="brand-tagline">
-    The central hub for all <em>KazInni</em> operations management.
-  </p>
-
-  <div class="kazinni-block" aria-label="KazInni global footprint">
-    <div class="kz-head"><span class="live-dot"></span>Connecting Africa</div>
-    <div class="kz-statement">Rooted in <em>Africa</em>, running the world’s operations.</div>
-    <div class="kz-counters">
-      <div class="kz-counter">
-        <div class="kz-num" id="cntHubs">0</div>
-        <div class="kz-lbl">Active hubs</div>
-      </div>
-      <div class="kz-counter">
-        <div class="kz-num" id="cntCountries">0</div>
-        <div class="kz-lbl">Countries</div>
-      </div>
-      <div class="kz-counter">
-        <div class="kz-num" id="cntLanes">0</div>
-        <div class="kz-lbl">Global lanes</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="features">
-    <div class="feature">
-      <div class="feature-ic"><i class="fas fa-bolt"></i></div>
-      <div>
-        <div class="feature-t">Real-time sync</div>
-        <div class="feature-s">Every node, every second</div>
-      </div>
-    </div>
-    <div class="feature">
-      <div class="feature-ic"><i class="fas fa-chart-pie"></i></div>
-      <div>
-        <div class="feature-t">Unified dashboards</div>
-        <div class="feature-s">Finance · Ops · Supply</div>
-      </div>
-    </div>
-    <div class="feature">
-      <div class="feature-ic"><i class="fas fa-shield-halved"></i></div>
-      <div>
-        <div class="feature-t">Enterprise security</div>
-        <div class="feature-s">SSO · audit trails · roles</div>
-      </div>
-    </div>
-    <div class="feature">
-      <div class="feature-ic"><i class="fas fa-cloud"></i></div>
-      <div>
-        <div class="feature-t">Cloud native</div>
-        <div class="feature-s">99.99% uptime SLA</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="brand-foot">
-    <span class="status-dot"></span>
-    <span>All systems operational · v4.2.1</span>
-  </div>
-</aside>
-
-<!-- ================= CENTER CTA ================= -->
-<div class="cta-zone" id="ctaZone">
-  <div class="cta-inner">
-    <div class="cta-eyebrow">Jasiri Portal</div>
-    <h2 class="cta-headline">Connecting the globe,<br><span>one operation after the other.</span></h2>
-    <p class="cta-sub">KazInni’s live operational backbone — finance, supply chain, production and logistics in one place.</p>
-    <button class="launcher" id="launcher" type="button" aria-expanded="false" aria-controls="card">
-      <span class="pulse-dot" aria-hidden="true"></span>
-      <i class="fas fa-lock" aria-hidden="true"></i>
-      <span id="launcherLabel">Sign in to Jasiri Portal</span>
-    </button>
-    <div class="cta-hint">Press <kbd>Enter</kbd> or click to open · <kbd>Esc</kbd> to dismiss</div>
-  </div>
-</div>
-
-<!-- ================= LOGIN CARD ================= -->
-<div class="card-stage">
-  <section class="card closed" id="card" aria-label="Sign in to Jasiri Portal" aria-hidden="true">
-    <button class="card-close" id="cardClose" type="button" aria-label="Close sign in">
-      <i class="fas fa-times"></i>
-    </button>
-
-    <div class="eyebrow"><i class="fas fa-fingerprint"></i> Secure sign in</div>
-    <h2 class="title">How would you like<br>to <span>sign in today?</span></h2>
-
-    <div class="role-wrap">
-      <div class="role-switch" id="roleSwitch" role="tablist" aria-label="Sign in role">
-        <div class="role-indicator" aria-hidden="true"></div>
-        <button class="role-btn active" data-role="operations" type="button" role="tab" aria-selected="true">
-          <i class="fas fa-user-tie"></i>
-          <span>Operations Manager</span>
-        </button>
-        <button class="role-btn" data-role="admin" type="button" role="tab" aria-selected="false">
-          <i class="fas fa-user-gear"></i>
-          <span>Administrator</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="auth-status" id="authStatus" role="alert" aria-live="assertive"></div>
-
-    <form id="signinForm" autocomplete="on" novalidate>
-      <div class="field" id="fieldEmail">
-        <label for="email">Email</label>
-        <div class="input-shell">
-          <i class="fas fa-envelope"></i>
-          <input id="email" name="email" type="email" placeholder="you@jasiri.erp" required>
-        </div>
-      </div>
-
-      <div class="field" id="fieldPassword">
-        <label for="password">Password</label>
-        <div class="input-shell">
-          <i class="fas fa-lock"></i>
-          <input id="password" name="password" type="password" placeholder="••••••••••" required>
-          <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password">
-            <i class="fas fa-eye"></i>
-          </button>
-        </div>
-      </div>
-
-      <div class="field-row">
-        <label class="remember">
-          <input type="checkbox" id="rememberMe" checked>
-          <span class="checkbox"><i class="fas fa-check"></i></span>
-          <span>Keep me signed in</span>
-        </label>
-        <a href="#" class="forgot">Forgot password?</a>
-      </div>
-
-      <button type="submit" class="submit" id="submitBtn">
-        <span class="btn-text" id="btnText">Sign in as Operations Manager</span>
-        <i class="fas fa-arrow-right"></i>
-      </button>
-    </form>
-
-    <div class="card-foot">
-      Need access? <a href="#">Request workspace</a>
-    </div>
-  </section>
-</div>
-
-<!-- CRT overlay (optional, toggled) -->
+<!-- CRT overlay -->
 <div class="scanlines" id="scanlines" aria-hidden="true"></div>
 
 <!-- ================= APP SCRIPT ================= -->
@@ -1320,76 +1037,30 @@ const P = {
   };
 
   /* ============ COUNTER ANIMATION ============ */
+  function animateNumber(el, target, duration, suffix){
+    if (!el) return;
+    if (prefersReduced){ el.textContent = target + (suffix||''); return; }
+    var dur = duration || 1800;
+    var t0 = performance.now();
+    function step(t){
+      var p = Math.min(1, (t - t0) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      var v = target * e;
+      el.textContent = (target % 1 === 0 ? Math.round(v) : v.toFixed(2)) + (suffix||'');
+      if (p < 1) requestAnimationFrame(safe(step));
+    }
+    requestAnimationFrame(safe(step));
+  }
   (function initCounters(){
-    var targets = { cntHubs: 7, cntCountries: 12, cntLanes: 24 };
-    function animate(id, target, duration){
-      var el = document.getElementById(id);
-      if (!el) return;
-      if (prefersReduced){ el.textContent = String(target); return; }
-      var dur = duration || 2000;
-      var t0 = performance.now();
-      function step(t){
-        var p = Math.min(1, (t - t0) / dur);
-        var e = 1 - Math.pow(1 - p, 3);
-        el.textContent = String(Math.round(target * e));
-        if (p < 1) requestAnimationFrame(safe(step));
-      }
-      requestAnimationFrame(safe(step));
-    }
     setTrackedTimeout(function(){
-      animate('cntHubs', targets.cntHubs, 1400);
-      animate('cntCountries', targets.cntCountries, 1800);
-      animate('cntLanes', targets.cntLanes, 2200);
+      animateNumber(document.getElementById('cntHubs'), 7, 1400);
+      animateNumber(document.getElementById('cntCountries'), 12, 1600);
+      animateNumber(document.getElementById('cntLanes'), 24, 1800);
+      animateNumber(document.getElementById('stEvents'), 128400, 2200);
+      animateNumber(document.getElementById('stUptime'), 99.99, 2200, '');
+      animateNumber(document.getElementById('stResp'), 42, 1600);
+      animateNumber(document.getElementById('stUsers'), 2847, 2000);
     }, 300);
-  })();
-
-  /* ============ CARD OPEN / CLOSE + CTA SYNC ============ */
-  (function initCard(){
-    var card = document.getElementById('card');
-    var launcher = document.getElementById('launcher');
-    var closeBtn = document.getElementById('cardClose');
-    var cardStage = document.querySelector('.card-stage');
-    var ctaZone = document.getElementById('ctaZone');
-    if (!card || !launcher) return;
-
-    var STORAGE_KEY = 'jasiri.card.open';
-    var isOpen = false;
-    try { isOpen = sessionStorage.getItem(STORAGE_KEY) === '1'; } catch(e){}
-
-    function apply(next, persist){
-      isOpen = !!next;
-      card.classList.toggle('closed', !isOpen);
-      card.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
-      launcher.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      if (ctaZone) ctaZone.classList.toggle('hidden', isOpen);
-      if (persist){
-        try { sessionStorage.setItem(STORAGE_KEY, isOpen ? '1' : '0'); } catch(e){}
-      }
-    }
-    apply(isOpen, false);
-
-    addListener(launcher, 'click', function(){
-      apply(true, true);
-      var email = document.getElementById('email');
-      if (email) setTrackedTimeout(function(){ try{ email.focus(); }catch(e){} }, 450);
-    });
-    if (closeBtn){
-      addListener(closeBtn, 'click', function(){
-        apply(false, true);
-        try { launcher.focus(); } catch(e){}
-      });
-    }
-    if (cardStage){
-      addListener(cardStage, 'click', function(e){
-        if (e.target === cardStage && isOpen) apply(false, true);
-      });
-    }
-    addListener(document, 'keydown', function(e){
-      if (e.key === 'Escape' && isOpen){
-        apply(false, true);
-        try { launcher.focus(); } catch(err){}
-      }
-    });
   })();
 
   /* ============ ROLE SWITCH ============ */
@@ -1630,7 +1301,6 @@ const P = {
     var rot = 0, rotVelocity = 0;
     var targetTiltX = 0, targetTiltY = 0, curTiltX = 0, curTiltY = 0;
 
-    // Pause CSS spin when user interacts; resume after idle
     var idleTimer = null;
     function setManual(on){
       if (on){
@@ -1638,16 +1308,13 @@ const P = {
         if (idleTimer){ clearTrackedTimeout(idleTimer); idleTimer = null; }
       } else {
         if (idleTimer) clearTrackedTimeout(idleTimer);
-        idleTimer = setTrackedTimeout(function(){
-          spin.classList.remove('manual');
-        }, 3200);
+        idleTimer = setTrackedTimeout(function(){ spin.classList.remove('manual'); }, 3200);
       }
     }
 
     function applyTilt(){
       if (!tilt) return;
-      var tx = curTiltX.toFixed(2), ty = curTiltY.toFixed(2);
-      tilt.style.transform = 'rotateX(' + (-ty * 6).toFixed(2) + 'deg) rotateY(' + (tx * 10).toFixed(2) + 'deg)';
+      tilt.style.transform = 'rotateX(' + (-curTiltY * 7).toFixed(2) + 'deg) rotateY(' + (curTiltX * 11).toFixed(2) + 'deg)';
     }
 
     function updateRotUI(){
@@ -1660,7 +1327,6 @@ const P = {
       if (tPing) tPing.textContent = String(pings);
       if (pingRing){
         pingRing.classList.remove('fire');
-        // force reflow
         void pingRing.getBoundingClientRect();
         pingRing.classList.add('fire');
       }
@@ -1685,10 +1351,6 @@ const P = {
         spin.style.transform = 'rotate(' + rot.toFixed(2) + 'deg)';
         updateRotUI();
         e.preventDefault();
-      } else {
-        // parallax tilt based on pointer position relative to viewport
-        var px = (cx / window.innerWidth - .5);
-        targetTiltX = px;
       }
     }
     function onUp(){
@@ -1706,14 +1368,12 @@ const P = {
     addListener(document, 'touchmove', onMove, { passive: false });
     addListener(document, 'touchend', onUp);
 
-    // keyboard ping
     addListener(hit, 'keydown', function(e){
       if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); doPing(); }
       if (e.key === 'ArrowLeft'){ rot -= 10; spin.style.transform = 'rotate(' + rot.toFixed(2) + 'deg)'; setManual(true); updateRotUI(); }
       if (e.key === 'ArrowRight'){ rot += 10; spin.style.transform = 'rotate(' + rot.toFixed(2) + 'deg)'; setManual(true); updateRotUI(); }
     });
 
-    // pointer parallax for tilt + telemetry
     if (!prefersReduced){
       addListener(window, 'mousemove', function(e){
         if (dragging) return;
@@ -1724,7 +1384,6 @@ const P = {
       }, { passive: true });
     }
 
-    // smooth tilt loop + inertia
     var raf = null;
     function loop(){
       if (!isAlive) return;
@@ -1748,24 +1407,26 @@ const P = {
     raf = requestAnimationFrame(safe(loop));
   })();
 
-  /* ============ CRT OVERLAY TOGGLE ============ */
+  /* ============ CRT OVERLAY + KEYBOARD ============ */
   (function initScanlines(){
     var scan = document.getElementById('scanlines');
     if (!scan) return;
-    // Enable subtly by default (still very light); press S to toggle
     scan.classList.add('on');
     addListener(document, 'keydown', function(e){
-      if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey){
-        var tag = (e.target && e.target.tagName || '').toLowerCase();
-        if (tag === 'input' || tag === 'textarea') return;
-        scan.classList.toggle('on');
+      var tag = (e.target && e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      if (e.key === 's' || e.key === 'S'){ scan.classList.toggle('on'); }
+      if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey){
+        var email = document.getElementById('email');
+        if (email && document.activeElement === document.body){
+          e.preventDefault();
+          email.focus();
+        }
       }
     });
   })();
 
-  /* ============ MOTION ============ */
-  var motionEnabled = !prefersReduced && !hasCoarse;
-
+  /* ============ CONSTELLATION ============ */
   (function initConstellation(){
     if (prefersReduced) return;
     var canvas = document.getElementById('constellation');
@@ -1870,27 +1531,6 @@ const P = {
     addListener(window, 'blur', function(){ mouse.active = false; });
     lastTime = 0;
     rafId = requestAnimationFrame(safe(loop));
-  })();
-
-  (function initParallax(){
-    if (!motionEnabled) return;
-    var widgets = document.querySelectorAll('.widget[data-depth]');
-    if (!widgets.length) return;
-    var pending = false, px = 0, py = 0;
-    addListener(document, 'mousemove', function(e){
-      if (!isVisible) return;
-      px = (e.clientX / window.innerWidth - .5);
-      py = (e.clientY / window.innerHeight - .5);
-      if (pending) return;
-      pending = true;
-      requestAnimationFrame(safe(function(){
-        pending = false;
-        widgets.forEach(function(w){
-          var d = parseFloat(w.dataset.depth) || 10;
-          w.style.transform = 'translate3d(' + (px * d).toFixed(2) + 'px,' + (py * d).toFixed(2) + 'px,0)';
-        });
-      }));
-    }, { passive: true });
   })();
 
 })();
