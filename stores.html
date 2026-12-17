@@ -146,6 +146,19 @@
   }
   .btn-add:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(95,217,194,.5)}
   .btn-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  .btn-add.hidden{display:none}
+
+  /* read-only banner for non-admins */
+  .readonly-banner{
+    display:none;
+    align-items:center;gap:10px;
+    padding:11px 16px;border-radius:12px;margin-bottom:18px;
+    background:rgba(95,217,194,.07);border:1px solid rgba(95,217,194,.30);
+    font-size:11.5px;color:#b3e8dd;
+  }
+  .readonly-banner.show{display:flex}
+  .readonly-banner i{color:var(--teal);font-size:12px;flex-shrink:0}
+  .readonly-banner b{color:#fff;font-weight:600}
 
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
   .kpi{position:relative;padding:16px 18px 14px;border-radius:16px;
@@ -231,7 +244,6 @@
   .bulk-btn.danger{border-color:rgba(255,107,107,.4);color:#ff8c8c}
   .bulk-btn.danger:hover{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.6);color:#fff}
 
-  /* store cards */
   .stores-grid{
     display:grid;
     grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));
@@ -285,6 +297,7 @@
   }
   .store-card .sc-foot .sc-btn:hover{background:rgba(95,217,194,.12);border-color:rgba(95,217,194,.4);color:var(--teal)}
   .store-card .sc-foot .sc-btn.bad:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.5);color:#ff8c8c}
+  .store-card .sc-foot .sc-btn.hidden{display:none}
 
   .empty{
     padding:34px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6;
@@ -397,6 +410,7 @@
   .drawer-btn.ok{border-color:rgba(61,220,132,.4);color:#3ddc84}
   .drawer-btn.ok:hover{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.6);color:#fff}
   .drawer-btn:disabled{opacity:.45;cursor:not-allowed}
+  .drawer-btn.hidden{display:none}
 
   .inv-list{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;padding-right:4px}
   .inv-list::-webkit-scrollbar{width:5px}
@@ -497,6 +511,11 @@
       </div>
       <button class="btn-add" id="addBtn" type="button"><i class="fas fa-plus"></i> New store</button>
     </div>
+  </div>
+
+  <div class="readonly-banner" id="readonlyBanner">
+    <i class="fas fa-lock"></i>
+    <span><b>Read-only view</b> — only administrators can add, edit, or delete stores. You can still browse, export, and view inventory rollups.</span>
   </div>
 
   <section class="kpis" aria-label="Store KPIs">
@@ -647,6 +666,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.13.0/f
 /* ============ STATE ============ */
 let currentUserObj = null;
 let currentRole = 'operations';
+let isAdmin = false;                 // ← authority flag
 let stores = [];
 let inventory = [];
 let filters = { status: '', q: '', sort: 'name-asc' };
@@ -697,7 +717,9 @@ function onUserReady(user, role){
   authResolved = true;
   currentUserObj = user || null;
   currentRole = role || 'operations';
+  isAdmin = currentRole === 'admin';
   buildTopbar(user, currentRole);
+  applyPermissionUI();
   window.__jasiriReady = true;
 }
 try { requireAuth((user, role) => onUserReady(user, role)); }
@@ -715,10 +737,41 @@ setTimeout(() => {
         const r = v && (v.role || v);
         if (r === 'admin' || r === 'operations') role = r;
       }
+      const adm = await get(ref(db, PATHS.admins + '/' + user.uid));
+      if (adm && adm.exists() && adm.val() === true) role = 'admin';
     } catch(e){}
     onUserReady(user, role);
   });
 }, 3000);
+
+/* ============ PERMISSION UI ============ */
+function applyPermissionUI(){
+  // hide "New store" for non-admins
+  const addBtn = document.getElementById('addBtn');
+  if (addBtn) addBtn.classList.toggle('hidden', !isAdmin);
+
+  // show read-only banner for non-admins
+  const banner = document.getElementById('readonlyBanner');
+  if (banner) banner.classList.toggle('show', !isAdmin);
+
+  // If non-admin had anything selected, clear it so bulk bar stays hidden
+  if (!isAdmin && selected.size){
+    selected.clear();
+    updateBulkBar();
+  }
+
+  // re-render so card/drawer action buttons reflect the new permission
+  renderGrid();
+  if (openKey){
+    const s = stores.find(x => x._key === openKey);
+    if (s) openDrawer(s);
+  }
+}
+function requireAdmin(){
+  if (isAdmin) return true;
+  toast('Only administrators can modify stores');
+  return false;
+}
 
 /* ============ TOPBAR ============ */
 function buildTopbar(user, role){
@@ -766,7 +819,6 @@ function dateStamp(d){
   return '' + y + m + day;
 }
 
-/* inventory rollup per store key */
 function rollupFor(storeKey){
   const skuSet = new Set();
   let units = 0, value = 0, low = 0;
@@ -800,7 +852,6 @@ function recompute(){
   setText('kpiValue', kesFull(totalValue));
   setText('kpiValueSub', totalValue ? 'across all stores' : 'no stock yet');
 
-  // alert banner
   const degraded = stores.filter(s => s.status === 'degraded');
   const offline = stores.filter(s => s.status === 'offline');
   const banner = document.getElementById('alertBanner');
@@ -861,7 +912,9 @@ function renderGrid(){
     grid.innerHTML = '<div class="empty"><i class="fas fa-store"></i>' +
       (stores.length
         ? 'No stores match your filters.<br>Try resetting the filters.'
-        : 'No stores yet.<br>Click <b>New store</b> to add the first one.<br><span style="opacity:.6;font-size:10px">Tip: add <b>Nairobi</b>, <b>Mombasa</b>, <b>Kisumu</b>, <b>Eldoret</b>, <b>Unassigned</b> to match existing inventory.</span>') +
+        : (isAdmin
+          ? 'No stores yet.<br>Click <b>New store</b> to add the first one.<br><span style="opacity:.6;font-size:10px">Tip: add <b>Nairobi</b>, <b>Mombasa</b>, <b>Kisumu</b>, <b>Eldoret</b>, <b>Unassigned</b> to match existing inventory.</span>'
+          : 'No stores registered yet.<br><span style="opacity:.6;font-size:10px">An administrator needs to add stores before inventory can be assigned to them.</span>')) +
       '</div>';
     return;
   }
@@ -870,6 +923,7 @@ function renderGrid(){
     const r = rollupFor(s._key);
     const isSel = selected.has(s._key);
     const cardCls = (s.status !== 'online' ? s.status : '') + (isSel ? ' selected' : '');
+    const toggleHidden = isAdmin ? '' : ' hidden';
     return '<div class="store-card ' + cardCls.trim() + '" data-key="' + escapeHtml(s._key) + '">' +
       '<div class="sc-head">' +
         '<div class="sc-name">' +
@@ -890,7 +944,7 @@ function renderGrid(){
         '<span class="sc-used"><i class="fas fa-boxes-stacked"></i> <b>' + r.skus + '</b> products · ' + kesFull(r.value) + '</span>' +
         '<div class="sc-actions">' +
           '<button class="sc-btn" data-open="' + escapeHtml(s._key) + '" title="Open"><i class="fas fa-up-right-from-square"></i></button>' +
-          '<button class="sc-btn bad" data-toggle="' + escapeHtml(s._key) + '" title="Cycle status"><i class="fas fa-' + (s.status === 'online' ? 'toggle-on' : (s.status === 'degraded' ? 'triangle-exclamation' : 'toggle-off')) + '"></i></button>' +
+          '<button class="sc-btn bad' + toggleHidden + '" data-toggle="' + escapeHtml(s._key) + '" title="Cycle status"><i class="fas fa-' + (s.status === 'online' ? 'toggle-on' : (s.status === 'degraded' ? 'triangle-exclamation' : 'toggle-off')) + '"></i></button>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -902,6 +956,11 @@ function updateBulkBar(){
   const bar = document.getElementById('bulkBar');
   const countEl = document.getElementById('bulkCount');
   if (!bar) return;
+  if (!isAdmin){
+    // hide bulk bar entirely for non-admins
+    bar.classList.remove('show');
+    return;
+  }
   const n = selected.size;
   if (countEl) countEl.textContent = String(n);
   bar.classList.toggle('show', n > 0);
@@ -922,8 +981,9 @@ function attachStaticListeners(){
       if (toggleBtn){ e.stopPropagation(); cycleStatus(toggleBtn.dataset.toggle); return; }
       if (card) openDrawerByKey(card.dataset.key);
     });
-    // right-click on a card to select
+    // right-click to select (admin only)
     addListener(grid, 'contextmenu', e => {
+      if (!isAdmin) return;
       const card = e.target.closest('.store-card');
       if (!card) return;
       e.preventDefault();
@@ -992,8 +1052,9 @@ function attachStaticListeners(){
   addListener(document, 'keydown', e => { if (e.key === 'Escape') closeExport(); });
 }
 
-/* ============ STATUS CYCLE ============ */
+/* ============ STATUS CYCLE (admin only) ============ */
 async function cycleStatus(key){
+  if (!requireAdmin()) return;
   if (!currentUserObj){ toast('Not signed in yet'); return; }
   const s = stores.find(x => x._key === key);
   if (!s) return;
@@ -1009,14 +1070,14 @@ async function cycleStatus(key){
   }
 }
 
-/* ============ BULK ACTIONS ============ */
+/* ============ BULK ACTIONS (admin only) ============ */
 async function bulkAction(kind){
+  if (!requireAdmin()) return;
   if (!currentUserObj){ toast('Not signed in yet'); return; }
   const keys = Array.from(selected);
   if (!keys.length) return;
 
   if (kind === 'delete'){
-    // warn about inventory
     const withInventory = keys.filter(k => rollupFor(k).skus > 0);
     let msg = 'Delete ' + keys.length + ' store' + (keys.length === 1 ? '' : 's') + '?';
     if (withInventory.length){
@@ -1123,11 +1184,12 @@ function doExport(fmt){
   }
 }
 
-/* ============ NEW STORE MODAL ============ */
+/* ============ NEW STORE MODAL (admin only) ============ */
 const modal = document.getElementById('modalBackdrop');
 const modalError = document.getElementById('modalError');
 
 function openModal(){
+  if (!requireAdmin()) return;
   if (!currentUserObj){ toast('Still signing in — please wait a moment.'); return; }
   modalError.classList.remove('show');
   modalError.textContent = '';
@@ -1153,7 +1215,6 @@ addListener(document, 'keydown', e => {
   if (e.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
 });
 
-/* live key preview */
 addListener(document.getElementById('fName'), 'input', e => {
   const key = makeKey(e.target.value);
   document.getElementById('fKey').value = key;
@@ -1162,6 +1223,7 @@ addListener(document.getElementById('fName'), 'input', e => {
 addListener(document.getElementById('storeForm'), 'submit', async (e) => {
   e.preventDefault();
   modalError.classList.remove('show');
+  if (!requireAdmin()){ showModalError('Only administrators can add stores.'); return; }
   if (!currentUserObj){ showModalError('Not signed in yet — please try again in a moment.'); return; }
 
   const name = document.getElementById('fName').value.trim();
@@ -1182,7 +1244,6 @@ addListener(document.getElementById('storeForm'), 'submit', async (e) => {
   saveBtn.textContent = 'Adding…';
 
   try {
-    // write directly to dashboard/locations/<key> so key == slug
     const payload = {
       name: name,
       status: status,
@@ -1199,7 +1260,12 @@ addListener(document.getElementById('storeForm'), 'submit', async (e) => {
     closeModal();
   } catch(err){
     console.warn('[stores save]', err);
-    showModalError('Save failed: ' + ((err && err.code) || 'unknown') + ' — ' + ((err && err.message) || ''));
+    const code = (err && err.code) || '';
+    if (code === 'PERMISSION_DENIED'){
+      showModalError('Permission denied. Your account does not have admin rights to create stores — check jasiri_portal/admins/' + currentUserObj.uid);
+    } else {
+      showModalError('Save failed: ' + (code || 'unknown') + ' — ' + ((err && err.message) || ''));
+    }
   } finally {
     saveBtn.disabled = false;
     saveBtn.textContent = 'Add store';
@@ -1240,16 +1306,22 @@ function openDrawer(s){
   if (r.low) html += kv('Low stock', r.low + ' item' + (r.low === 1 ? '' : 's'), false, true);
   html += '</div>';
 
-  // Update form
-  html += '<div class="drawer-section"><h5>Update</h5>';
-  html += '<div class="drawer-field"><label>Name</label><input id="ds_name" type="text" value="' + escapeHtml(s.name || '') + '"></div>';
-  html += '<div class="drawer-field"><label>Status</label><select id="ds_status">' +
-    ['online','degraded','offline'].map(st =>
-      '<option value="' + st + '"' + (st === s.status ? ' selected' : '') + '>' + st + '</option>'
-    ).join('') + '</select></div>';
-  html += '<div class="drawer-field"><label>Headcount</label><input id="ds_headcount" type="number" min="0" step="1" value="' + escapeHtml(s.headcount) + '"></div>';
-  html += '<div class="drawer-field"><label>Address</label><input id="ds_address" type="text" value="' + escapeHtml(s.address || '') + '"></div>';
-  html += '</div>';
+  // Update form — only shown to admins
+  if (isAdmin){
+    html += '<div class="drawer-section"><h5>Update</h5>';
+    html += '<div class="drawer-field"><label>Name</label><input id="ds_name" type="text" value="' + escapeHtml(s.name || '') + '"></div>';
+    html += '<div class="drawer-field"><label>Status</label><select id="ds_status">' +
+      ['online','degraded','offline'].map(st =>
+        '<option value="' + st + '"' + (st === s.status ? ' selected' : '') + '>' + st + '</option>'
+      ).join('') + '</select></div>';
+    html += '<div class="drawer-field"><label>Headcount</label><input id="ds_headcount" type="number" min="0" step="1" value="' + escapeHtml(s.headcount) + '"></div>';
+    html += '<div class="drawer-field"><label>Address</label><input id="ds_address" type="text" value="' + escapeHtml(s.address || '') + '"></div>';
+    html += '</div>';
+  } else {
+    html += '<div class="drawer-section"><h5>Permissions</h5>';
+    html += '<div style="font-size:11.5px;line-height:1.6;color:rgba(244,241,234,.65)">You are signed in as <b style="color:#fff">' + escapeHtml(currentRole === 'admin' ? 'Administrator' : 'Operations Manager') + '</b>. Only administrators can edit stores.</div>';
+    html += '</div>';
+  }
 
   // Inventory list
   html += '<div class="drawer-section"><h5>Inventory at this store (' + r.skus + ' SKUs)</h5>';
@@ -1278,46 +1350,64 @@ function openDrawer(s){
 
   drawerBody.innerHTML = html;
 
-  drawerFoot.innerHTML =
-    '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>' +
-    '<button class="drawer-btn primary" id="d_save"><i class="fas fa-save"></i> Save changes</button>';
+  // Footer buttons — admin only shows save/delete
+  if (isAdmin){
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>' +
+      '<button class="drawer-btn primary" id="d_save"><i class="fas fa-save"></i> Save changes</button>';
+  } else {
+    drawerFoot.innerHTML =
+      '<button class="drawer-btn" id="d_close" style="flex:1"><i class="fas fa-xmark"></i> Close</button>';
+  }
 
   const wire = (id, fn) => { const el = document.getElementById(id); if (el) addListener(el, 'click', fn); };
 
-  wire('d_save', async () => {
-    if (!currentUserObj){ toast('Not signed in yet'); return; }
-    const name = (document.getElementById('ds_name').value || '').trim();
-    if (!name){ toast('Name required'); return; }
-    try {
-      const payload = {
-        name: name,
-        status: document.getElementById('ds_status').value,
-        headcount: Number(document.getElementById('ds_headcount').value) || 0,
-        address: (document.getElementById('ds_address').value || '').trim(),
-        updatedAt: Date.now()
-      };
-      await update(ref(db, PATHS.locations + '/' + s._key), payload);
-      await addAudit({ module: 'portal', action: 'store.updated', detail: s.name + ' updated', reference: name });
-      toast('Saved');
-      closeDrawer();
-    } catch(err){ toast('Could not save'); }
-  });
+  wire('d_close', closeDrawer);
 
-  wire('d_del', async () => {
-    if (!currentUserObj){ toast('Not signed in yet'); return; }
-    const r2 = rollupFor(s._key);
-    let msg = 'Delete store "' + s.name + '"?';
-    if (r2.skus > 0){
-      msg += '\n\nWARNING: ' + r2.skus + ' product(s) still reference this store. They will keep location "' + s._key + '" but no longer appear under any store.';
-    }
-    if (!confirm(msg)) return;
-    try {
-      await remove(ref(db, PATHS.locations + '/' + s._key));
-      await addAudit({ module: 'portal', action: 'store.deleted', detail: 'Deleted ' + s.name, reference: s.name });
-      toast('Store deleted');
-      closeDrawer();
-    } catch(err){ toast('Could not delete'); }
-  });
+  if (isAdmin){
+    wire('d_save', async () => {
+      if (!requireAdmin()) return;
+      if (!currentUserObj){ toast('Not signed in yet'); return; }
+      const name = (document.getElementById('ds_name').value || '').trim();
+      if (!name){ toast('Name required'); return; }
+      try {
+        const payload = {
+          name: name,
+          status: document.getElementById('ds_status').value,
+          headcount: Number(document.getElementById('ds_headcount').value) || 0,
+          address: (document.getElementById('ds_address').value || '').trim(),
+          updatedAt: Date.now()
+        };
+        await update(ref(db, PATHS.locations + '/' + s._key), payload);
+        await addAudit({ module: 'portal', action: 'store.updated', detail: s.name + ' updated', reference: name });
+        toast('Saved');
+        closeDrawer();
+      } catch(err){
+        console.warn('[stores update]', err);
+        toast((err && err.code === 'PERMISSION_DENIED') ? 'Permission denied — admin rights required' : 'Could not save');
+      }
+    });
+
+    wire('d_del', async () => {
+      if (!requireAdmin()) return;
+      if (!currentUserObj){ toast('Not signed in yet'); return; }
+      const r2 = rollupFor(s._key);
+      let msg = 'Delete store "' + s.name + '"?';
+      if (r2.skus > 0){
+        msg += '\n\nWARNING: ' + r2.skus + ' product(s) still reference this store. They will keep location "' + s._key + '" but no longer appear under any store.';
+      }
+      if (!confirm(msg)) return;
+      try {
+        await remove(ref(db, PATHS.locations + '/' + s._key));
+        await addAudit({ module: 'portal', action: 'store.deleted', detail: 'Deleted ' + s.name, reference: s.name });
+        toast('Store deleted');
+        closeDrawer();
+      } catch(err){
+        console.warn('[stores delete]', err);
+        toast((err && err.code === 'PERMISSION_DENIED') ? 'Permission denied — admin rights required' : 'Could not delete');
+      }
+    });
+  }
 
   subscribeTimeline(s.name);
 }
