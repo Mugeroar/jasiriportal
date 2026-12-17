@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jasiri Portal — Purchase Orders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root{
+    --gold:#F5C451; --gold-2:#C9962E; --gold-3:#8A6A1E;
+    --ink:#060607; --text:#F4F1EA; --muted:rgba(244,241,234,0.55);
+    --ok:#3ddc84; --warn:#f5b942; --bad:#ff6b6b; --orange:#ffb066;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--ink);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+  input,button,textarea,select{user-select:text;font-family:inherit}
+  button{font-family:inherit}
+
+  .bg{position:fixed;inset:0;z-index:0;overflow:hidden;
+    background:radial-gradient(1200px 700px at 15% 10%, rgba(255,160,80,0.07), transparent 55%),
+               radial-gradient(1000px 800px at 88% 90%, rgba(201,150,46,0.07), transparent 55%),
+               radial-gradient(900px 900px at 50% 50%, #0e0e10, #040405 72%);
+    contain:strict}
+  .bg::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 85% 75% at 50% 50%, transparent 45%, rgba(0,0,0,.55) 100%)}
+  .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;mix-blend-mode:screen;animation:drift 30s ease-in-out infinite;will-change:transform}
+  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(255,160,80,.22),transparent 70%);top:-10%;left:-8%}
+  .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.22),transparent 70%);bottom:-16%;right:-10%;animation-delay:-10s}
+  .orb.o3{width:340px;height:340px;background:radial-gradient(circle,rgba(255,255,255,.07),transparent 70%);top:42%;left:50%;animation-duration:24s;animation-delay:-4s}
+  @keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}33%{transform:translate3d(40px,-30px,0) scale(1.06)}66%{transform:translate3d(-30px,24px,0) scale(.96)}}
+  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.5;display:block}
+  .grid-floor{position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(245,196,81,.03) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(245,196,81,.03) 1px,transparent 1px);
+    background-size:72px 72px;
+    mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
+    -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
+    animation:gridPan 55s linear infinite;contain:layout paint}
+  @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
+
+  .topbar{
+    position:sticky;top:0;z-index:40;
+    display:flex;align-items:center;gap:14px;
+    padding:12px 22px;
+    background:rgba(10,10,12,.6);
+    border-bottom:1px solid rgba(255,160,80,.18);
+    backdrop-filter:blur(18px) saturate(150%);
+    -webkit-backdrop-filter:blur(18px) saturate(150%);
+    min-width:0;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .topbar{background:rgba(10,10,12,.94)}
+  }
+  .tb-brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .tb-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;box-shadow:0 6px 18px rgba(245,196,81,.4), inset 0 1px 0 rgba(255,255,255,.6)}
+  .tb-mark i{font-size:15px;color:#0a0a0a}
+  .tb-title{line-height:1}
+  .tb-title h1{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:1.5px;line-height:1;background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tb-title span{font-size:7px;letter-spacing:3.5px;color:var(--muted);display:block;margin-top:3px}
+
+  .tb-nav{
+    display:flex;align-items:center;gap:6px;
+    flex:1 1 auto;min-width:0;
+    overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:none;
+    padding:2px 2px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .tb-nav::-webkit-scrollbar{display:none}
+  .tb-nav-link{
+    display:inline-flex;align-items:center;gap:6px;flex-shrink:0;
+    padding:6px 10px;border-radius:9px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+    color:rgba(244,241,234,.6);font-size:10.5px;font-weight:600;letter-spacing:.3px;
+    text-decoration:none;transition:all .25s;white-space:nowrap;
+  }
+  .tb-nav-link i{font-size:11px;color:rgba(245,196,81,.7)}
+  .tb-nav-link:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.35);color:#fff}
+  .tb-nav-link.active{background:rgba(255,160,80,.14);border-color:rgba(255,160,80,.55);color:var(--orange)}
+  .tb-nav-link.active i{color:var(--orange)}
+
+  .tb-right{display:flex;align-items:center;gap:10px;flex-shrink:0;margin-left:auto}
+  .tb-clock{font-size:11px;color:rgba(244,241,234,.55);letter-spacing:.4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tb-user{display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  .tb-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;font-size:10px;font-weight:700;color:#0a0a0a}
+  .tb-user-meta{line-height:1.15}
+  .tb-user-meta b{font-size:11px;font-weight:600;color:#fff;display:block}
+  .tb-user-meta span{font-size:9px;color:var(--gold);letter-spacing:.4px}
+  .tb-signout{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:rgba(244,241,234,.6);font-size:12px;cursor:pointer;display:grid;place-items:center;transition:all .25s}
+  .tb-signout:hover{background:rgba(255,80,80,.12);border-color:rgba(255,80,80,.4);color:#ff8c8c}
+
+  .main{position:relative;z-index:5;max-width:1440px;margin:0 auto;padding:22px 22px 60px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;position:relative}
+  .page-head::before{content:"";position:absolute;left:-30px;top:-30px;width:340px;height:130px;background:radial-gradient(ellipse at 30% 40%, rgba(255,160,80,.10), transparent 70%);pointer-events:none;z-index:-1}
+  .page-head h2{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1.1;color:#fff}
+  .page-head h2 span{background:linear-gradient(120deg,#fff 20%,var(--orange) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .page-head p{font-size:12px;color:var(--muted);margin-top:4px;font-weight:300}
+  .head-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .live-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35);color:#b3ffcf;font-size:10.5px;font-weight:600;letter-spacing:.3px}
+  .live-pill .dot{width:6px;height:6px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite}
+  @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+
+  .export-wrap{position:relative;display:inline-block}
+  .btn-export{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 16px;border-radius:11px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);
+    color:rgba(244,241,234,.85);font-size:12px;font-weight:600;letter-spacing:.3px;
+    cursor:pointer;transition:all .25s;
+  }
+  .btn-export:hover{background:rgba(255,160,80,.10);border-color:rgba(255,160,80,.45);color:#fff}
+  .btn-export:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+  .btn-export .caret{font-size:8px;opacity:.7;transition:transform .25s}
+  .export-wrap.open .btn-export .caret{transform:rotate(180deg)}
+  .export-menu{
+    display:none !important;
+    position:absolute;top:calc(100% + 8px);right:0;min-width:200px;
+    background:linear-gradient(160deg,rgba(22,22,26,.99),rgba(12,12,14,.99));
+    border:1px solid rgba(255,160,80,.35);border-radius:14px;
+    box-shadow:0 20px 60px rgba(0,0,0,.75), 0 0 40px rgba(255,160,80,.10);
+    padding:6px;z-index:60;
+  }
+  .export-wrap.open .export-menu{display:block !important;animation:menuIn .18s ease}
+  @keyframes menuIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .export-item{
+    display:flex;align-items:center;gap:10px;width:100%;
+    padding:9px 11px;border-radius:9px;border:none;background:transparent;
+    color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.2px;
+    cursor:pointer;text-align:left;transition:background .2s,color .2s;
+  }
+  .export-item:hover{background:rgba(255,160,80,.12);color:#fff}
+  .export-item i{width:16px;color:var(--orange);font-size:11px;text-align:center}
+  .export-item small{margin-left:auto;color:rgba(244,241,234,.4);font-size:9px;font-weight:500}
+
+  .btn-add{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 18px;border-radius:11px;border:1px solid rgba(255,255,255,.4);
+    background:linear-gradient(135deg,#FFE08A 0%,var(--orange) 45%,#c97720 100%);
+    color:#0a0a0a;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;
+    box-shadow:0 10px 28px rgba(255,160,80,.35), inset 0 1px 0 rgba(255,255,255,.7);
+    transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
+  }
+  .btn-add:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(255,160,80,.5)}
+  .btn-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .kpi{position:relative;padding:16px 18px 14px;border-radius:16px;
+    background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 55%,rgba(255,160,80,.03));
+    border:1px solid rgba(255,160,80,.18);
+    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+    box-shadow:0 16px 44px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    overflow:hidden;transition:transform .3s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .3s}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .kpi{background:rgba(16,16,18,.94)} }
+  .kpi:hover{transform:translateY(-3px);border-color:rgba(255,160,80,.4);box-shadow:0 22px 54px rgba(0,0,0,.55), 0 0 30px rgba(255,160,80,.10)}
+  .kpi .k-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .kpi .k-label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,160,80,.85);font-weight:600}
+  .kpi .k-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,160,80,.10);border:1px solid rgba(255,160,80,.25);color:var(--orange);font-size:12px}
+  .kpi .k-val{font-size:24px;font-weight:800;color:#fff;letter-spacing:-.7px;line-height:1;font-variant-numeric:tabular-nums}
+  .kpi .k-sub{font-size:10px;color:rgba(244,241,234,.45);margin-top:6px}
+
+  .panel{position:relative;padding:18px 18px 14px;border-radius:20px;
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 55%,rgba(255,160,80,.03));
+    border:1px solid rgba(255,160,80,.18);
+    backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+    box-shadow:0 22px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
+    overflow:hidden;margin-bottom:16px}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .panel{background:rgba(16,16,18,.94)} }
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+  .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:#fff;letter-spacing:.3px;display:flex;align-items:center;gap:9px}
+  .panel-head h4 i{color:var(--orange);font-size:14px}
+  .panel-head .count{font-size:10px;padding:3px 9px;border-radius:999px;background:rgba(255,160,80,.12);border:1px solid rgba(255,160,80,.35);color:var(--orange);font-weight:600;letter-spacing:.3px}
+
+  .toolbar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:10px 12px;border-radius:12px;
+    background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);
+    margin-bottom:12px;
+  }
+  .toolbar label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,160,80,.75);font-weight:600}
+  .toolbar select, .toolbar input{
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
+    border-radius:8px;padding:7px 10px;font-size:11px;color:#fff;outline:none;
+    transition:border-color .25s, background .25s;
+  }
+  .toolbar select:focus, .toolbar input:focus{border-color:rgba(255,160,80,.6);background:rgba(0,0,0,.55)}
+  .toolbar select{appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23ffb066'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:9px}
+  .toolbar select option{background:#16161a;color:#fff}
+  .toolbar .spacer{flex:1}
+  .toolbar .tb-reset{
+    font-size:10px;font-weight:600;letter-spacing:.3px;
+    color:rgba(255,160,80,.85);background:none;border:none;cursor:pointer;
+    padding:4px 8px;border-radius:6px;transition:background .2s;
+  }
+  .toolbar .tb-reset:hover{background:rgba(255,160,80,.12);color:#fff}
+
+  .bulkbar{
+    display:none;
+    align-items:center;gap:10px;flex-wrap:wrap;
+    padding:10px 14px;border-radius:12px;margin-bottom:12px;
+    background:rgba(255,160,80,.08);border:1px solid rgba(255,160,80,.35);
+    font-size:11px;color:rgba(244,241,234,.9);
+  }
+  .bulkbar.show{display:flex}
+  .bulkbar b{color:var(--orange);font-weight:700}
+  .bulkbar .bulk-actions{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .bulk-btn{
+    padding:6px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.04);color:rgba(244,241,234,.85);
+    font-size:10.5px;font-weight:600;letter-spacing:.2px;cursor:pointer;
+    transition:all .2s;display:inline-flex;align-items:center;gap:6px;
+  }
+  .bulk-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+  .bulk-btn.ok{border-color:rgba(61,220,132,.4);color:#3ddc84}
+  .bulk-btn.ok:hover{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.6);color:#fff}
+  .bulk-btn.warn{border-color:rgba(180,140,255,.4);color:#c3a3ff}
+  .bulk-btn.warn:hover{background:rgba(180,140,255,.12);border-color:rgba(180,140,255,.6);color:#fff}
+  .bulk-btn.danger{border-color:rgba(255,107,107,.4);color:#ff8c8c}
+  .bulk-btn.danger:hover{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.6);color:#fff}
+
+  .table-wrap{position:relative;overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.18)}
+  .table-wrap::-webkit-scrollbar{height:8px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(255,160,80,.3);border-radius:4px}
+  table.data{width:100%;border-collapse:collapse;font-size:11.5px;color:rgba(244,241,234,.85)}
+  table.data thead th{
+    text-align:left;padding:10px 12px;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;
+    color:rgba(255,160,80,.85);font-weight:700;border-bottom:1px solid rgba(255,160,80,.18);
+    background:rgba(255,255,255,.02);white-space:nowrap;user-select:none;
+    cursor:pointer;transition:color .2s,background .2s;
+  }
+  table.data thead th:hover{color:#fff;background:rgba(255,160,80,.06)}
+  table.data thead th.sortable::after{content:" ⇅";font-size:8px;opacity:.5}
+  table.data thead th.sort-asc::after{content:" ▲";opacity:1;color:var(--orange)}
+  table.data thead th.sort-desc::after{content:" ▼";opacity:1;color:var(--orange)}
+  table.data thead th.no-sort::after{content:""}
+  table.data thead th.check-col,
+  table.data tbody td.check-col{width:36px;padding-left:10px;padding-right:0;text-align:center}
+  table.data tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:background .2s}
+  table.data tbody tr:hover{background:rgba(255,160,80,.06)}
+  table.data tbody tr.selected{background:rgba(255,160,80,.10)}
+  table.data tbody tr:last-child{border-bottom:none}
+  table.data tbody td{padding:9px 12px;white-space:nowrap;vertical-align:middle}
+  table.data tbody td.wrap{white-space:normal;max-width:280px;line-height:1.4}
+  table.data tbody td.right{text-align:right;font-variant-numeric:tabular-nums}
+  table.data tbody td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#fff}
+  table.data .row-check{width:15px;height:15px;accent-color:#ffb066;cursor:pointer}
+
+  .status-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+  .status-badge.draft{background:rgba(245,196,81,.12);color:var(--gold);border:1px solid rgba(245,196,81,.35)}
+  .status-badge.ordered{background:rgba(255,160,80,.12);color:var(--orange);border:1px solid rgba(255,160,80,.35)}
+  .status-badge.received{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .status-badge.cancelled{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+  .status-badge.paid{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .status-badge.unpaid{background:rgba(245,196,81,.12);color:var(--gold);border:1px solid rgba(245,196,81,.35)}
+  .status-badge.pending{background:rgba(180,140,255,.12);color:#c3a3ff;border:1px solid rgba(180,140,255,.35)}
+  .status-badge.approved{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .status-badge.rejected{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+  .status-badge.partial{background:rgba(95,217,194,.12);color:#5fd9c2;border:1px solid rgba(95,217,194,.35)}
+
+  .row-actions{display:flex;gap:5px;justify-content:flex-end}
+  .row-btn{
+    width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);
+    background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);cursor:pointer;
+    display:grid;place-items:center;font-size:10px;transition:all .2s;
+  }
+  .row-btn:hover{background:rgba(255,160,80,.12);border-color:rgba(255,160,80,.4);color:var(--orange)}
+  .row-btn.ok:hover{background:rgba(61,220,132,.15);border-color:rgba(61,220,132,.5);color:#3ddc84}
+  .row-btn.bad:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.5);color:#ff8c8c}
+
+  .empty{padding:30px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6}
+  .empty i{display:block;font-size:22px;color:rgba(255,160,80,.35);margin-bottom:8px}
+
+  .modal-backdrop{
+    position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.65);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    display:flex;align-items:center;justify-content:center;padding:20px;
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s;
+  }
+  .modal-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+  .modal{
+    width:min(760px,100%);border-radius:20px;
+    background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
+    border:1px solid rgba(255,160,80,.3);
+    box-shadow:0 30px 90px rgba(0,0,0,.8), 0 0 50px rgba(255,160,80,.15), inset 0 1px 0 rgba(255,255,255,.1);
+    padding:22px 22px 20px;
+    transform:translateY(20px) scale(.97);
+    transition:transform .3s cubic-bezier(.2,.7,.2,1);
+    max-height:calc(100vh - 40px);overflow-y:auto;
+  }
+  .modal-backdrop.open .modal{transform:translateY(0) scale(1)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px}
+  .modal-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
+  .modal-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--orange) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .modal-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s;flex-shrink:0}
+  .modal-close:hover{background:rgba(255,160,80,.15);border-color:rgba(255,160,80,.5);color:var(--orange);transform:rotate(90deg)}
+
+  .m-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .m-grid.three{grid-template-columns:1fr 1fr 1fr}
+  .m-field{margin-bottom:0}
+  .m-field.full{grid-column:1/-1}
+  .m-field label{display:block;font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,160,80,.8);font-weight:600;margin-bottom:6px}
+  .m-input{
+    width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
+    border-radius:10px;padding:11px 13px;font-size:13px;color:#fff;outline:none;
+    transition:border-color .3s,background .3s,box-shadow .3s;
+  }
+  .m-input:focus{border-color:rgba(255,160,80,.65);background:rgba(0,0,0,.55);box-shadow:0 0 0 4px rgba(255,160,80,.1)}
+  .m-input::placeholder{color:rgba(255,255,255,.3)}
+  .m-input:read-only{background:rgba(0,0,0,.5);color:var(--orange);font-family:ui-monospace,monospace;letter-spacing:.6px;font-size:12.5px}
+  select.m-input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23ffb066'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px;padding-right:32px}
+  select.m-input option{background:#16161a;color:#fff}
+  textarea.m-input{resize:vertical;min-height:64px;line-height:1.5}
+
+  .lines-wrap{border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.22);overflow:hidden;margin-bottom:14px}
+  .lines-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 12px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .lines-head h5{font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,160,80,.8);font-weight:600}
+  .add-line-btn{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:6px 11px;border-radius:8px;border:1px solid rgba(255,160,80,.4);
+    background:rgba(255,160,80,.10);color:var(--orange);font-size:10.5px;font-weight:600;cursor:pointer;
+    transition:all .2s;
+  }
+  .add-line-btn:hover{background:rgba(255,160,80,.2);color:#fff}
+  .lines-table{width:100%;border-collapse:collapse}
+  .lines-table th{
+    text-align:left;padding:8px 10px;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;
+    color:rgba(255,160,80,.7);font-weight:700;border-bottom:1px solid rgba(255,255,255,.06);
+    background:rgba(255,255,255,.02);
+  }
+  .lines-table td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+  .lines-table tr:last-child td{border-bottom:none}
+  .lines-table input, .lines-table select{
+    width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);
+    border-radius:7px;padding:7px 9px;font-size:11.5px;color:#fff;outline:none;
+    transition:border-color .2s,background .2s;min-width:0;
+  }
+  .lines-table input:focus, .lines-table select:focus{border-color:rgba(255,160,80,.6);background:rgba(0,0,0,.55)}
+  .lines-table input.num{text-align:right;font-variant-numeric:tabular-nums}
+  .lines-table select.sku-select{
+    appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23ffb066'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 8px center;background-size:9px;
+    padding-right:26px;
+  }
+  .lines-table select.sku-select option{background:#16161a;color:#fff}
+  .line-remove{
+    width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,107,107,.35);
+    background:rgba(255,107,107,.08);color:#ff8c8c;cursor:pointer;
+    display:grid;place-items:center;font-size:10px;transition:all .2s;
+  }
+  .line-remove:hover{background:rgba(255,107,107,.2);color:#fff}
+  .lines-empty{padding:20px;text-align:center;font-size:11px;color:rgba(244,241,234,.4);font-style:italic}
+
+  .totals-strip{
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    padding:10px 14px;border-radius:12px;margin-bottom:14px;
+    background:rgba(255,160,80,.05);border:1px solid rgba(255,160,80,.18);
+    font-size:10.5px;color:rgba(244,241,234,.7);
+  }
+  .totals-strip b{color:var(--orange);font-weight:700;font-variant-numeric:tabular-nums}
+  .totals-strip .ts-item{display:flex;align-items:center;gap:6px}
+  .totals-strip .ts-item i{font-size:10px;color:rgba(255,160,80,.7)}
+  .totals-strip .ts-total{margin-left:auto;font-size:13px}
+  .totals-strip .ts-total b{font-size:16px}
+
+  .m-error{font-size:11px;line-height:1.55;color:#ffb3b3;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.35);border-radius:9px;padding:8px 11px;margin-bottom:12px;display:none}
+  .m-error.show{display:block}
+
+  .m-foot{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .m-btn{flex:1;min-width:110px;padding:11px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(244,241,234,.8);font-size:12px;font-weight:600;cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .m-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+  .m-btn.primary{background:linear-gradient(135deg,#FFE08A 0%,var(--orange) 45%,#c97720 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 24px rgba(255,160,80,.35)}
+  .m-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(255,160,80,.5)}
+  .m-btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .drawer-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
+  .drawer-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+  .drawer{
+    position:fixed;top:0;right:0;bottom:0;z-index:91;
+    width:min(560px,100vw);
+    background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
+    border-left:1px solid rgba(255,160,80,.3);
+    box-shadow:-20px 0 80px rgba(0,0,0,.75);
+    transform:translateX(100%);
+    transition:transform .35s cubic-bezier(.2,.7,.2,1);
+    display:flex;flex-direction:column;
+  }
+  .drawer.open{transform:translateX(0)}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;
+    padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
+  .drawer-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--orange) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .drawer-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s}
+  .drawer-close:hover{background:rgba(255,160,80,.15);border-color:rgba(255,160,80,.5);color:var(--orange);transform:rotate(90deg)}
+  .drawer-body{padding:18px 20px;overflow-y:auto;flex:1}
+  .drawer-body::-webkit-scrollbar{width:6px}
+  .drawer-body::-webkit-scrollbar-thumb{background:rgba(255,160,80,.3);border-radius:3px}
+  .drawer-kv{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+  .drawer-kv .kv{display:flex;flex-direction:column;gap:4px}
+  .drawer-kv .kv label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,160,80,.75);font-weight:600}
+  .drawer-kv .kv .v{font-size:13px;color:#fff;word-break:break-word;font-weight:500}
+  .drawer-kv .kv .v.mono{font-family:ui-monospace,monospace;font-size:12px;color:var(--orange);letter-spacing:.5px}
+  .drawer-section{border-top:1px solid rgba(255,255,255,.06);padding-top:16px;margin-top:16px}
+  .drawer-section h5{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,160,80,.75);font-weight:600;margin-bottom:10px}
+  .drawer-lines{width:100%;border-collapse:collapse;font-size:11px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.06)}
+  .drawer-lines th{text-align:left;padding:8px 10px;font-size:8.5px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(255,160,80,.75);font-weight:700;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06)}
+  .drawer-lines td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.04);color:rgba(244,241,234,.85)}
+  .drawer-lines tr:last-child td{border-bottom:none}
+  .drawer-lines td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#fff}
+  .drawer-lines td.sku{font-family:ui-monospace,monospace;font-size:10.5px;color:var(--orange);font-weight:600}
+  .drawer-lines tfoot td{padding:9px 10px;border-top:1px solid rgba(255,160,80,.25);background:rgba(255,160,80,.05);font-weight:700;color:#fff}
+
+  .receive-row{display:grid;grid-template-columns:1fr 90px 30px;gap:8px;align-items:center;margin-bottom:8px;font-size:11px}
+  .receive-row input{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);border-radius:7px;padding:7px 9px;font-size:12px;color:#fff;outline:none;text-align:right;font-variant-numeric:tabular-nums}
+  .receive-row input:focus{border-color:rgba(255,160,80,.6);background:rgba(0,0,0,.55)}
+
+  .timeline{display:flex;flex-direction:column;gap:0;position:relative;padding-left:16px}
+  .timeline::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1px;background:linear-gradient(180deg,rgba(255,160,80,.35),rgba(255,160,80,.05))}
+  .timeline-item{position:relative;padding:6px 0 10px 10px;font-size:11px;line-height:1.5}
+  .timeline-item::before{content:"";position:absolute;left:-11px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 6px rgba(255,160,80,.7)}
+  .timeline-item .t-when{font-size:9.5px;color:rgba(244,241,234,.4);letter-spacing:.3px}
+  .timeline-item .t-what{color:#fff;font-weight:500}
+  .timeline-item .t-what b{color:var(--orange);font-weight:600;letter-spacing:.2px}
+  .timeline-item .t-by{font-size:10px;color:rgba(244,241,234,.5);margin-top:2px}
+  .timeline-empty{font-size:11px;color:rgba(244,241,234,.4);padding:8px 0;font-style:italic}
+
+  .drawer-foot{padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:8px;flex-wrap:wrap}
+  .drawer-btn{
+    flex:1;min-width:96px;padding:10px;border-radius:10px;
+    border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);
+    color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.3px;
+    cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .drawer-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+  .drawer-btn.primary{background:linear-gradient(135deg,#FFE08A 0%,var(--orange) 45%,#c97720 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 22px rgba(255,160,80,.35)}
+  .drawer-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(255,160,80,.5)}
+  .drawer-btn.danger{border-color:rgba(255,107,107,.4);color:#ff8c8c}
+  .drawer-btn.danger:hover{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.6);color:#fff}
+  .drawer-btn.ok{border-color:rgba(61,220,132,.4);color:#3ddc84}
+  .drawer-btn.ok:hover{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.6);color:#fff}
+  .drawer-btn.warn{border-color:rgba(180,140,255,.4);color:#c3a3ff}
+  .drawer-btn.warn:hover{background:rgba(180,140,255,.12);border-color:rgba(180,140,255,.6);color:#fff}
+  .drawer-btn:disabled{opacity:.45;cursor:not-allowed}
+
+  @media (max-width:1100px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:900px){
+    .tb-clock{display:none}
+    .tb-user-meta{display:none}
+    .tb-user{padding:4px}
+  }
+  @media (max-width:720px){
+    .topbar{padding:10px 14px;gap:10px}
+    .tb-nav{display:none}
+    .m-grid, .m-grid.three{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    .main{padding:16px 14px 50px}
+    .page-head h2{font-size:24px}
+    .kpis{grid-template-columns:1fr;gap:10px}
+    .kpi{padding:13px 14px}
+    .kpi .k-val{font-size:21px}
+    .panel{padding:15px 14px 12px}
+    .btn-add,.btn-export{padding:9px 14px;font-size:11px}
+    .drawer{width:100vw}
+    .modal{padding:18px 16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+    .orb{animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <canvas id="constellation"></canvas>
+  <div class="grid-floor"></div>
+</div>
+
+<header class="topbar" id="topbar">
+  <div class="tb-brand">
+    <div class="tb-mark" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
+    <div class="tb-title">
+      <h1>JASIRI</h1>
+      <span>PURCHASE ORDERS</span>
+    </div>
+  </div>
+  <nav class="tb-nav" id="tbNav" aria-label="Modules"></nav>
+  <div class="tb-right">
+    <div class="tb-clock" id="tbClock">—</div>
+    <div class="tb-user">
+      <div class="tb-avatar" id="tbAvatar">—</div>
+      <div class="tb-user-meta">
+        <b id="tbName">—</b>
+        <span id="tbRole">—</span>
+      </div>
+    </div>
+    <button class="tb-signout" id="tbSignout" type="button" aria-label="Sign out" title="Sign out">
+      <i class="fas fa-arrow-right-from-bracket"></i>
+    </button>
+  </div>
+</header>
+
+<main class="main">
+  <div class="page-head">
+    <div>
+      <h2>Purchase <span>Orders</span></h2>
+      <p>Create, track, partially receive, approve and settle POs · auto-numbered</p>
+    </div>
+    <div class="head-meta">
+      <span class="live-pill"><span class="dot"></span> LIVE</span>
+      <div class="export-wrap" id="exportWrap">
+        <button class="btn-export" id="exportBtn" type="button" aria-haspopup="true" aria-expanded="false">
+          <i class="fas fa-download"></i> Export <i class="fas fa-chevron-down caret"></i>
+        </button>
+        <div class="export-menu" id="exportMenu" role="menu">
+          <button class="export-item" data-fmt="csv" type="button"><i class="fas fa-file-csv"></i> CSV <small>.csv</small></button>
+          <button class="export-item" data-fmt="json" type="button"><i class="fas fa-file-code"></i> JSON <small>.json</small></button>
+          <button class="export-item" data-fmt="txt" type="button"><i class="fas fa-file-lines"></i> Text <small>.txt</small></button>
+          <button class="export-item" data-fmt="md" type="button"><i class="fas fa-file-markdown"></i> Markdown <small>.md</small></button>
+        </div>
+      </div>
+      <button class="btn-add" id="addBtn" type="button"><i class="fas fa-plus"></i> New PO</button>
+    </div>
+  </div>
+
+  <section class="kpis" aria-label="PO KPIs">
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Total POs</span><div class="k-ic"><i class="fas fa-file-invoice"></i></div></div>
+      <div class="k-val" id="kpiTotal">—</div>
+      <div class="k-sub" id="kpiTotalSub">all time</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Open Value</span><div class="k-ic"><i class="fas fa-hourglass-half"></i></div></div>
+      <div class="k-val" id="kpiOpenValue">—</div>
+      <div class="k-sub" id="kpiOpenValueSub">draft / ordered</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Partially Received</span><div class="k-ic"><i class="fas fa-boxes-packing"></i></div></div>
+      <div class="k-val" id="kpiPartial">—</div>
+      <div class="k-sub" id="kpiPartialSub">awaiting balance</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Unpaid Value</span><div class="k-ic"><i class="fas fa-hand-holding-dollar"></i></div></div>
+      <div class="k-val" id="kpiUnpaid">—</div>
+      <div class="k-sub" id="kpiUnpaidSub">across all POs</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h4><i class="fas fa-list-ul"></i> Purchase Orders</h4>
+      <span class="count" id="listCount">0 orders</span>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <label for="filterStatus">Status</label>
+      <select id="filterStatus">
+        <option value="">All</option>
+        <option value="draft">Draft</option>
+        <option value="ordered">Ordered</option>
+        <option value="received">Received</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+      <label for="filterPaid">Payment</label>
+      <select id="filterPaid">
+        <option value="">All</option>
+        <option value="paid">Paid</option>
+        <option value="unpaid">Unpaid</option>
+      </select>
+      <label for="filterSupplier">Supplier</label>
+      <select id="filterSupplier"><option value="">All</option></select>
+      <label for="filterSearch">Search</label>
+      <input id="filterSearch" type="search" placeholder="number / ref / supplier" style="min-width:180px">
+      <span class="spacer"></span>
+      <button class="tb-reset" id="resetFilters" type="button">Reset</button>
+    </div>
+
+    <div class="bulkbar" id="bulkBar">
+      <span><b id="bulkCount">0</b> selected</span>
+      <div class="bulk-actions">
+        <button class="bulk-btn" id="bulkOrder" type="button"><i class="fas fa-paper-plane"></i> Mark ordered</button>
+        <button class="bulk-btn ok" id="bulkPay" type="button"><i class="fas fa-check"></i> Mark paid</button>
+        <button class="bulk-btn warn" id="bulkApprove" type="button"><i class="fas fa-user-check"></i> Send for approval</button>
+        <button class="bulk-btn danger" id="bulkCancel" type="button"><i class="fas fa-ban"></i> Cancel</button>
+        <button class="bulk-btn danger" id="bulkDelete" type="button"><i class="fas fa-trash"></i> Delete</button>
+        <button class="bulk-btn" id="bulkClear" type="button"><i class="fas fa-xmark"></i> Clear</button>
+      </div>
+    </div>
+
+    <div class="table-wrap" id="tableWrap">
+      <table class="data" id="dataTable">
+        <thead id="dataHead"></thead>
+        <tbody id="dataBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="emptyState"><i class="fas fa-file-invoice"></i>No purchase orders yet.<br>Click <b>New PO</b> to create the first one.</div>
+  </section>
+</main>
+
+<!-- ============ NEW PO MODAL ============ -->
+<div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle">New <span>purchase order</span></h3>
+      <button class="modal-close" id="modalClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+
+    <div class="m-error" id="modalError"></div>
+
+    <form id="poForm" novalidate>
+      <div class="m-grid three">
+        <div class="m-field">
+          <label>PO number</label>
+          <input class="m-input" id="fNumber" type="text" readonly>
+        </div>
+        <div class="m-field">
+          <label for="fSupplier">Supplier</label>
+          <select class="m-input" id="fSupplier" required>
+            <option value="">Select…</option>
+          </select>
+        </div>
+        <div class="m-field">
+          <label for="fPriority">Priority</label>
+          <select class="m-input" id="fPriority">
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="m-grid">
+        <div class="m-field">
+          <label for="fReference">External reference (optional)</label>
+          <input class="m-input" id="fReference" type="text" placeholder="e.g. SHIP-119 / INV-2041">
+        </div>
+        <div class="m-field">
+          <label for="fDueDate">Expected delivery date</label>
+          <input class="m-input" id="fDueDate" type="date">
+        </div>
+      </div>
+
+      <div class="m-field full" style="margin-bottom:14px">
+        <label for="fNotes">Notes</label>
+        <textarea class="m-input" id="fNotes" rows="2" placeholder="Payment terms, delivery instructions…"></textarea>
+      </div>
+
+      <div class="lines-wrap">
+        <div class="lines-head">
+          <h5>PO lines</h5>
+          <button type="button" class="add-line-btn" id="addLineBtn"><i class="fas fa-plus"></i> Add line</button>
+        </div>
+        <table class="lines-table" id="linesTable">
+          <thead>
+            <tr>
+              <th style="width:32%">SKU</th>
+              <th style="width:32%">Name</th>
+              <th style="width:12%">Qty</th>
+              <th style="width:16%">Unit cost</th>
+              <th style="width:14%">Line total</th>
+              <th style="width:40px"></th>
+            </tr>
+          </thead>
+          <tbody id="linesBody"></tbody>
+        </table>
+        <div class="lines-empty" id="linesEmpty">No lines yet — click <b>Add line</b>.</div>
+      </div>
+
+      <div class="totals-strip">
+        <span class="ts-item"><i class="fas fa-layer-group"></i> <b id="tsLines">0</b> lines</span>
+        <span class="ts-item"><i class="fas fa-boxes-stacked"></i> <b id="tsQty">0</b> units</span>
+        <span class="ts-total">Total: <b id="tsTotal">KES 0</b></span>
+      </div>
+
+      <div class="m-foot">
+        <button type="button" class="m-btn" id="modalCancel">Cancel</button>
+        <button type="button" class="m-btn" id="modalDraft"><i class="fas fa-floppy-disk"></i> Save draft</button>
+        <button type="submit" class="m-btn primary" id="modalSubmit"><i class="fas fa-paper-plane"></i> Create PO</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ DETAIL DRAWER ============ -->
+<div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">PO <span>details</span></h3>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+
+<script type="module">
+import {
+  PATHS, MODULES, requireAuth, mountConstellation, doSignOut,
+  subscribe, addListener, toast,
+  kesFull, fmtDate, fmtDateTime, relTime, escapeHtml, initialsFrom,
+  addAudit, subscribeAuditForRef,
+  addTransaction, requestApproval, decideApproval,
+  createPurchaseOrder, postPurchaseToInventory
+} from '../core.js';
+import { auth, db } from '../firebase-config.js';
+import { ref, push, set, update, remove, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+
+/* ============ STATE ============ */
+let currentUserObj = null;
+let currentRole = 'operations';
+let purchases = [];
+let suppliers = [];
+let inventory = [];
+let approvals = [];
+let filters = { status: '', paid: '', supplier: '', q: '' };
+let sort = { col: 'createdAt', dir: 'desc' };
+let selected = new Set();
+let openKey = null;
+let auditUnsub = null;
+let editingKey = null;
+let pendingLines = [];
+let numberCounterCache = {};
+
+/* ============ COLUMNS ============ */
+const COLUMNS = [
+  { key: 'number',     label: 'PO #',      sortable: true },
+  { key: 'supplier',   label: 'Supplier',  sortable: true, cls: 'wrap' },
+  { key: 'amount',     label: 'Amount',    sortable: true, align: 'right' },
+  { key: 'status',     label: 'Status',    sortable: true },
+  { key: 'paid',       label: 'Paid',      sortable: true },
+  { key: 'dueDate',    label: 'Due',       sortable: true },
+  { key: 'createdAt',  label: 'Created',   sortable: true }
+];
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+attachStaticListeners();
+mountConstellation('constellation');
+buildTopbar(null, 'operations');
+
+/* ---------- subscriptions ---------- */
+subscribe(PATHS.purchases, items => {
+  purchases = items.map(p => Object.assign({}, p, {
+    createdAt: p.createdAt || 0,
+    amount: Number(p.amount) || 0,
+    paid: !!p.paid,
+    paidAt: p.paidAt || 0,
+    receivedAt: p.receivedAt || 0,
+    dueDate: p.dueDate || 0,
+    status: (p.status || (p.paid ? 'received' : 'ordered')).toLowerCase(),
+    source: (p.source || 'eph').toLowerCase(),
+    priority: (p.priority || 'normal').toLowerCase(),
+    lines: normalizeLines(p.lines)
+  }));
+  recompute();
+});
+
+subscribe(PATHS.suppliers, items => {
+  suppliers = items.map(s => Object.assign({}, s, {
+    status: (s.status || 'active').toLowerCase(),
+    name: String(s.name || '').trim()
+  }));
+  refreshSupplierSelects();
+});
+
+subscribe(PATHS.inventory, items => {
+  inventory = items.map(i => Object.assign({}, i, {
+    sku: String(i.sku || '').trim(),
+    name: String(i.name || '').trim(),
+    quantity: Number(i.quantity) || 0,
+    unitCost: Number(i.unitCost) || 0
+  }));
+  if (pendingLines.length) renderLinesEditor();
+});
+
+subscribe(PATHS.approvals, items => {
+  approvals = items.map(a => Object.assign({}, a, { status: (a.status || 'pending').toLowerCase() }));
+  recompute();
+});
+
+/* ============ AUTH ============ */
+let authResolved = false;
+function onUserReady(user, role){
+  if (authResolved) return;
+  authResolved = true;
+  currentUserObj = user || null;
+  currentRole = role || 'operations';
+  buildTopbar(user, currentRole);
+  window.__jasiriReady = true;
+}
+try {
+  requireAuth((user, role) => onUserReady(user, role));
+} catch(e){
+  console.warn('[PO] requireAuth threw, falling back', e);
+}
+setTimeout(() => {
+  if (authResolved) return;
+  onAuthStateChanged(auth, async user => {
+    if (authResolved) return;
+    if (!user){ window.location.replace('index.html'); return; }
+    let role = 'operations';
+    try {
+      const snap = await get(ref(db, PATHS.roles + '/' + user.uid));
+      if (snap && snap.exists()){
+        const v = snap.val();
+        const r = v && (v.role || v);
+        if (r === 'admin' || r === 'operations') role = r;
+      }
+    } catch(e){}
+    onUserReady(user, role);
+  });
+}, 3000);
+
+/* ============ TOPBAR ============ */
+function buildTopbar(user, role){
+  const nav = document.getElementById('tbNav');
+  if (nav){
+    const order = ['efh','esh','eph','erh','prh','elh','emh'];
+    nav.innerHTML = order.map(code => {
+      const m = MODULES[code];
+      if (!m) return '';
+      const active = code === 'eph';
+      return '<a class="tb-nav-link ' + (active ? 'active' : '') + '" href="' + m.href + '" title="' + escapeHtml(m.name) + '">' +
+        '<i class="fas ' + m.icon + '"></i><span>' + escapeHtml(m.code) + '</span></a>';
+    }).join('');
+  }
+  const name = (user && (user.displayName || (user.email || '').split('@')[0])) || 'Signing in…';
+  const email = (user && user.email) || '';
+  const initials = user ? initialsFrom(name, email) : '…';
+  const nameEl = document.getElementById('tbName');
+  const roleEl = document.getElementById('tbRole');
+  const avEl = document.getElementById('tbAvatar');
+  if (nameEl) nameEl.textContent = name;
+  if (roleEl) roleEl.textContent = role === 'admin' ? 'Administrator' : (user ? 'Operations Manager' : '—');
+  if (avEl) avEl.textContent = initials;
+  const out = document.getElementById('tbSignout');
+  if (out && !out.dataset.wired){ out.dataset.wired = '1'; addListener(out, 'click', doSignOut); }
+  const clock = document.getElementById('tbClock');
+  if (clock && !clock.dataset.wired){
+    clock.dataset.wired = '1';
+    const tick = () => {
+      const d = new Date();
+      clock.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(n => String(n).padStart(2,'0')).join(':');
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+}
+
+/* ============ HELPERS ============ */
+function normalizeLines(lines){
+  if (!lines) return [];
+  const arr = Array.isArray(lines) ? lines : Object.values(lines);
+  return arr.map(l => ({
+    sku: String(l.sku || '').trim(),
+    name: String(l.name || '').trim(),
+    qty: Number(l.qty) || 0,
+    unitCost: Number(l.unitCost) || 0,
+    lineTotal: Number(l.lineTotal) || ((Number(l.qty) || 0) * (Number(l.unitCost) || 0)),
+    receivedQty: Number(l.receivedQty) || 0,
+    remainingQty: l.remainingQty != null ? Number(l.remainingQty) : (Number(l.qty) || 0)
+  }));
+}
+function linesToObj(lines){
+  const obj = {};
+  lines.forEach((l, i) => { obj['l' + i] = l; });
+  return obj;
+}
+function lineCount(p){ return (p.lines || []).length; }
+function totalQty(p){ return (p.lines || []).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
+function totalReceived(p){ return (p.lines || []).reduce((s, l) => s + (Number(l.receivedQty) || 0), 0); }
+function isPartiallyReceived(p){
+  if (p.status === 'received' || p.status === 'cancelled') return false;
+  return (p.lines || []).some(l => (Number(l.receivedQty) || 0) > 0 && (Number(l.receivedQty) || 0) < (Number(l.qty) || 0));
+}
+function fullyReceived(p){
+  if (!p.lines || !p.lines.length) return false;
+  return p.lines.every(l => (Number(l.receivedQty) || 0) >= (Number(l.qty) || 0));
+}
+function setText(id, v){ const el = document.getElementById(id); if (el) el.textContent = String(v); }
+function dateStamp(d){
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return '' + y + m + day;
+}
+
+/* ============ AUTO NUMBER ============ */
+async function generatePONumber(){
+  const stamp = dateStamp(new Date());
+  const prefix = 'PO-' + stamp + '-';
+  let max = 0;
+  try {
+    if (numberCounterCache[stamp]) max = numberCounterCache[stamp];
+    for (const p of purchases){
+      if (p.number && p.number.indexOf(prefix) === 0){
+        const n = parseInt(p.number.slice(prefix.length), 10);
+        if (isFinite(n) && n > max) max = n;
+      }
+    }
+    const snap = await get(ref(db, PATHS.purchases));
+    if (snap && snap.exists()){
+      const v = snap.val() || {};
+      for (const k in v){
+        const num = v[k] && v[k].number;
+        if (num && num.indexOf(prefix) === 0){
+          const n = parseInt(num.slice(prefix.length), 10);
+          if (isFinite(n) && n > max) max = n;
+        }
+      }
+    }
+  } catch(e){}
+  const next = String(max + 1).padStart(4, '0');
+  numberCounterCache[stamp] = max + 1;
+  return prefix + next;
+}
+
+/* ============ RECOMPUTE ============ */
+function recompute(){
+  let total = purchases.length;
+  let openValue = 0, partial = 0, unpaid = 0;
+  for (const p of purchases){
+    if (p.status === 'draft' || p.status === 'ordered') openValue += p.amount;
+    if (!p.paid) unpaid += p.amount;
+    if (isPartiallyReceived(p)) partial++;
+  }
+  setText('kpiTotal', total);
+  setText('kpiTotalSub', total ? 'across suppliers' : 'no POs yet');
+  setText('kpiOpenValue', kesFull(openValue));
+  setText('kpiOpenValueSub', openValue ? 'draft / ordered' : 'nothing open');
+  setText('kpiPartial', partial);
+  setText('kpiPartialSub', partial ? 'awaiting balance' : 'nothing partial');
+  setText('kpiUnpaid', kesFull(unpaid));
+  setText('kpiUnpaidSub', unpaid ? 'across all POs' : 'all settled');
+
+  renderTable();
+  updateBulkBar();
+}
+
+/* ============ FILTERS / SORT ============ */
+function applyFilters(list){
+  const q = (filters.q || '').toLowerCase().trim();
+  return list.filter(p => {
+    if (filters.status && p.status !== filters.status) return false;
+    if (filters.paid === 'paid' && !p.paid) return false;
+    if (filters.paid === 'unpaid' && p.paid) return false;
+    if (filters.supplier && (p.supplierId || '') !== filters.supplier && (p.supplier || '') !== filters.supplier) return false;
+    if (q){
+      const hay = [p.number, p.supplier, p.reference, p.notes].filter(Boolean).join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+function sortList(list, s){
+  const dir = s.dir === 'asc' ? 1 : -1;
+  return list.slice().sort((a, b) => {
+    switch (s.col){
+      case 'amount':    return ((Number(a.amount) || 0) - (Number(b.amount) || 0)) * dir;
+      case 'dueDate':   return ((Number(a.dueDate) || 0) - (Number(b.dueDate) || 0)) * dir;
+      case 'createdAt': return ((a.createdAt || 0) - (b.createdAt || 0)) * dir;
+      case 'paid':      return ((a.paid ? 1 : 0) - (b.paid ? 1 : 0)) * dir;
+      case 'status':    return String(a.status || '').localeCompare(String(b.status || '')) * dir;
+      case 'number':    return String(a.number || '').localeCompare(String(b.number || '')) * dir;
+      case 'supplier':  return String(a.supplier || '').localeCompare(String(b.supplier || '')) * dir;
+      default:          return String(a[s.col] == null ? '' : a[s.col]).localeCompare(String(b[s.col] == null ? '' : b[s.col])) * dir;
+    }
+  });
+}
+
+/* ============ RENDER TABLE ============ */
+function renderTable(){
+  const head = document.getElementById('dataHead');
+  const body = document.getElementById('dataBody');
+  const wrap = document.getElementById('tableWrap');
+  const empty = document.getElementById('emptyState');
+  const countEl = document.getElementById('listCount');
+  if (!head || !body) return;
+
+  const filtered = applyFilters(purchases);
+  const sorted = sortList(filtered, sort);
+
+  if (countEl) countEl.textContent = filtered.length + ' order' + (filtered.length === 1 ? '' : 's');
+
+  if (!sorted.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty){
+      empty.style.display = '';
+      empty.innerHTML = purchases.length
+        ? '<i class="fas fa-filter"></i>No POs match your filters.<br>Try resetting the filters.'
+        : '<i class="fas fa-file-invoice"></i>No purchase orders yet.<br>Click <b>New PO</b> to create the first one.';
+    }
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+
+  head.innerHTML = '<tr>' +
+    '<th class="no-sort check-col"><input type="checkbox" class="row-check" id="checkAll" aria-label="Select all"></th>' +
+    COLUMNS.map(c => {
+      const isSort = sort.col === c.key;
+      const cls = (c.sortable ? 'sortable ' : 'no-sort ') + (isSort ? ('sort-' + sort.dir) : '');
+      const align = c.align === 'right' ? ' style="text-align:right"' : '';
+      return '<th class="' + cls.trim() + '" data-sort="' + c.key + '"' + align + '>' + escapeHtml(c.label) + '</th>';
+    }).join('') +
+    '<th class="no-sort" style="text-align:right">Actions</th></tr>';
+
+  body.innerHTML = sorted.map(p => {
+    const key = escapeHtml(p._key || '');
+    const isSel = selected.has(p._key);
+    const st = p.status;
+    const ap = approvalForNumber(p.number);
+    const partialBadge = isPartiallyReceived(p) ? '<span class="status-badge partial" style="margin-left:6px">partial</span>' : '';
+    const approvalBadge = ap
+      ? '<span class="status-badge ' + (ap.status === 'approved' ? 'approved' : ap.status === 'rejected' ? 'rejected' : 'pending') + '" style="margin-left:6px">' + escapeHtml(ap.status) + '</span>'
+      : '';
+    return '<tr data-key="' + key + '" class="' + (isSel ? 'selected' : '') + '" style="cursor:pointer">' +
+      '<td class="check-col"><input type="checkbox" class="row-check" data-check="' + key + '"' + (isSel ? ' checked' : '') + ' aria-label="Select"></td>' +
+      '<td><b style="font-family:ui-monospace,monospace;color:var(--orange);font-size:11px;letter-spacing:.4px">' + escapeHtml(p.number || '—') + '</b></td>' +
+      '<td class="wrap">' + escapeHtml(p.supplier || '—') + '</td>' +
+      '<td class="num">' + escapeHtml(kesFull(p.amount)) + '</td>' +
+      '<td>' + statusBadge(st) + partialBadge + approvalBadge + '</td>' +
+      '<td>' + (p.paid ? '<span class="status-badge paid">paid</span>' : '<span class="status-badge unpaid">unpaid</span>') + '</td>' +
+      '<td>' + escapeHtml(p.dueDate ? fmtDate(p.dueDate) : '—') + '</td>' +
+      '<td>' + escapeHtml(relTime(p.createdAt)) + '</td>' +
+      '<td><div class="row-actions">' +
+        (p.paid
+          ? '<button class="row-btn" data-unpay="' + key + '" title="Mark unpaid"><i class="fas fa-rotate-left"></i></button>'
+          : '<button class="row-btn ok" data-pay="' + key + '" title="Mark paid"><i class="fas fa-check"></i></button>') +
+        '<button class="row-btn" data-open="' + key + '" title="Open"><i class="fas fa-up-right-from-square"></i></button>' +
+      '</div></td>' +
+    '</tr>';
+  }).join('');
+
+  const ca = document.getElementById('checkAll');
+  if (ca){
+    ca.checked = sorted.length > 0 && sorted.every(x => selected.has(x._key));
+    ca.addEventListener('change', () => {
+      if (ca.checked){ sorted.forEach(x => selected.add(x._key)); }
+      else { sorted.forEach(x => selected.delete(x._key)); }
+      renderTable();
+      updateBulkBar();
+    });
+  }
+}
+
+/* ============ BADGES ============ */
+function statusBadge(st){
+  const cls = (st || 'draft').toLowerCase();
+  return '<span class="status-badge ' + cls + '">' + escapeHtml(cls) + '</span>';
+}
+function approvalForNumber(num){
+  if (!num) return null;
+  const list = approvals.filter(a => a.reference === num);
+  if (!list.length) return null;
+  const pending = list.find(a => a.status === 'pending');
+  if (pending) return pending;
+  return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+}
+
+/* ============ BULK BAR ============ */
+function updateBulkBar(){
+  const bar = document.getElementById('bulkBar');
+  const countEl = document.getElementById('bulkCount');
+  if (!bar) return;
+  const n = selected.size;
+  if (countEl) countEl.textContent = String(n);
+  bar.classList.toggle('show', n > 0);
+}
+
+/* ============ SUPPLIER SELECTS ============ */
+function refreshSupplierSelects(){
+  const modalSel = document.getElementById('fSupplier');
+  const filterSel = document.getElementById('filterSupplier');
+  if (!modalSel) return;
+  const active = suppliers.filter(s => s.status === 'active');
+  const opts = active.map(s =>
+    '<option value="' + escapeHtml(s._key) + '">' + escapeHtml(s.name) + '</option>'
+  ).join('');
+  const cur = modalSel.value;
+  modalSel.innerHTML = '<option value="">Select…</option>' + opts;
+  if (cur) modalSel.value = cur;
+
+  if (filterSel){
+    const fcur = filterSel.value;
+    filterSel.innerHTML = '<option value="">All</option>' + opts;
+    if (fcur) filterSel.value = fcur;
+  }
+}
+
+/* ============ STATIC LISTENERS ============ */
+function attachStaticListeners(){
+  if (window.__poListenersAttached) return;
+  window.__poListenersAttached = true;
+
+  const dataHead = document.getElementById('dataHead');
+  if (dataHead){
+    addListener(dataHead, 'click', e => {
+      const th = e.target.closest('th[data-sort]');
+      if (!th) return;
+      const key = th.dataset.sort;
+      sort = { col: key, dir: (sort.col === key && sort.dir === 'desc') ? 'asc' : 'desc' };
+      renderTable();
+    });
+  }
+
+  const dataBody = document.getElementById('dataBody');
+  if (dataBody){
+    addListener(dataBody, 'change', e => {
+      const cb = e.target.closest('input[data-check]');
+      if (!cb) return;
+      const k = cb.dataset.check;
+      if (cb.checked) selected.add(k); else selected.delete(k);
+      renderTable();
+      updateBulkBar();
+    });
+    addListener(dataBody, 'click', e => {
+      const payBtn = e.target.closest('[data-pay]');
+      const unpayBtn = e.target.closest('[data-unpay]');
+      const openBtn = e.target.closest('[data-open]');
+      if (payBtn){ e.stopPropagation(); handlePay(payBtn.dataset.pay, true); return; }
+      if (unpayBtn){ e.stopPropagation(); handlePay(unpayBtn.dataset.unpay, false); return; }
+      if (openBtn){ e.stopPropagation(); openDrawerByKey(openBtn.dataset.open); return; }
+      if (e.target.closest('input[data-check]')) return;
+      const row = e.target.closest('tr[data-key]');
+      if (row) openDrawerByKey(row.dataset.key);
+    });
+  }
+
+  const fs = document.getElementById('filterStatus');
+  if (fs) addListener(fs, 'change', e => { filters.status = e.target.value || ''; renderTable(); });
+  const fp = document.getElementById('filterPaid');
+  if (fp) addListener(fp, 'change', e => { filters.paid = e.target.value || ''; renderTable(); });
+  const fsup = document.getElementById('filterSupplier');
+  if (fsup) addListener(fsup, 'change', e => { filters.supplier = e.target.value || ''; renderTable(); });
+  const fq = document.getElementById('filterSearch');
+  if (fq) addListener(fq, 'input', e => { filters.q = e.target.value || ''; renderTable(); });
+  const resetBtn = document.getElementById('resetFilters');
+  if (resetBtn) addListener(resetBtn, 'click', () => {
+    filters = { status: '', paid: '', supplier: '', q: '' };
+    ['filterStatus','filterPaid','filterSupplier'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    const s = document.getElementById('filterSearch'); if (s) s.value = '';
+    renderTable();
+  });
+
+  const addBtn = document.getElementById('addBtn');
+  if (addBtn) addListener(addBtn, 'click', () => openModal(null));
+
+  /* bulk actions */
+  const wireBulk = (id, kind) => {
+    const el = document.getElementById(id);
+    if (el) addListener(el, 'click', () => bulkAction(kind));
+  };
+  wireBulk('bulkOrder', 'order');
+  wireBulk('bulkPay', 'pay');
+  wireBulk('bulkApprove', 'approve');
+  wireBulk('bulkCancel', 'cancel');
+  wireBulk('bulkDelete', 'delete');
+  const bulkClear = document.getElementById('bulkClear');
+  if (bulkClear) addListener(bulkClear, 'click', () => { selected.clear(); renderTable(); updateBulkBar(); });
+
+  /* export menu */
+  const exportWrap = document.getElementById('exportWrap');
+  const exportBtn = document.getElementById('exportBtn');
+  const exportMenu = document.getElementById('exportMenu');
+  function closeExport(){
+    if (!exportWrap) return;
+    exportWrap.classList.remove('open');
+    if (exportBtn) exportBtn.setAttribute('aria-expanded', 'false');
+  }
+  function toggleExport(){
+    if (!exportWrap) return;
+    const open = exportWrap.classList.toggle('open');
+    if (exportBtn) exportBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (exportBtn) addListener(exportBtn, 'click', e => { e.preventDefault(); e.stopPropagation(); toggleExport(); });
+  document.addEventListener('click', e => {
+    if (exportWrap && !exportWrap.contains(e.target)) closeExport();
+  }, true);
+  if (exportMenu) addListener(exportMenu, 'click', e => {
+    const item = e.target.closest('.export-item');
+    if (!item) return;
+    e.stopPropagation();
+    closeExport();
+    doExport(item.dataset.fmt);
+  });
+  addListener(document, 'keydown', e => { if (e.key === 'Escape') closeExport(); });
+}
+
+/* ============ ACTIONS ============ */
+async function handlePay(key, paid){
+  if (!currentUserObj){ toast('Not signed in yet'); return; }
+  if (!key) return;
+  try {
+    const payload = paid
+      ? { paid: true, paidAt: Date.now() }
+      : { paid: false, paidAt: 0 };
+    await update(ref(db, PATHS.purchases + '/' + key), payload);
+    const po = purchases.find(x => x._key === key);
+    if (po && po.number){
+      await addAudit({
+        module: 'eph',
+        action: paid ? 'po.paid' : 'po.unpaid',
+        detail: (paid ? 'Marked paid' : 'Marked unpaid') + ' — ' + (po.supplier || po.number),
+        amount: po.amount,
+        reference: po.number
+      });
+    }
+    toast(paid ? 'PO marked paid' : 'PO marked unpaid');
+  } catch(err){
+    console.warn('[PO pay]', err);
+    toast('Could not update');
+  }
+}
+
+async function bulkAction(kind){
+  if (!currentUserObj){ toast('Not signed in yet'); return; }
+  const keys = Array.from(selected);
+  if (!keys.length) return;
+  const label = { order: 'mark ordered', pay: 'mark paid', approve: 'send for approval', cancel: 'cancel', delete: 'delete' }[kind];
+  if (kind === 'delete'){
+    if (!confirm('Delete ' + keys.length + ' purchase order' + (keys.length === 1 ? '' : 's') + '? This cannot be undone.')) return;
+  } else {
+    if (!confirm('Apply "' + label + '" to ' + keys.length + ' order' + (keys.length === 1 ? '' : 's') + '?')) return;
+  }
+  let done = 0, failed = 0;
+  for (const k of keys){
+    try {
+      const po = purchases.find(x => x._key === k);
+      if (!po) continue;
+      if (kind === 'pay'){ await handlePay(k, true); done++; continue; }
+      if (kind === 'delete'){
+        await remove(ref(db, PATHS.purchases + '/' + k));
+        await addAudit({ module: 'eph', action: 'po.deleted', detail: 'Deleted ' + (po.number || k), reference: po.number || null });
+        done++; continue;
+      }
+      if (kind === 'order'){
+        if (po.status !== 'draft') continue;
+        await update(ref(db, PATHS.purchases + '/' + k), { status: 'ordered' });
+        await addAudit({ module: 'eph', action: 'po.ordered', detail: 'Marked ordered ' + (po.number || ''), reference: po.number || null });
+        done++; continue;
+      }
+      if (kind === 'cancel'){
+        if (po.status === 'cancelled' || po.status === 'received') continue;
+        await update(ref(db, PATHS.purchases + '/' + k), { status: 'cancelled', cancelledAt: Date.now() });
+        await addAudit({ module: 'eph', action: 'po.cancelled', detail: 'Cancelled ' + (po.number || ''), reference: po.number || null });
+        done++; continue;
+      }
+      if (kind === 'approve'){
+        const existing = approvals.find(a => a.reference === po.number && a.status === 'pending');
+        if (existing) continue;
+        await requestApproval({
+          module: 'eph',
+          reference: po.number || k,
+          title: 'Approve PO ' + (po.number || k),
+          amount: po.amount,
+          type: 'purchase',
+          description: po.supplier || ''
+        });
+        await addAudit({ module: 'eph', action: 'po.sent_for_approval', detail: 'Sent ' + (po.number || '') + ' for approval', reference: po.number || null });
+        done++; continue;
+      }
+    } catch(e){ failed++; }
+  }
+  selected.clear();
+  renderTable();
+  updateBulkBar();
+  toast('Done: ' + done + ' · Failed: ' + failed);
+}
+
+/* ============ EXPORT ============ */
+function csvEscape(v){
+  const s = String(v == null ? '' : v);
+  if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function downloadBlob(filename, mime, data){
+  try {
+    const blob = new Blob([data], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch(e){} }, 500);
+  } catch(e){ toast('Export failed'); }
+}
+function exportRows(){
+  const filtered = applyFilters(purchases);
+  const sorted = sortList(filtered, sort);
+  const rows = [['PO #','Supplier','Amount (KES)','Status','Paid','Due','Created','Received Qty','Total Qty','Line Count','Reference']];
+  sorted.forEach(p => {
+    rows.push([
+      p.number || '',
+      p.supplier || '',
+      p.amount,
+      p.status || '',
+      p.paid ? 'paid' : 'unpaid',
+      p.dueDate ? fmtDate(p.dueDate) : '',
+      p.createdAt ? fmtDateTime(p.createdAt) : '',
+      totalReceived(p),
+      totalQty(p),
+      lineCount(p),
+      p.reference || ''
+    ]);
+  });
+  return rows;
+}
+function doExport(fmt){
+  const rows = exportRows();
+  const stamp = dateStamp(new Date());
+  if (fmt === 'csv'){
+    const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+    downloadBlob(`purchase-orders-${stamp}.csv`, 'text/csv;charset=utf-8', '\uFEFF' + csv);
+    toast('Exported CSV');
+  } else if (fmt === 'txt'){
+    const tsv = rows.map(r => r.map(v => String(v).replace(/\t/g, ' ').replace(/\n/g, ' ')).join('\t')).join('\n');
+    downloadBlob(`purchase-orders-${stamp}.txt`, 'text/plain;charset=utf-8', tsv);
+    toast('Exported TXT');
+  } else if (fmt === 'json'){
+    const filtered = applyFilters(purchases);
+    const sorted = sortList(filtered, sort).map(p => ({
+      number: p.number, supplier: p.supplier, amount: p.amount,
+      status: p.status, paid: !!p.paid, paidAt: p.paidAt || null,
+      dueDate: p.dueDate || null, createdAt: p.createdAt,
+      reference: p.reference || null,
+      lines: (p.lines || []).map(l => ({
+        sku: l.sku, name: l.name, qty: l.qty,
+        unitCost: l.unitCost, lineTotal: l.lineTotal,
+        receivedQty: l.receivedQty || 0,
+        remainingQty: l.remainingQty != null ? l.remainingQty : l.qty
+      })),
+      totalQty: totalQty(p),
+      totalReceived: totalReceived(p)
+    }));
+    downloadBlob(`purchase-orders-${stamp}.json`, 'application/json', JSON.stringify(sorted, null, 2));
+    toast('Exported JSON');
+  } else if (fmt === 'md'){
+    let md = '# Purchase Orders — ' + fmtDate(Date.now()) + '\n\n';
+    md += '| ' + rows[0].join(' | ') + ' |\n';
+    md += '| ' + rows[0].map(() => '---').join(' | ') + ' |\n';
+    rows.slice(1).forEach(r => { md += '| ' + r.map(v => String(v).replace(/\|/g, '\\|')).join(' | ') + ' |\n'; });
+    downloadBlob(`purchase-orders-${stamp}.md`, 'text/markdown', md);
+    toast('Exported Markdown');
+  } else {
+    toast('Unsupported format');
+  }
+}
+
+/* ============ MODAL ============ */
+const modal = document.getElementById('modalBackdrop');
+const modalError = document.getElementById('modalError');
+const linesBody = document.getElementById('linesBody');
+const linesEmpty = document.getElementById('linesEmpty');
+
+async function openModal(existing){
+  if (!currentUserObj){ toast('Still signing in — please wait a moment.'); return; }
+  editingKey = existing ? existing._key : null;
+  pendingLines = existing ? (existing.lines || []).map(l => ({
+    sku: l.sku, name: l.name, qty: l.qty, unitCost: l.unitCost, lineTotal: l.lineTotal
+  })) : [];
+  modalError.classList.remove('show');
+  modalError.textContent = '';
+
+  document.getElementById('modalTitle').innerHTML = existing ? 'Edit <span>draft</span>' : 'New <span>purchase order</span>';
+  document.getElementById('poForm').reset();
+  refreshSupplierSelects();
+
+  const numField = document.getElementById('fNumber');
+  if (existing && existing.number){ numField.value = existing.number; }
+  else {
+    numField.value = 'Generating…';
+    try { numField.value = await generatePONumber(); }
+    catch(e){ numField.value = 'PO-' + dateStamp(new Date()) + '-0001'; }
+  }
+
+  if (existing){
+    document.getElementById('fSupplier').value = existing.supplierId || '';
+    document.getElementById('fPriority').value = existing.priority || 'normal';
+    document.getElementById('fReference').value = existing.reference || '';
+    if (existing.dueDate){
+      document.getElementById('fDueDate').value = new Date(existing.dueDate).toISOString().slice(0,10);
+    }
+    document.getElementById('fNotes').value = existing.notes || '';
+  }
+
+  renderLinesEditor();
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  setTimeout(() => { try { document.getElementById('fSupplier').focus(); } catch(e){} }, 60);
+}
+function closeModal(){
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+  editingKey = null;
+  pendingLines = [];
+}
+
+/* ---------- SKU picker for a line ---------- */
+function buildSkuSelect(selectedSku){
+  const bySku = {};
+  inventory.forEach(i => {
+    const s = String(i.sku || '').trim();
+    if (!s) return;
+    const k = s.toLowerCase();
+    if (!bySku[k]) bySku[k] = i;
+  });
+  const opts = Object.values(bySku).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  let html = '<option value="">— Select product —</option>';
+  if (selectedSku){
+    const found = opts.find(o => String(o.sku).toLowerCase() === String(selectedSku).toLowerCase());
+    if (!found){
+      const alt = inventory.find(i => String(i.sku).toLowerCase() === String(selectedSku).toLowerCase());
+      if (alt) html += '<option value="' + escapeHtml(alt.sku) + '" selected>' + escapeHtml(alt.sku + ' — ' + (alt.name || '')) + '</option>';
+    }
+  }
+  opts.forEach(i => {
+    const sel = selectedSku && String(i.sku).toLowerCase() === String(selectedSku).toLowerCase() ? ' selected' : '';
+    html += '<option value="' + escapeHtml(i.sku) + '"' + sel + '>' + escapeHtml(i.sku + ' — ' + (i.name || '')) + '</option>';
+  });
+  return html;
+}
+
+function renderLinesEditor(){
+  if (!linesBody) return;
+  if (!pendingLines.length){
+    linesBody.innerHTML = '';
+    if (linesEmpty) linesEmpty.style.display = '';
+    updateTotalsStrip();
+    return;
+  }
+  if (linesEmpty) linesEmpty.style.display = 'none';
+  linesBody.innerHTML = pendingLines.map((l, i) => {
+    const lineTotal = (Number(l.qty) || 0) * (Number(l.unitCost) || 0);
+    return '<tr data-line="' + i + '">' +
+      '<td><select class="sku-select" data-f="sku">' + buildSkuSelect(l.sku || '') + '</select></td>' +
+      '<td><input type="text" data-f="name" value="' + escapeHtml(l.name || '') + '" placeholder="Auto-filled"></td>' +
+      '<td><input class="num" type="number" min="1" data-f="qty" value="' + (Number(l.qty) || 1) + '"></td>' +
+      '<td><input class="num" type="number" min="0" data-f="unitCost" value="' + (Number(l.unitCost) || 0) + '"></td>' +
+      '<td class="num" data-line-total>' + escapeHtml(kesFull(lineTotal)) + '</td>' +
+      '<td><button type="button" class="line-remove" data-remove="' + i + '" title="Remove"><i class="fas fa-xmark"></i></button></td>' +
+    '</tr>';
+  }).join('');
+  updateTotalsStrip();
+}
+
+function updateTotalsStrip(){
+  const lines = pendingLines.length;
+  const qty = pendingLines.reduce((s, l) => s + (Number(l.qty) || 0), 0);
+  const total = pendingLines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unitCost) || 0), 0);
+  setText('tsLines', lines);
+  setText('tsQty', qty);
+  setText('tsTotal', kesFull(total));
+}
+
+addListener(document.getElementById('linesBody'), 'input', e => {
+  const tr = e.target.closest('tr[data-line]');
+  if (!tr) return;
+  const i = Number(tr.dataset.line);
+  const field = e.target.dataset.f;
+  if (!field) return;
+  if (field === 'qty'){ pendingLines[i].qty = Number(e.target.value) || 0; }
+  else if (field === 'unitCost'){ pendingLines[i].unitCost = Number(e.target.value) || 0; }
+  else if (field === 'name'){ pendingLines[i].name = e.target.value; }
+  const lineTotal = (Number(pendingLines[i].qty) || 0) * (Number(pendingLines[i].unitCost) || 0);
+  const ltCell = tr.querySelector('[data-line-total]');
+  if (ltCell) ltCell.textContent = kesFull(lineTotal);
+  updateTotalsStrip();
+});
+addListener(document.getElementById('linesBody'), 'change', e => {
+  const tr = e.target.closest('tr[data-line]');
+  if (!tr) return;
+  const i = Number(tr.dataset.line);
+  const field = e.target.dataset.f;
+  if (field === 'sku'){
+    const sku = e.target.value || '';
+    pendingLines[i].sku = sku;
+    const it = inventory.find(x => String(x.sku).toLowerCase() === sku.toLowerCase());
+    if (it){
+      pendingLines[i].name = it.name || '';
+      pendingLines[i].unitCost = it.unitCost || pendingLines[i].unitCost || 0;
+      const nameInput = tr.querySelector('input[data-f="name"]');
+      if (nameInput) nameInput.value = pendingLines[i].name;
+      const ucInput = tr.querySelector('input[data-f="unitCost"]');
+      if (ucInput) ucInput.value = pendingLines[i].unitCost;
+      const lineTotal = (Number(pendingLines[i].qty) || 0) * (Number(pendingLines[i].unitCost) || 0);
+      const ltCell = tr.querySelector('[data-line-total]');
+      if (ltCell) ltCell.textContent = kesFull(lineTotal);
+      updateTotalsStrip();
+    }
+  }
+});
+addListener(document.getElementById('linesBody'), 'click', e => {
+  const btn = e.target.closest('[data-remove]');
+  if (!btn) return;
+  const i = Number(btn.dataset.remove);
+  pendingLines.splice(i, 1);
+  renderLinesEditor();
+});
+addListener(document.getElementById('addLineBtn'), 'click', () => {
+  pendingLines.push({ sku: '', name: '', qty: 1, unitCost: 0 });
+  renderLinesEditor();
+  const rows = linesBody.querySelectorAll('tr');
+  const last = rows[rows.length - 1];
+  if (last){ const inp = last.querySelector('select[data-f="sku"]'); if (inp) inp.focus(); }
+});
+
+function showModalError(msg){
+  modalError.textContent = msg;
+  modalError.classList.add('show');
+}
+
+async function savePO(asDraft){
+  modalError.classList.remove('show');
+  if (!currentUserObj){ showModalError('Not signed in yet — please wait a moment and try again.'); return; }
+  const number = document.getElementById('fNumber').value.trim();
+  const supplierId = document.getElementById('fSupplier').value;
+  const priority = document.getElementById('fPriority').value;
+  const reference = document.getElementById('fReference').value.trim();
+  const dueStr = document.getElementById('fDueDate').value;
+  const notes = document.getElementById('fNotes').value.trim();
+
+  if (!number || number === 'Generating…'){ showModalError('PO number is not ready yet — try again.'); return; }
+  if (!supplierId){ showModalError('Select a supplier.'); return; }
+  const supplier = suppliers.find(s => s._key === supplierId);
+  if (!supplier){ showModalError('Supplier not found.'); return; }
+
+  const cleanLines = pendingLines
+    .map(l => ({
+      sku: (l.sku || '').trim(),
+      name: (l.name || '').trim(),
+      qty: Number(l.qty) || 0,
+      unitCost: Number(l.unitCost) || 0,
+      lineTotal: (Number(l.qty) || 0) * (Number(l.unitCost) || 0)
+    }))
+    .filter(l => l.sku || l.name || l.qty > 0);
+  if (!cleanLines.length){ showModalError('Add at least one line.'); return; }
+  for (const l of cleanLines){
+    if (!l.sku){ showModalError('Every line needs a SKU.'); return; }
+    if (!l.qty || l.qty <= 0){ showModalError('Every line needs a positive quantity.'); return; }
+  }
+
+  const total = cleanLines.reduce((s, l) => s + l.lineTotal, 0);
+  const status = asDraft ? 'draft' : 'ordered';
+  const dueDate = dueStr ? new Date(dueStr + 'T00:00:00').getTime() : (Date.now() + 7 * 86400000);
+
+  try {
+    let key = editingKey;
+    if (key){
+      await update(ref(db, PATHS.purchases + '/' + key), {
+        number, supplier: supplier.name, supplierId: supplier._key,
+        amount: total, priority, reference, notes, dueDate,
+        lines: linesToObj(cleanLines), status
+      });
+      await addAudit({ module: 'eph', action: 'po.updated', detail: number + ' updated', reference: number });
+      toast('PO updated');
+    } else {
+      const id = await createPurchaseOrder({
+        supplier: supplier.name, supplierId: supplier._key,
+        number, amount: total, status, priority, reference, notes, dueDate,
+        paid: false, lines: cleanLines
+      });
+      key = id;
+      await addAudit({
+        module: 'eph', action: 'po.created',
+        detail: supplier.name + ' — ' + kesFull(total),
+        amount: total, reference: number
+      });
+      toast('PO ' + number + ' created');
+    }
+    closeModal();
+  } catch(err){
+    console.warn('[PO save]', err);
+    showModalError('Save failed: ' + ((err && err.code) || 'unknown') + ' — ' + ((err && err.message) || ''));
+  }
+}
+
+addListener(document.getElementById('modalClose'), 'click', closeModal);
+addListener(document.getElementById('modalCancel'), 'click', closeModal);
+addListener(modal, 'click', e => { if (e.target === modal) closeModal(); });
+addListener(document.getElementById('modalDraft'), 'click', () => savePO(true));
+addListener(document.getElementById('poForm'), 'submit', e => { e.preventDefault(); savePO(false); });
+
+/* ============ RECEIVE FLOW ============ */
+/* Opens a sub-drawer form to receive quantities per line */
+function openReceiveForm(po){
+  const lines = po.lines || [];
+  if (!lines.length){ toast('No lines to receive'); return; }
+  let html = '<div class="drawer-kv">' +
+    '<div class="kv"><label>PO</label><div class="v mono">' + escapeHtml(po.number || '—') + '</div></div>' +
+    '<div class="kv"><label>Supplier</label><div class="v">' + escapeHtml(po.supplier || '—') + '</div></div>' +
+    '</div>' +
+    '<div class="drawer-section"><h5>Enter quantities to receive</h5>' +
+    '<div id="receiveLines">';
+  lines.forEach((l, i) => {
+    const remaining = (Number(l.qty) || 0) - (Number(l.receivedQty) || 0);
+    html += '<div class="receive-row" data-rline="' + i + '">' +
+      '<span style="font-family:ui-monospace,monospace;color:var(--orange)">' + escapeHtml(l.sku) + '</span>' +
+      '<input type="number" min="0" max="' + remaining + '" value="' + remaining + '" data-rqty="' + i + '">' +
+      '<span style="font-size:10px;color:rgba(244,241,234,.5);text-align:right">/' + remaining + '</span>' +
+    '</div>';
+  });
+  html += '</div></div>';
+  drawerBody.innerHTML = html;
+  drawerFoot.innerHTML =
+    '<button class="drawer-btn" id="d_cancel_receive"><i class="fas fa-xmark"></i> Back</button>' +
+    '<button class="drawer-btn ok" id="d_confirm_receive"><i class="fas fa-check-double"></i> Confirm receipt</button>';
+  addListener(document.getElementById('d_cancel_receive'), 'click', () => openDrawer(po));
+  addListener(document.getElementById('d_confirm_receive'), 'click', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
+    const updates = {};
+    let anyReceived = false;
+    lines.forEach((l, i) => {
+      const inp = document.querySelector('input[data-rqty="' + i + '"]');
+      if (!inp) return;
+      const q = Number(inp.value) || 0;
+      if (q <= 0) return;
+      const received = (Number(l.receivedQty) || 0) + q;
+      const remaining = Math.max(0, (Number(l.qty) || 0) - received);
+      updates['lines/l' + i + '/receivedQty'] = received;
+      updates['lines/l' + i + '/remainingQty'] = remaining;
+      anyReceived = true;
+    });
+    if (!anyReceived){ toast('Enter at least one qty'); return; }
+    try {
+      await update(ref(db, PATHS.purchases + '/' + po._key), updates);
+      // determine if fully received now
+      const refreshed = await get(ref(db, PATHS.purchases + '/' + po._key));
+      const freshPo = refreshed && refreshed.exists() ? refreshed.val() : null;
+      const linesArr = normalizeLines(freshPo && freshPo.lines);
+      const allFull = linesArr.every(l => (Number(l.receivedQty) || 0) >= (Number(l.qty) || 0));
+
+      // Post stock to inventory for the quantities received this round
+      for (let i = 0; i < lines.length; i++){
+        const inp = document.querySelector('input[data-rqty="' + i + '"]');
+        const q = inp ? (Number(inp.value) || 0) : 0;
+        if (q > 0){
+          try {
+            await postPurchaseToInventory({ lines: [{ sku: lines[i].sku, name: lines[i].name, qty: q, unitCost: lines[i].unitCost }] });
+          } catch(e){}
+        }
+      }
+
+      if (allFull){
+        await update(ref(db, PATHS.purchases + '/' + po._key), { status: 'received', receivedAt: Date.now() });
+        await addTransaction({
+          type: 'expense', amount: po.amount,
+          description: 'PO received — ' + (po.supplier || 'supplier'),
+          category: 'procurement',
+          reference: po.number || '',
+          source: 'eph'
+        });
+        await addAudit({ module: 'eph', action: 'po.received', detail: (po.supplier || 'PO') + ' — ' + kesFull(po.amount), reference: po.number || '' });
+        toast('PO received · stock posted');
+      } else {
+        await addAudit({ module: 'eph', action: 'po.partially_received', detail: 'Partial receipt on ' + (po.number || ''), reference: po.number || '' });
+        toast('Partial receipt posted');
+      }
+      closeDrawer();
+    } catch(err){
+      console.warn('[PO receive]', err);
+      toast('Receive failed: ' + (err && err.code ? err.code : 'unknown'));
+    }
+  });
+}
+
+/* ============ DRAWER ============ */
+const drawer = document.getElementById('drawer');
+const drawerBackdrop = document.getElementById('drawerBackdrop');
+const drawerTitle = document.getElementById('drawerTitle');
+const drawerBody = document.getElementById('drawerBody');
+const drawerFoot = document.getElementById('drawerFoot');
+
+function openDrawerByKey(key){
+  const po = purchases.find(x => x._key === key);
+  if (po) openDrawer(po);
+}
+
+function openDrawer(po){
+  openKey = po._key;
+  drawerTitle.innerHTML = 'PO <span>details</span>';
+  drawerBackdrop.classList.add('open');
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+  drawerBackdrop.setAttribute('aria-hidden', 'false');
+
+  const ap = approvalForNumber(po.number);
+  const lines = po.lines || [];
+  const partial = isPartiallyReceived(po);
+
+  let html = '<div class="drawer-kv">';
+  html += kv('PO #', po.number || '—', true);
+  html += kv('Supplier', po.supplier || '—');
+  html += kv('Amount', kesFull(po.amount));
+  html += kv('Status', statusBadge(po.status) + (partial ? ' <span class="status-badge partial" style="margin-left:6px">partial</span>' : ''), false, true);
+  html += kv('Paid', po.paid ? '<span class="status-badge paid">paid</span>' : '<span class="status-badge unpaid">unpaid</span>', false, true);
+  if (po.reference) html += kv('Reference', po.reference, true);
+  html += kv('Due', po.dueDate ? fmtDate(po.dueDate) : '—');
+  html += kv('Created', po.createdAt ? fmtDateTime(po.createdAt) : '—');
+  if (po.createdByEmail) html += kv('Created by', po.createdByEmail);
+  if (po.notes) html += kv('Notes', po.notes);
+  html += '</div>';
+
+  if (lines.length){
+    html += '<div class="drawer-section"><h5>Lines (' + lineCount(po) + ' · ' + totalQty(po) + ' units)</h5>';
+    html += '<table class="drawer-lines"><thead><tr>' +
+      '<th>SKU</th><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Unit</th><th style="text-align:right">Total</th><th style="text-align:right">Received</th>' +
+      '</tr></thead><tbody>';
+    lines.forEach(l => {
+      const received = Number(l.receivedQty) || 0;
+      html += '<tr>' +
+        '<td class="sku">' + escapeHtml(l.sku) + '</td>' +
+        '<td>' + escapeHtml(l.name || '—') + '</td>' +
+        '<td class="num">' + l.qty + '</td>' +
+        '<td class="num">' + escapeHtml(kesFull(l.unitCost)) + '</td>' +
+        '<td class="num">' + escapeHtml(kesFull(l.lineTotal)) + '</td>' +
+        '<td class="num">' + received + (received < l.qty ? ' <span style="color:#f5b942">(' + (l.qty - received) + ' left)</span>' : '') + '</td>' +
+      '</tr>';
+    });
+    html += '</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">' + totalQty(po) + '</td><td></td><td class="num">' + escapeHtml(kesFull(po.amount)) + '</td><td class="num">' + totalReceived(po) + '</td></tr></tfoot></table>';
+    html += '</div>';
+  }
+
+  // Approval section
+  if (ap){
+    html += '<div class="drawer-section"><h5>Approval</h5>';
+    html += '<div class="drawer-kv">';
+    html += '<div class="kv"><label>Status</label><div class="v">' + '<span class="status-badge ' + ap.status + '">' + ap.status + '</span></div></div>';
+    if (ap.requestedByEmail) html += '<div class="kv"><label>Requested by</label><div class="v">' + escapeHtml(ap.requestedByEmail) + '</div></div>';
+    if (ap.decidedByEmail) html += '<div class="kv"><label>Decided by</label><div class="v">' + escapeHtml(ap.decidedByEmail) + '</div></div>';
+    html += '</div>';
+    if (ap.status === 'pending'){
+      html += '<div style="display:flex;gap:8px;margin-top:10px">' +
+        '<button class="drawer-btn ok" id="d_approve" type="button"><i class="fas fa-check"></i> Approve</button>' +
+        '<button class="drawer-btn danger" id="d_reject" type="button"><i class="fas fa-xmark"></i> Reject</button>' +
+        '</div>';
+    }
+    html += '</div>';
+  }
+
+  // Timeline
+  html += '<div class="drawer-section"><h5>Timeline</h5><div id="d_timeline" class="timeline"><div class="timeline-empty">Loading…</div></div></div>';
+
+  drawerBody.innerHTML = html;
+
+  // Foot buttons
+  let foot = '';
+  if (po.status === 'draft'){
+    foot = '<button class="drawer-btn" id="d_edit"><i class="fas fa-pen"></i> Edit</button>' +
+           '<button class="drawer-btn danger" id="d_delete"><i class="fas fa-trash"></i> Delete</button>' +
+           '<button class="drawer-btn primary" id="d_order"><i class="fas fa-paper-plane"></i> Mark ordered</button>';
+  } else if (po.status === 'ordered'){
+    foot = '<button class="drawer-btn danger" id="d_cancel"><i class="fas fa-ban"></i> Cancel</button>' +
+           (partial
+             ? '<button class="drawer-btn primary" id="d_receive"><i class="fas fa-truck-fast"></i> Receive more</button>'
+             : '<button class="drawer-btn primary" id="d_receive"><i class="fas fa-truck-fast"></i> Receive</button>') +
+           (po.paid
+             ? '<button class="drawer-btn" id="d_unpay"><i class="fas fa-rotate-left"></i> Unpay</button>'
+             : '<button class="drawer-btn ok" id="d_pay"><i class="fas fa-check"></i> Mark paid</button>');
+  } else if (po.status === 'received'){
+    foot = '<button class="drawer-btn danger" id="d_delete"><i class="fas fa-trash"></i> Delete</button>' +
+           (po.paid
+             ? '<button class="drawer-btn" id="d_unpay"><i class="fas fa-rotate-left"></i> Unpay</button>'
+             : '<button class="drawer-btn ok" id="d_pay"><i class="fas fa-check"></i> Mark paid</button>');
+  } else {
+    foot = '<button class="drawer-btn danger" id="d_delete"><i class="fas fa-trash"></i> Delete</button>' +
+           '<button class="drawer-btn" id="d_reopen"><i class="fas fa-rotate-left"></i> Reopen as draft</button>';
+  }
+  drawerFoot.innerHTML = foot;
+
+  const wire = (id, fn) => { const el = document.getElementById(id); if (el) addListener(el, 'click', fn); };
+
+  wire('d_edit', () => { closeDrawer(); openModal(po); });
+  wire('d_delete', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
+    if (!confirm('Delete ' + (po.number || 'this PO') + '?')) return;
+    try {
+      await remove(ref(db, PATHS.purchases + '/' + po._key));
+      await addAudit({ module: 'eph', action: 'po.deleted', detail: 'Deleted ' + (po.number || ''), reference: po.number || null });
+      toast('PO deleted'); closeDrawer();
+    } catch(e){ toast('Could not delete'); }
+  });
+  wire('d_order', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
+    try {
+      await update(ref(db, PATHS.purchases + '/' + po._key), { status: 'ordered' });
+      await addAudit({ module: 'eph', action: 'po.ordered', detail: 'Marked ordered ' + (po.number || ''), reference: po.number || null });
+      toast('PO marked ordered'); closeDrawer();
+    } catch(e){ toast('Could not update'); }
+  });
+  wire('d_cancel', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
+    try {
+      await update(ref(db, PATHS.purchases + '/' + po._key), { status: 'cancelled', cancelledAt: Date.now() });
+      await addAudit({ module: 'eph', action: 'po.cancelled', detail: 'Cancelled ' + (po.number || ''), reference: po.number || null });
+      toast('PO cancelled'); closeDrawer();
+    } catch(e){ toast('Could not cancel'); }
+  });
+  wire('d_reopen', async () => {
+    if (!currentUserObj){ toast('Not signed in yet'); return; }
+    try {
+      await update(ref(db, PATHS.purchases + '/' + po._key), { status: 'draft' });
+      await addAudit({ module: 'eph', action: 'po.reopened', detail: 'Reopened as draft ' + (po.number || ''), reference: po.number || null });
+      toast('PO reopened as draft'); closeDrawer();
+    } catch(e){ toast('Could not reopen'); }
+  });
+  wire('d_pay', async () => { await handlePay(po._key, true); closeDrawer(); });
+  wire('d_unpay', async () => { await handlePay(po._key, false); closeDrawer(); });
+  wire('d_receive', () => openReceiveForm(po));
+
+  // approve/reject
+  const approveBtn = document.getElementById('d_approve');
+  const rejectBtn = document.getElementById('d_reject');
+  if (approveBtn && ap){
+    addListener(approveBtn, 'click', async () => {
+      try {
+        await decideApproval(ap._key, 'approved');
+        await addAudit({ module: 'eph', action: 'approval.approved', detail: 'Approved ' + (ap.title || po.number), reference: po.number || null });
+        toast('Approved'); closeDrawer();
+      } catch(e){ toast('Could not approve'); }
+    });
+  }
+  if (rejectBtn && ap){
+    addListener(rejectBtn, 'click', async () => {
+      try {
+        await decideApproval(ap._key, 'rejected');
+        await addAudit({ module: 'eph', action: 'approval.rejected', detail: 'Rejected ' + (ap.title || po.number), reference: po.number || null });
+        toast('Rejected'); closeDrawer();
+      } catch(e){ toast('Could not reject'); }
+    });
+  }
+
+  // Timeline
+  const timelineEl = document.getElementById('d_timeline');
+  if (auditUnsub){ try { auditUnsub(); } catch(e){} auditUnsub = null; }
+  if (po.number){
+    auditUnsub = subscribeAuditForRef(po.number, items => {
+      if (!timelineEl) return;
+      if (!items || !items.length){
+        timelineEl.innerHTML = '<div class="timeline-empty">No activity recorded for this PO yet.</div>';
+        return;
+      }
+      timelineEl.innerHTML = items.map(it =>
+        '<div class="timeline-item">' +
+          '<div class="t-when">' + escapeHtml(relTime(it.at)) + '</div>' +
+          '<div class="t-what"><b>' + escapeHtml(it.action || 'updated') + '</b>' +
+            (it.detail ? ' — ' + escapeHtml(it.detail) : '') + '</div>' +
+          (it.byEmail ? '<div class="t-by">by ' + escapeHtml(it.byEmail) + '</div>' : '') +
+        '</div>'
+      ).join('');
+    });
+  } else {
+    if (timelineEl) timelineEl.innerHTML = '<div class="timeline-empty">No PO number — no timeline.</div>';
+  }
+}
+
+function kv(label, value, mono, raw){
+  if (raw) return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v">' + value + '</div></div>';
+  return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v' + (mono ? ' mono' : '') + '">' + escapeHtml(value == null ? '—' : value) + '</div></div>';
+}
+
+function closeDrawer(){
+  openKey = null;
+  drawer.classList.remove('open');
+  drawerBackdrop.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
+  drawerBackdrop.setAttribute('aria-hidden', 'true');
+  if (auditUnsub){ try { auditUnsub(); } catch(e){} auditUnsub = null; }
+}
+addListener(document.getElementById('drawerClose'), 'click', closeDrawer);
+addListener(drawerBackdrop, 'click', closeDrawer);
+addListener(document, 'keydown', e => {
+  if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+  if (e.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
+});
+
+/* ============ DIAGNOSTIC ============ */
+console.log('[PurchaseOrders] boot', {
+  hasRequireAuth: typeof requireAuth,
+  hasAuth: !!auth,
+  hasDb: !!db,
+  purchasesPath: PATHS.purchases,
+  suppliersPath: PATHS.suppliers
+});
+</script>
+</body>
+</html>
