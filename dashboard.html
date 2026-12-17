@@ -107,7 +107,7 @@
   .section-title h3{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:#fff;letter-spacing:.3px}
   .section-title .line{flex:1;height:1px;background:linear-gradient(90deg,rgba(245,196,81,.25),transparent)}
 
-  .modules{display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:14px;margin-bottom:14px;perspective:1400px}
+  .modules{display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:14px;margin-bottom:28px;perspective:1400px}
 
   .module{
     position:relative;display:flex;flex-direction:column;
@@ -120,7 +120,7 @@
     -webkit-tap-highlight-color:transparent;transform-style:preserve-3d;
     transition:transform .45s cubic-bezier(.2,.7,.2,1), box-shadow .45s, border-color .45s;
     animation:moduleFloat 9s ease-in-out infinite, moduleEnter .7s cubic-bezier(.2,.7,.2,1) both;
-    will-change:transform;min-height:160px;
+    will-change:transform;min-height:170px;
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .module{background:linear-gradient(160deg,rgba(22,22,24,.96),rgba(10,10,12,.98))} }
   .module:nth-child(1){animation-delay:0s, .05s}
@@ -154,8 +154,9 @@
   .module:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
   .module:active{transform:translate3d(0,-4px,0) scale(.99);transition-duration:.12s}
 
-  .m-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:relative;z-index:2}
-  .m-icon{width:40px;height:40px;border-radius:11px;flex-shrink:0;display:grid;place-items:center;
+  /* Module head: full name dominant, code small */
+  .m-head{display:flex;align-items:center;gap:11px;margin-bottom:12px;position:relative;z-index:2}
+  .m-icon{width:42px;height:42px;border-radius:11px;flex-shrink:0;display:grid;place-items:center;
     background:linear-gradient(145deg,rgba(245,196,81,.24),rgba(201,150,46,.08));
     border:1px solid rgba(245,196,81,.45);color:var(--gold);font-size:16px;
     box-shadow:0 8px 20px rgba(245,196,81,.22), inset 0 1px 0 rgba(255,255,255,.15);
@@ -168,9 +169,21 @@
   .module.tone-emh .m-icon{background:linear-gradient(145deg,rgba(180,140,255,.24),rgba(120,90,200,.08));border-color:rgba(180,140,255,.45);color:#c3a3ff}
   .module.tone-prh .m-icon{background:linear-gradient(145deg,rgba(255,107,107,.24),rgba(190,70,70,.08));border-color:rgba(255,107,107,.45);color:#ff8c8c}
 
-  .m-code{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;letter-spacing:1.2px;line-height:1;
-    background:linear-gradient(180deg,#fff 0%,var(--gold) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .m-name{font-size:10.5px;color:rgba(244,241,234,.65);font-weight:500;letter-spacing:.3px;margin-top:1px}
+  .m-titles{min-width:0}
+  .m-title-row{display:flex;align-items:center;gap:7px;min-width:0}
+  .m-name{
+    font-family:'Cormorant Garamond',serif;
+    font-size:18px;font-weight:700;letter-spacing:.3px;line-height:1.05;
+    color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .m-code{
+    font-size:8.5px;font-weight:700;letter-spacing:1px;line-height:1;
+    padding:3px 6px;border-radius:5px;flex-shrink:0;
+    background:rgba(245,196,81,.14);border:1px solid rgba(245,196,81,.38);
+    color:var(--gold);font-family:'Inter',sans-serif;
+    text-transform:uppercase;
+  }
+  .m-sub{font-size:9.5px;color:rgba(244,241,234,.45);letter-spacing:.3px;margin-top:3px}
 
   .m-desc{font-size:10.5px;color:rgba(244,241,234,.45);line-height:1.55;position:relative;z-index:2;flex:1}
 
@@ -189,6 +202,69 @@
     opacity:0;transform:scale(.7);transition:opacity .3s, transform .3s}
   .m-badge.show{opacity:1;transform:scale(1)}
   .m-badge.red{background:#ff8c8c;box-shadow:0 4px 12px rgba(255,107,107,.5)}
+
+  /* ============ TOOLS ============ */
+  .tools{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
+    gap:11px;
+  }
+  .tool{
+    position:relative;display:flex;align-items:center;gap:12px;
+    padding:12px 14px;border-radius:14px;
+    background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012) 55%,rgba(245,196,81,.025));
+    border:1px solid rgba(255,255,255,.08);
+    backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);
+    box-shadow:0 10px 26px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.05);
+    color:inherit;text-decoration:none;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .3s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .3s, background .3s;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .tool{background:linear-gradient(160deg,rgba(18,18,20,.96),rgba(10,10,12,.98))}
+  }
+  .tool:hover{
+    transform:translate3d(0,-4px,0);
+    border-color:rgba(245,196,81,.45);
+    box-shadow:0 18px 40px rgba(0,0,0,.5), 0 0 26px rgba(245,196,81,.14);
+    background:linear-gradient(160deg,rgba(245,196,81,.07),rgba(255,255,255,.012) 55%,rgba(245,196,81,.04));
+  }
+  .tool:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  .tool:active{transform:translate3d(0,-1px,0) scale(.99);transition-duration:.12s}
+
+  .tool-ic{
+    width:34px;height:34px;border-radius:9px;flex-shrink:0;
+    display:grid;place-items:center;
+    background:rgba(245,196,81,.09);
+    border:1px solid rgba(245,196,81,.25);
+    color:var(--gold);font-size:13px;
+    transition:transform .3s cubic-bezier(.3,1.4,.5,1), background .3s, border-color .3s;
+  }
+  .tool:hover .tool-ic{
+    transform:scale(1.1) rotate(-4deg);
+    background:rgba(245,196,81,.16);
+    border-color:rgba(245,196,81,.5);
+  }
+  .tool-meta{min-width:0;flex:1}
+  .tool-name{
+    font-size:12px;font-weight:600;color:#fff;letter-spacing:.1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .tool-sub{
+    font-size:9.5px;color:rgba(244,241,234,.42);letter-spacing:.2px;margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .tool-go{
+    width:24px;height:24px;border-radius:7px;flex-shrink:0;
+    display:grid;place-items:center;
+    color:rgba(245,196,81,.55);font-size:9px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+    transition:all .3s;
+  }
+  .tool:hover .tool-go{
+    color:var(--gold);background:rgba(245,196,81,.14);border-color:rgba(245,196,81,.4);
+    transform:translateX(2px);
+  }
 
   .panels{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
   .panel-card{position:relative;padding:18px 18px 14px;border-radius:20px;
@@ -253,14 +329,20 @@
     .stat{padding:13px 14px}
     .stat .s-val{font-size:22px}
     .modules{grid-template-columns:repeat(2, minmax(0, 1fr));gap:11px}
-    .module{padding:13px 13px 11px;min-height:140px}
-    .m-code{font-size:19px}
-    .m-icon{width:34px;height:34px;font-size:14px}
+    .module{padding:13px 13px 11px;min-height:150px}
+    .m-name{font-size:16px}
+    .m-icon{width:36px;height:36px;font-size:14px}
     .panel-card{padding:15px 14px 12px}
+    .tools{grid-template-columns:1fr 1fr;gap:9px}
+    .tool{padding:10px 11px;gap:9px}
+    .tool-ic{width:30px;height:30px;font-size:12px}
+    .tool-name{font-size:11px}
+    .tool-sub{display:none}
   }
   @media (max-width:480px){
     .stats{grid-template-columns:1fr}
     .modules{grid-template-columns:1fr}
+    .tools{grid-template-columns:1fr}
     .tb-title h1{font-size:17px}
   }
   @media (prefers-reduced-motion:reduce){
@@ -358,21 +440,48 @@
   <section class="modules" aria-label="Operations modules">
     <a class="module tone-efh" href="efh.html" data-module="efh">
       <span class="spot" aria-hidden="true"></span>
-      <div class="m-head"><div class="m-icon"><i class="fas fa-coins"></i></div><div><div class="m-code">EFH</div><div class="m-name">Finance Hub</div></div></div>
+      <div class="m-head">
+        <div class="m-icon"><i class="fas fa-coins"></i></div>
+        <div class="m-titles">
+          <div class="m-title-row">
+            <span class="m-name">Finance Hub</span>
+            <span class="m-code">EFH</span>
+          </div>
+          <div class="m-sub">Treasury · Ledger · AR/AP</div>
+        </div>
+      </div>
       <div class="m-desc">Treasury, receivables, payables and the central ledger.</div>
       <div class="m-foot"><span class="m-status"><span class="dot"></span> Operational</span><span class="m-go">Open <i class="fas fa-arrow-right"></i></span></div>
     </a>
 
     <a class="module tone-esh" href="esh.html" data-module="esh">
       <span class="spot" aria-hidden="true"></span>
-      <div class="m-head"><div class="m-icon"><i class="fas fa-chart-line"></i></div><div><div class="m-code">ESH</div><div class="m-name">Sales Hub</div></div></div>
+      <div class="m-head">
+        <div class="m-icon"><i class="fas fa-chart-line"></i></div>
+        <div class="m-titles">
+          <div class="m-title-row">
+            <span class="m-name">Sales Hub</span>
+            <span class="m-code">ESH</span>
+          </div>
+          <div class="m-sub">Orders · Customers · Revenue</div>
+        </div>
+      </div>
       <div class="m-desc">Orders, customers, invoices and revenue generation.</div>
       <div class="m-foot"><span class="m-status"><span class="dot"></span> Operational</span><span class="m-go">Open <i class="fas fa-arrow-right"></i></span></div>
     </a>
 
     <a class="module tone-eph" href="eph.html" data-module="eph">
       <span class="spot" aria-hidden="true"></span>
-      <div class="m-head"><div class="m-icon"><i class="fas fa-cart-shopping"></i></div><div><div class="m-code">EPH</div><div class="m-name">Procurement Hub</div></div></div>
+      <div class="m-head">
+        <div class="m-icon"><i class="fas fa-cart-shopping"></i></div>
+        <div class="m-titles">
+          <div class="m-title-row">
+            <span class="m-name">Procurement Hub</span>
+            <span class="m-code">EPH</span>
+          </div>
+          <div class="m-sub">Suppliers · POs · Sourcing</div>
+        </div>
+      </div>
       <div class="m-desc">Suppliers, purchase orders and sourcing.</div>
       <div class="m-foot"><span class="m-status"><span class="dot"></span> Operational</span><span class="m-go">Open <i class="fas fa-arrow-right"></i></span></div>
     </a>
@@ -380,7 +489,16 @@
     <a class="module tone-erh" href="erh.html" data-module="erh">
       <span class="spot" aria-hidden="true"></span>
       <span class="m-badge" id="badge-erh" title="Reorder alerts">0</span>
-      <div class="m-head"><div class="m-icon"><i class="fas fa-warehouse"></i></div><div><div class="m-code">ERH</div><div class="m-name">Resource Hub</div></div></div>
+      <div class="m-head">
+        <div class="m-icon"><i class="fas fa-warehouse"></i></div>
+        <div class="m-titles">
+          <div class="m-title-row">
+            <span class="m-name">Resource Hub</span>
+            <span class="m-code">ERH</span>
+          </div>
+          <div class="m-sub">Inventory · Stock · Reorder</div>
+        </div>
+      </div>
       <div class="m-desc">Inventory, stock ledger, adjustments and reorder alerts.</div>
       <div class="m-foot"><span class="m-status"><span class="dot"></span> Operational</span><span class="m-go">Open <i class="fas fa-arrow-right"></i></span></div>
     </a>
@@ -388,14 +506,32 @@
     <a class="module tone-prh" href="prh.html" data-module="prh">
       <span class="spot" aria-hidden="true"></span>
       <span class="m-badge" id="badge-prh" title="Pending production requests">0</span>
-      <div class="m-head"><div class="m-icon"><i class="fas fa-industry"></i></div><div><div class="m-code">PRH</div><div class="m-name">Production Hub</div></div></div>
+      <div class="m-head">
+        <div class="m-icon"><i class="fas fa-industry"></i></div>
+        <div class="m-titles">
+          <div class="m-title-row">
+            <span class="m-name">Production Hub</span>
+            <span class="m-code">PRH</span>
+          </div>
+          <div class="m-sub">BOM · Work Orders · Cost</div>
+        </div>
+      </div>
       <div class="m-desc">BOM, Work Orders, material issue and production cost.</div>
       <div class="m-foot"><span class="m-status"><span class="dot"></span> Operational</span><span class="m-go">Open <i class="fas fa-arrow-right"></i></span></div>
     </a>
 
     <a class="module tone-elh" href="elh.html" data-module="elh">
       <span class="spot" aria-hidden="true"></span>
-      <div class="m-head"><div class="m-icon"><i class="fas fa-truck-fast"></i></div><div><div class="m-code">ELH</div><div class="m-name">Logistics Hub</div></div></div>
+      <div class="m-head">
+        <div class="m-icon"><i class="fas fa-truck-fast"></i></div>
+        <div class="m-titles">
+          <div class="m-title-row">
+            <span class="m-name">Logistics Hub</span>
+            <span class="m-code">ELH</span>
+          </div>
+          <div class="m-sub">Shipments · Carriers · Cost</div>
+        </div>
+      </div>
       <div class="m-desc">Shipments, deliveries, carriers and transport cost.</div>
       <div class="m-foot"><span class="m-status"><span class="dot"></span> Operational</span><span class="m-go">Open <i class="fas fa-arrow-right"></i></span></div>
     </a>
@@ -403,13 +539,117 @@
     <a class="module tone-emh" href="emh.html" data-module="emh">
       <span class="spot" aria-hidden="true"></span>
       <span class="m-badge" id="badge-emh" title="Pending approvals">0</span>
-      <div class="m-head"><div class="m-icon"><i class="fas fa-user-tie"></i></div><div><div class="m-code">EMH</div><div class="m-name">Management Hub</div></div></div>
+      <div class="m-head">
+        <div class="m-icon"><i class="fas fa-user-tie"></i></div>
+        <div class="m-titles">
+          <div class="m-title-row">
+            <span class="m-name">Management Hub</span>
+            <span class="m-code">EMH</span>
+          </div>
+          <div class="m-sub">Approvals · KPIs · Audit</div>
+        </div>
+      </div>
       <div class="m-desc">Approvals, org KPIs, audit timeline and oversight.</div>
       <div class="m-foot"><span class="m-status"><span class="dot"></span> Operational</span><span class="m-go">Open <i class="fas fa-arrow-right"></i></span></div>
     </a>
   </section>
 
-  <div class="panels">
+  <!-- ============ TOOLS ============ -->
+  <div class="section-title"><h3>Tools</h3><div class="line"></div></div>
+
+  <section class="tools" aria-label="Tools">
+    <a class="tool" href="tools/transfer-orders.html">
+      <div class="tool-ic"><i class="fas fa-right-left"></i></div>
+      <div class="tool-meta">
+        <div class="tool-name">Transfer Orders</div>
+        <div class="tool-sub">Move stock between locations</div>
+      </div>
+      <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
+    </a>
+
+    <a class="tool" href="tools/invoice-management.html">
+      <div class="tool-ic"><i class="fas fa-file-invoice-dollar"></i></div>
+      <div class="tool-meta">
+        <div class="tool-name">Invoice Management</div>
+        <div class="tool-sub">Create, send & track invoices</div>
+      </div>
+      <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
+    </a>
+
+    <a class="tool" href="tools/shipment-overview.html">
+      <div class="tool-ic"><i class="fas fa-truck-ramp-box"></i></div>
+      <div class="tool-meta">
+        <div class="tool-name">Shipment Overview</div>
+        <div class="tool-sub">All shipments in one view</div>
+      </div>
+      <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
+    </a>
+
+    <a class="tool" href="tools/product-information.html">
+      <div class="tool-ic"><i class="fas fa-barcode"></i></div>
+      <div class="tool-meta">
+        <div class="tool-name">Product Information Management</div>
+        <div class="tool-sub">Catalog, SKUs & attributes</div>
+      </div>
+      <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
+    </a>
+
+    <a class="tool" href="tools/purchase-orders.html">
+      <div class="tool-ic"><i class="fas fa-file-signature"></i></div>
+      <div class="tool-meta">
+        <div class="tool-name">Purchase Orders</div>
+        <div class="tool-sub">Raise & track supplier POs</div>
+      </div>
+      <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
+    </a>
+
+    <a class="tool" href="tools/warehouse-management.html">
+      <div class="tool-ic"><i class="fas fa-warehouse"></i></div>
+      <div class="tool-meta">
+        <div class="tool-name">Warehouse Management</div>
+        <div class="tool-sub">Bins, zones & picking</div>
+      </div>
+      <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
+    </a>
+
+    <a class="tool" href="tools/project-management.html">
+      <div class="tool-ic"><i class="fas fa-diagram-project"></i></div>
+      <div class="tool-meta">
+        <div class="tool-name">Project Management</div>
+        <div class="tool-sub">Plans, tasks & milestones</div>
+      </div>
+      <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
+    </a>
+
+    <a class="tool" href="tools/downloads-uploads.html">
+      <div class="tool-ic"><i class="fas fa-cloud-arrow-down"></i></div>
+      <div class="tool-meta">
+        <div class="tool-name">Downloads and Uploads</div>
+        <div class="tool-sub">File transfers & exports</div>
+      </div>
+      <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
+    </a>
+
+    <a class="tool" href="tools/intranet.html">
+      <div class="tool-ic"><i class="fas fa-building-user"></i></div>
+      <div class="tool-meta">
+        <div class="tool-name">Intranet</div>
+        <div class="tool-sub">Internal news & resources</div>
+      </div>
+      <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
+    </a>
+
+    <a class="tool" href="tools/operations-analytics.html">
+      <div class="tool-ic"><i class="fas fa-chart-column"></i></div>
+      <div class="tool-meta">
+        <div class="tool-name">Operations Analytics</div>
+        <div class="tool-sub">KPIs, trends & reports</div>
+      </div>
+      <div class="tool-go"><i class="fas fa-arrow-right"></i></div>
+    </a>
+  </section>
+
+  <div class="panels" style="margin-top:28px">
     <div class="panel-card">
       <div class="panel-head"><h4><i class="fas fa-location-dot"></i> Locations</h4><span class="count" id="locCount">0 active</span></div>
       <div class="loc-list" id="locList">
@@ -720,7 +960,6 @@ const safeNum = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
     return Object.keys(v).map(function(k){ var o = v[k] || {}; o._key = k; return o; });
   }
 
-  /* Subscribe to each path and recompute KPIs */
   function subData(path, key){
     try {
       var unsub = onValue(ref(db, path), function(snap){
@@ -740,21 +979,16 @@ const safeNum = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
   subData(P.approvals, 'approvals');
   subData(P.shipments, 'shipments');
   subData(P.stats, 'statsNode');
-
-  /* Also subscribe to transactions for throughput trend (optional) — light */
   subData(`${ROOT}/shared/transactions`, 'transactions');
 
-  /* ---------- computed KPIs ---------- */
   function recomputeLiveKPIs(){
     var now = new Date();
     var dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 
-    // Active users
     var presenceArr = itemsFromObj(liveData.presence);
     var online = presenceArr.filter(function(p){ return p && p.online === true; }).length;
     setText('statActiveUsers', String(online));
 
-    // Open orders
     var ordersArr = itemsFromObj(liveData.orders);
     var openOrders = ordersArr.filter(function(o){
       var st = (o.status || 'open').toString().toLowerCase();
@@ -762,11 +996,9 @@ const safeNum = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
     }).length;
     setText('statOpenOrders', String(openOrders));
 
-    // SLA — use dashboard/stats if set, otherwise leave dash
     var sla = liveData.statsNode && liveData.statsNode.slaPercent;
     setText('statSla', sla != null ? sla + '%' : '—');
 
-    // Throughput today — completed work orders + delivered shipments today
     var workOrdersArr = itemsFromObj(liveData.workOrders);
     var shipmentsArr = itemsFromObj(liveData.shipments);
     var wosToday = workOrdersArr.filter(function(w){
@@ -777,7 +1009,6 @@ const safeNum = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
     }).length;
     setText('statThroughput', String(wosToday + shipsToday));
 
-    // Badges
     var reorder = itemsFromObj(liveData.inventory).filter(function(i){
       return safeNum(i.quantity) <= safeNum(i.reorderLevel) && safeNum(i.reorderLevel) > 0;
     }).length;
@@ -793,12 +1024,9 @@ const safeNum = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
     }).length;
     setBadge('badge-emh', apprPending, true);
 
-    // Notification badge — approvals + pending production requests
     var notifTotal = apprPending + prodReqPending;
     setText('notifBadge', String(notifTotal));
 
-    // Sparklines: open orders last 7 days (computed from created dates),
-    // throughput last 7 days (WO completed + shipments delivered)
     drawOrderSpark(ordersArr);
     drawThroughputSpark(workOrdersArr, shipmentsArr);
   }
@@ -816,7 +1044,6 @@ const safeNum = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
   }
 
   function drawOrderSpark(orders){
-    // Count orders opened per day for last 7 days
     var days = [];
     var now = new Date();
     for (var d = 6; d >= 0; d--){
