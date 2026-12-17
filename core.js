@@ -16,7 +16,7 @@ export const MODULES = {
   esh: { code: 'ESH', name: 'Sales Hub',       icon: 'fa-chart-line',     href: 'esh.html', tone: 'green'  },
   emh: { code: 'EMH', name: 'Management Hub',  icon: 'fa-user-tie',       href: 'emh.html', tone: 'purple' },
   eph: { code: 'EPH', name: 'Procurement Hub', icon: 'fa-cart-shopping',  href: 'eph.html', tone: 'orange' },
-  dashborard: { code: 'Dashboard', name: 'Dashboard', icon: 'fa-icon-dashboard',  href: 'dashboard.html', tone: 'orange' },
+  dashborard: { code: 'Dashboard', name: 'Dashboard', icon: 'fa-dashboard',  href: 'dashboard.html', tone: 'orange' },
   prh: { code: 'PRH', name: 'Production Hub',  icon: 'fa-industry',       href: 'prh.html', tone: 'red'    }
 };
 
