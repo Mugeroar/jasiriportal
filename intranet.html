@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jasiri Portal — Intranet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root{
+    --gold:#F5C451; --gold-2:#C9962E; --gold-3:#8A6A1E;
+    --ink:#060607; --text:#F4F1EA; --muted:rgba(244,241,234,0.55);
+    --ok:#3ddc84; --warn:#f5b942; --bad:#ff6b6b; --teal:#5fd9c2; --orange:#ffb066;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--ink);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+  input,button,textarea,select{user-select:text;font-family:inherit}
+  button{font-family:inherit}
+
+  .bg{position:fixed;inset:0;z-index:0;overflow:hidden;
+    background:radial-gradient(1200px 700px at 15% 10%, rgba(95,217,194,0.08), transparent 55%),
+               radial-gradient(1000px 800px at 88% 90%, rgba(201,150,46,0.07), transparent 55%),
+               radial-gradient(900px 900px at 50% 50%, #0e0e10, #040405 72%);
+    contain:strict}
+  .bg::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 85% 75% at 50% 50%, transparent 45%, rgba(0,0,0,.55) 100%)}
+  .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;mix-blend-mode:screen;animation:drift 30s ease-in-out infinite;will-change:transform}
+  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(95,217,194,.22),transparent 70%);top:-10%;left:-8%}
+  .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.22),transparent 70%);bottom:-16%;right:-10%;animation-delay:-10s}
+  .orb.o3{width:340px;height:340px;background:radial-gradient(circle,rgba(255,255,255,.07),transparent 70%);top:42%;left:50%;animation-duration:24s;animation-delay:-4s}
+  @keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}33%{transform:translate3d(40px,-30px,0) scale(1.06)}66%{transform:translate3d(-30px,24px,0) scale(.96)}}
+  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.5;display:block}
+  .grid-floor{position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(245,196,81,.03) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(245,196,81,.03) 1px,transparent 1px);
+    background-size:72px 72px;
+    mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
+    -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
+    animation:gridPan 55s linear infinite;contain:layout paint}
+  @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
+
+  .topbar{
+    position:sticky;top:0;z-index:40;
+    display:flex;align-items:center;gap:14px;
+    padding:12px 22px;
+    background:rgba(10,10,12,.6);
+    border-bottom:1px solid rgba(95,217,194,.18);
+    backdrop-filter:blur(18px) saturate(150%);
+    -webkit-backdrop-filter:blur(18px) saturate(150%);
+    min-width:0;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .topbar{background:rgba(10,10,12,.94)}
+  }
+  .tb-brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .tb-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;box-shadow:0 6px 18px rgba(245,196,81,.4), inset 0 1px 0 rgba(255,255,255,.6)}
+  .tb-mark i{font-size:15px;color:#0a0a0a}
+  .tb-title{line-height:1}
+  .tb-title h1{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:1.5px;line-height:1;background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tb-title span{font-size:7px;letter-spacing:3.5px;color:var(--muted);display:block;margin-top:3px}
+
+  .tb-nav{
+    display:flex;align-items:center;gap:6px;
+    flex:1 1 auto;min-width:0;
+    overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:none;
+    padding:2px 2px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .tb-nav::-webkit-scrollbar{display:none}
+  .tb-nav-link{
+    display:inline-flex;align-items:center;gap:6px;flex-shrink:0;
+    padding:6px 10px;border-radius:9px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+    color:rgba(244,241,234,.6);font-size:10.5px;font-weight:600;letter-spacing:.3px;
+    text-decoration:none;transition:all .25s;white-space:nowrap;
+  }
+  .tb-nav-link i{font-size:11px;color:rgba(245,196,81,.7)}
+  .tb-nav-link:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.35);color:#fff}
+  .tb-nav-link.active{background:rgba(95,217,194,.14);border-color:rgba(95,217,194,.55);color:var(--teal)}
+  .tb-nav-link.active i{color:var(--teal)}
+
+  .tb-right{display:flex;align-items:center;gap:10px;flex-shrink:0;margin-left:auto}
+  .tb-clock{font-size:11px;color:rgba(244,241,234,.55);letter-spacing:.4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tb-user{display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  .tb-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;font-size:10px;font-weight:700;color:#0a0a0a}
+  .tb-user-meta{line-height:1.15}
+  .tb-user-meta b{font-size:11px;font-weight:600;color:#fff;display:block}
+  .tb-user-meta span{font-size:9px;color:var(--gold);letter-spacing:.4px}
+  .tb-signout{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:rgba(244,241,234,.6);font-size:12px;cursor:pointer;display:grid;place-items:center;transition:all .25s}
+  .tb-signout:hover{background:rgba(255,80,80,.12);border-color:rgba(255,80,80,.4);color:#ff8c8c}
+
+  .main{position:relative;z-index:5;max-width:1440px;margin:0 auto;padding:22px 22px 60px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;position:relative}
+  .page-head::before{content:"";position:absolute;left:-30px;top:-30px;width:340px;height:130px;background:radial-gradient(ellipse at 30% 40%, rgba(95,217,194,.10), transparent 70%);pointer-events:none;z-index:-1}
+  .page-head h2{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1.1;color:#fff}
+  .page-head h2 span{background:linear-gradient(120deg,#fff 20%,var(--teal) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .page-head p{font-size:12px;color:var(--muted);margin-top:4px;font-weight:300}
+  .head-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .live-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35);color:#b3ffcf;font-size:10.5px;font-weight:600;letter-spacing:.3px}
+  .live-pill .dot{width:6px;height:6px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite}
+  @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .kpi{position:relative;padding:16px 18px 14px;border-radius:16px;
+    background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 55%,rgba(95,217,194,.03));
+    border:1px solid rgba(95,217,194,.18);
+    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+    box-shadow:0 16px 44px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    overflow:hidden;transition:transform .3s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .3s}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .kpi{background:rgba(16,16,18,.94)} }
+  .kpi:hover{transform:translateY(-3px);border-color:rgba(95,217,194,.4);box-shadow:0 22px 54px rgba(0,0,0,.55), 0 0 30px rgba(95,217,194,.10)}
+  .kpi .k-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .kpi .k-label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(95,217,194,.85);font-weight:600}
+  .kpi .k-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(95,217,194,.10);border:1px solid rgba(95,217,194,.25);color:var(--teal);font-size:12px}
+  .kpi .k-val{font-size:24px;font-weight:800;color:#fff;letter-spacing:-.7px;line-height:1;font-variant-numeric:tabular-nums}
+  .kpi .k-sub{font-size:10px;color:rgba(244,241,234,.45);margin-top:6px}
+
+  .panel{position:relative;padding:18px 18px 14px;border-radius:20px;
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 55%,rgba(95,217,194,.03));
+    border:1px solid rgba(95,217,194,.18);
+    backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+    box-shadow:0 22px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
+    overflow:hidden;margin-bottom:16px}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .panel{background:rgba(16,16,18,.94)} }
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+  .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:#fff;letter-spacing:.3px;display:flex;align-items:center;gap:9px}
+  .panel-head h4 i{color:var(--teal);font-size:14px}
+  .panel-head .count{font-size:10px;padding:3px 9px;border-radius:999px;background:rgba(95,217,194,.12);border:1px solid rgba(95,217,194,.35);color:var(--teal);font-weight:600;letter-spacing:.3px}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+
+  .table-wrap{position:relative;overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.18)}
+  .table-wrap::-webkit-scrollbar{height:8px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(95,217,194,.3);border-radius:4px}
+  table.data{width:100%;border-collapse:collapse;font-size:11.5px;color:rgba(244,241,234,.85)}
+  table.data thead th{
+    text-align:left;padding:10px 12px;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;
+    color:rgba(95,217,194,.85);font-weight:700;border-bottom:1px solid rgba(95,217,194,.18);
+    background:rgba(255,255,255,.02);white-space:nowrap;
+  }
+  table.data tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:background .2s}
+  table.data tbody tr:hover{background:rgba(95,217,194,.06)}
+  table.data tbody tr:last-child{border-bottom:none}
+  table.data tbody td{padding:9px 12px;white-space:nowrap;vertical-align:middle}
+  table.data tbody td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#fff}
+  table.data tbody td.wrap{white-space:normal;max-width:280px;line-height:1.4}
+  table.data tbody td.low{color:#ff8c8c;font-weight:700}
+
+  .status-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+  .status-badge.ok{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
+  .status-badge.low{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
+  .status-badge.warn{background:rgba(245,185,66,.14);color:#f5b942;border:1px solid rgba(245,185,66,.4)}
+  .status-badge.info{background:rgba(95,217,194,.12);color:#5fd9c2;border:1px solid rgba(95,217,194,.35)}
+  .status-badge.neutral{background:rgba(255,255,255,.06);color:rgba(244,241,234,.7);border:1px solid rgba(255,255,255,.15)}
+
+  .loc-pill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:rgba(244,241,234,.85)}
+  .loc-pill i{font-size:9px;color:var(--teal)}
+
+  .empty{padding:24px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6}
+  .empty i{display:block;font-size:20px;color:rgba(95,217,194,.35);margin-bottom:8px}
+
+  .feed-list{display:flex;flex-direction:column;gap:0;max-height:420px;overflow-y:auto;padding-right:4px}
+  .feed-list::-webkit-scrollbar{width:5px}
+  .feed-list::-webkit-scrollbar-thumb{background:rgba(95,217,194,.3);border-radius:3px}
+  .feed-item{display:flex;align-items:flex-start;gap:10px;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.04);font-size:11px}
+  .feed-item:last-child{border-bottom:none}
+  .feed-item .fi-ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:10px;flex-shrink:0;background:rgba(95,217,194,.08);border:1px solid rgba(95,217,194,.22);color:var(--teal)}
+  .feed-item .fi-body{flex:1;min-width:0}
+  .feed-item .fi-what{color:#fff;font-weight:500;line-height:1.4}
+  .feed-item .fi-what b{color:var(--teal);font-weight:600}
+  .feed-item .fi-meta{font-size:9.5px;color:rgba(244,241,234,.45);margin-top:2px}
+  .feed-item .fi-when{font-size:9px;color:rgba(244,241,234,.35);flex-shrink:0}
+
+  .quick-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .quick-link{
+    display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+    color:rgba(244,241,234,.85);text-decoration:none;font-size:11.5px;font-weight:600;
+    transition:all .25s;
+  }
+  .quick-link i{font-size:13px;color:var(--teal)}
+  .quick-link:hover{background:rgba(95,217,194,.10);border-color:rgba(95,217,194,.4);color:#fff;transform:translateY(-1px)}
+
+  .skeleton{height:14px;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.10),rgba(255,255,255,.05));background-size:200% 100%;animation:sk 1.4s ease infinite}
+  @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+  @media (max-width:1100px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid-2{grid-template-columns:1fr}
+  }
+  @media (max-width:900px){
+    .tb-clock{display:none}
+    .tb-user-meta{display:none}
+    .tb-user{padding:4px}
+  }
+  @media (max-width:720px){
+    .topbar{padding:10px 14px;gap:10px}
+    .tb-nav{display:none}
+  }
+  @media (max-width:560px){
+    .main{padding:16px 14px 50px}
+    .page-head h2{font-size:24px}
+    .kpis{grid-template-columns:1fr;gap:10px}
+    .kpi{padding:13px 14px}
+    .kpi .k-val{font-size:21px}
+    .panel{padding:15px 14px 12px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+    .orb{animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <canvas id="constellation"></canvas>
+  <div class="grid-floor"></div>
+</div>
+
+<header class="topbar" id="topbar">
+  <div class="tb-brand">
+    <div class="tb-mark" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
+    <div class="tb-title">
+      <h1>JASIRI</h1>
+      <span>INTRANET · LIVE OVERVIEW</span>
+    </div>
+  </div>
+  <nav class="tb-nav" id="tbNav" aria-label="Modules"></nav>
+  <div class="tb-right">
+    <div class="tb-clock" id="tbClock">—</div>
+    <div class="tb-user">
+      <div class="tb-avatar" id="tbAvatar">—</div>
+      <div class="tb-user-meta">
+        <b id="tbName">—</b>
+        <span id="tbRole">—</span>
+      </div>
+    </div>
+    <button class="tb-signout" id="tbSignout" type="button" aria-label="Sign out" title="Sign out">
+      <i class="fas fa-arrow-right-from-bracket"></i>
+    </button>
+  </div>
+</header>
+
+<main class="main">
+  <div class="page-head">
+    <div>
+      <h2>Operations <span>Intranet</span></h2>
+      <p>Read-only snapshot of inventory, locations, transfers, purchases, approvals and activity</p>
+    </div>
+    <div class="head-meta">
+      <span class="live-pill"><span class="dot"></span> LIVE</span>
+    </div>
+  </div>
+
+  <section class="kpis" aria-label="Operations KPIs">
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Total SKUs</span><div class="k-ic"><i class="fas fa-cubes"></i></div></div>
+      <div class="k-val" id="kpiSkus">—</div>
+      <div class="k-sub" id="kpiSkusSub">in catalog</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Stock Value</span><div class="k-ic"><i class="fas fa-sack-dollar"></i></div></div>
+      <div class="k-val" id="kpiValue">—</div>
+      <div class="k-sub" id="kpiValueSub">at unit cost</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">Open POs</span><div class="k-ic"><i class="fas fa-file-invoice"></i></div></div>
+      <div class="k-val" id="kpiOpenPOs">—</div>
+      <div class="k-sub" id="kpiOpenPOsSub">draft / ordered</div>
+    </div>
+    <div class="kpi">
+      <div class="k-top"><span class="k-label">In Transit</span><div class="k-ic"><i class="fas fa-truck-fast"></i></div></div>
+      <div class="k-val" id="kpiTransit">—</div>
+      <div class="k-sub" id="kpiTransitSub">transfers moving</div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-head">
+        <h4><i class="fas fa-triangle-exclamation"></i> Low stock alerts</h4>
+        <span class="count" id="lowCount">0</span>
+      </div>
+      <div class="table-wrap" id="lowWrap">
+        <table class="data" id="lowTable">
+          <thead><tr><th>SKU</th><th>Name</th><th style="text-align:right">Qty</th><th style="text-align:right">Reorder</th><th>Location</th><th>Status</th></tr></thead>
+          <tbody id="lowBody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="lowEmpty" style="display:none"><i class="fas fa-check-circle"></i>All stock is above reorder levels.</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h4><i class="fas fa-clock-rotate-left"></i> Pending approvals</h4>
+        <span class="count" id="approvalCount">0</span>
+      </div>
+      <div class="table-wrap" id="approvalWrap">
+        <table class="data" id="approvalTable">
+          <thead><tr><th>Title</th><th>Module</th><th>Reference</th><th style="text-align:right">Amount</th><th>When</th></tr></thead>
+          <tbody id="approvalBody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="approvalEmpty" style="display:none"><i class="fas fa-check-circle"></i>Nothing pending approval.</div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-head">
+        <h4><i class="fas fa-right-left"></i> Recent transfers</h4>
+        <span class="count" id="transferCount">0</span>
+      </div>
+      <div class="table-wrap" id="transferWrap">
+        <table class="data" id="transferTable">
+          <thead><tr><th>Number</th><th>From</th><th>To</th><th style="text-align:right">Qty</th><th>Status</th><th>When</th></tr></thead>
+          <tbody id="transferBody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="transferEmpty" style="display:none"><i class="fas fa-right-left"></i>No transfers recorded yet.</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h4><i class="fas fa-file-invoice"></i> Recent purchases</h4>
+        <span class="count" id="purchaseCount">0</span>
+      </div>
+      <div class="table-wrap" id="purchaseWrap">
+        <table class="data" id="purchaseTable">
+          <thead><tr><th>PO #</th><th>Supplier</th><th style="text-align:right">Amount</th><th>Status</th><th>When</th></tr></thead>
+          <tbody id="purchaseBody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="purchaseEmpty" style="display:none"><i class="fas fa-file-invoice"></i>No purchase orders yet.</div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-head">
+        <h4><i class="fas fa-location-dot"></i> Locations</h4>
+        <span class="count" id="locCount">0</span>
+      </div>
+      <div class="table-wrap" id="locWrap">
+        <table class="data" id="locTable">
+          <thead><tr><th>Location</th><th>Status</th><th style="text-align:right">SKUs</th><th style="text-align:right">Units</th></tr></thead>
+          <tbody id="locBody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="locEmpty" style="display:none"><i class="fas fa-location-dot"></i>No locations found.</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h4><i class="fas fa-stream"></i> Live activity</h4>
+        <span class="count" id="feedCount">0</span>
+      </div>
+      <div class="feed-list" id="feedList"><div class="empty"><i class="fas fa-spinner fa-spin"></i>Loading activity…</div></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h4><i class="fas fa-link"></i> Jump to module</h4>
+    </div>
+    <div class="quick-links" id="quickLinks"></div>
+  </section>
+</main>
+
+<script type="module">
+import {
+  PATHS, MODULES, requireAuth, mountConstellation, doSignOut,
+  subscribe, addListener, toast,
+  kesFull, fmtDateTime, relTime, escapeHtml, initialsFrom
+} from '../core.js';
+import { auth, db } from '../firebase-config.js';
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+
+/* ============ STATE (read-only) ============ */
+let currentUserObj = null;
+let currentRole = 'operations';
+let inventory = [];
+let locations = [];
+let dbLocations = [];
+let transfers = [];
+let purchases = [];
+let approvals = [];
+let suppliers = [];
+let movements = [];
+
+const CANONICAL_LOCATIONS = ['nairobi','mombasa','kisumu','eldoret','unassigned'];
+function titleCase(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+function locationLabel(key){
+  if (!key) return '—';
+  const k = String(key).toLowerCase();
+  const hit = dbLocations.find(l => l._key === k);
+  if (hit && hit.name) return hit.name;
+  return titleCase(key);
+}
+function setText(id, v){ const el = document.getElementById(id); if (el) el.textContent = String(v); }
+
+/* ============ BOOT ============ */
+attachStaticListeners();
+mountConstellation('constellation');
+buildTopbar(null, 'operations');
+buildQuickLinks();
+
+/* ---------- READ-ONLY SUBSCRIPTIONS ---------- */
+subscribe(PATHS.inventory, items => {
+  inventory = items.map(i => Object.assign({}, i, {
+    sku: String(i.sku || '').trim(),
+    name: String(i.name || '').trim(),
+    category: String(i.category || '').trim(),
+    quantity: Number(i.quantity) || 0,
+    reorderLevel: Number(i.reorderLevel) || 0,
+    unitCost: Number(i.unitCost) || 0,
+    location: (i.location || 'unassigned').toString().toLowerCase(),
+    updatedAt: i.updatedAt || i.createdAt || 0
+  }));
+  recompute();
+});
+
+subscribe(PATHS.locations, items => {
+  dbLocations = items
+    .filter(l => l && (l.name || l._key))
+    .map(l => ({
+      _key: String(l._key || l.name || '').toLowerCase(),
+      name: String(l.name || l._key || '').trim(),
+      status: (l.status || 'online').toLowerCase()
+    }))
+    .filter(l => l._key)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  rebuildLocationList();
+  renderLocations();
+});
+
+subscribe(PATHS.transfers, items => {
+  transfers = items.map(t => Object.assign({}, t, {
+    createdAt: t.createdAt || 0,
+    status: (t.status || 'draft').toLowerCase(),
+    fromName: t.fromName || locationLabel(t.from),
+    toName: t.toName || locationLabel(t.to),
+    lines: normalizeLines(t.lines)
+  }));
+  renderTransfers();
+});
+
+subscribe(PATHS.purchases, items => {
+  purchases = items.map(p => Object.assign({}, p, {
+    createdAt: p.createdAt || 0,
+    amount: Number(p.amount) || 0,
+    paid: !!p.paid,
+    status: (p.status || 'draft').toLowerCase()
+  }));
+  renderPurchases();
+});
+
+subscribe(PATHS.approvals, items => {
+  approvals = items.map(a => Object.assign({}, a, {
+    status: (a.status || 'pending').toLowerCase(),
+    createdAt: a.createdAt || 0,
+    amount: Number(a.amount) || 0
+  }));
+  renderApprovals();
+});
+
+subscribe(PATHS.suppliers, items => {
+  suppliers = items.map(s => Object.assign({}, s, { name: String(s.name || '').trim() }));
+});
+
+/* stock movements (audit-ish feed) — optional path; ignored if absent */
+try {
+  if (PATHS.stockMovements){
+    subscribe(PATHS.stockMovements, items => {
+      movements = items.map(m => Object.assign({}, m, {
+        qty: Number(m.qty) || 0,
+        at: m.at || m.createdAt || 0
+      }));
+      renderFeed();
+    });
+  }
+} catch(e){}
+
+/* audit feed — optional path; ignored if absent */
+let auditFeed = [];
+try {
+  if (PATHS.audit){
+    subscribe(PATHS.audit, items => {
+      auditFeed = items.map(a => Object.assign({}, a, { at: a.at || a.createdAt || 0 }));
+      renderFeed();
+    });
+  }
+} catch(e){}
+
+/* ============ AUTH ============ */
+let authResolved = false;
+function onUserReady(user, role){
+  if (authResolved) return;
+  authResolved = true;
+  currentUserObj = user || null;
+  currentRole = role || 'operations';
+  buildTopbar(user, currentRole);
+  window.__intranetReady = true;
+}
+try { requireAuth((user, role) => onUserReady(user, role)); }
+catch(e){ console.warn('[intranet] requireAuth threw, falling back', e); }
+setTimeout(() => {
+  if (authResolved) return;
+  onAuthStateChanged(auth, async user => {
+    if (authResolved) return;
+    if (!user){ window.location.replace('index.html'); return; }
+    let role = 'operations';
+    try {
+      const snap = await get(ref(db, PATHS.roles + '/' + user.uid));
+      if (snap && snap.exists()){
+        const v = snap.val();
+        const r = v && (v.role || v);
+        if (r === 'admin' || r === 'operations') role = r;
+      }
+    } catch(e){}
+    onUserReady(user, role);
+  });
+}, 3000);
+
+/* ============ TOPBAR ============ */
+function buildTopbar(user, role){
+  const nav = document.getElementById('tbNav');
+  if (nav){
+    const order = ['efh','esh','eph','erh','prh','elh','emh'];
+    nav.innerHTML = order.map(code => {
+      const m = MODULES[code];
+      if (!m) return '';
+      const active = code === 'efh';
+      return '<a class="tb-nav-link ' + (active ? 'active' : '') + '" href="' + m.href + '" title="' + escapeHtml(m.name) + '">' +
+        '<i class="fas ' + m.icon + '"></i><span>' + escapeHtml(m.code) + '</span></a>';
+    }).join('');
+  }
+  const name = (user && (user.displayName || (user.email || '').split('@')[0])) || 'Signing in…';
+  const email = (user && user.email) || '';
+  const initials = user ? initialsFrom(name, email) : '…';
+  const nameEl = document.getElementById('tbName');
+  const roleEl = document.getElementById('tbRole');
+  const avEl = document.getElementById('tbAvatar');
+  if (nameEl) nameEl.textContent = name;
+  if (roleEl) roleEl.textContent = role === 'admin' ? 'Administrator' : (user ? 'Operations Manager' : '—');
+  if (avEl) avEl.textContent = initials;
+  const out = document.getElementById('tbSignout');
+  if (out && !out.dataset.wired){ out.dataset.wired = '1'; addListener(out, 'click', doSignOut); }
+  const clock = document.getElementById('tbClock');
+  if (clock && !clock.dataset.wired){
+    clock.dataset.wired = '1';
+    const tick = () => {
+      const d = new Date();
+      clock.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(n => String(n).padStart(2,'0')).join(':');
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+}
+
+/* ============ HELPERS ============ */
+function normalizeLines(lines){
+  if (!lines) return [];
+  const arr = Array.isArray(lines) ? lines : Object.values(lines);
+  return arr.map(l => ({
+    sku: String(l.sku || '').trim(),
+    name: String(l.name || '').trim(),
+    qty: Number(l.qty) || 0
+  }));
+}
+function totalQty(t){ return (t.lines || []).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
+function isLow(p){ return p.quantity <= p.reorderLevel; }
+function isOut(p){ return p.quantity <= 0; }
+
+/* ============ LOCATION LIST ============ */
+function rebuildLocationList(){
+  const seen = new Set();
+  const ordered = [];
+  dbLocations.forEach(l => {
+    if (!l._key || seen.has(l._key)) return;
+    seen.add(l._key);
+    ordered.push({ _key: l._key, name: l.name, status: l.status || 'online' });
+  });
+  CANONICAL_LOCATIONS.forEach(k => {
+    if (seen.has(k)) return;
+    seen.add(k);
+    ordered.push({ _key: k, name: locationLabel(k), status: 'online' });
+  });
+  const found = [];
+  inventory.forEach(it => {
+    const k = (it.location || '').toLowerCase();
+    if (k && !seen.has(k)){ seen.add(k); found.push(k); }
+  });
+  found.sort();
+  found.forEach(k => ordered.push({ _key: k, name: locationLabel(k), status: 'online' }));
+  locations = ordered;
+}
+
+/* ============ RECOMPUTE KPI + LOW STOCK ============ */
+function recompute(){
+  let value = 0, low = 0, out = 0;
+  for (const p of inventory){
+    value += p.quantity * p.unitCost;
+    if (isLow(p)) low++;
+    if (isOut(p)) out++;
+  }
+  setText('kpiSkus', inventory.length);
+  setText('kpiSkusSub', inventory.length ? 'in catalog' : 'no products yet');
+  setText('kpiValue', kesFull(value));
+  setText('kpiValueSub', value ? 'at unit cost' : 'no value yet');
+
+  const openPOs = purchases.filter(p => p.status === 'draft' || p.status === 'ordered').length;
+  setText('kpiOpenPOs', openPOs);
+  setText('kpiOpenPOsSub', openPOs ? 'draft / ordered' : 'nothing open');
+
+  const transit = transfers.filter(t => t.status === 'in-transit').length;
+  setText('kpiTransit', transit);
+  setText('kpiTransitSub', transit ? 'transfers moving' : 'nothing in transit');
+
+  renderLowStock();
+  renderLocations();
+}
+
+/* ============ LOW STOCK ============ */
+function renderLowStock(){
+  const body = document.getElementById('lowBody');
+  const wrap = document.getElementById('lowWrap');
+  const empty = document.getElementById('lowEmpty');
+  const countEl = document.getElementById('lowCount');
+  if (!body) return;
+  const lowItems = inventory
+    .filter(p => isLow(p))
+    .sort((a, b) => (a.quantity - a.reorderLevel) - (b.quantity - b.reorderLevel))
+    .slice(0, 20);
+  if (countEl) countEl.textContent = String(lowItems.length);
+  if (!lowItems.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty) empty.style.display = '';
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+  body.innerHTML = lowItems.map(p => {
+    const out = isOut(p);
+    return '<tr>' +
+      '<td><b style="font-family:ui-monospace,monospace;color:var(--teal);font-size:11px">' + escapeHtml(p.sku || '—') + '</b></td>' +
+      '<td class="wrap">' + escapeHtml(p.name || '—') + '</td>' +
+      '<td class="num ' + (isLow(p) ? 'low' : '') + '">' + p.quantity + '</td>' +
+      '<td class="num">' + p.reorderLevel + '</td>' +
+      '<td><span class="loc-pill"><i class="fas fa-location-dot"></i>' + escapeHtml(locationLabel(p.location)) + '</span></td>' +
+      '<td>' + (out ? '<span class="status-badge low">out</span>' : '<span class="status-badge warn">reorder</span>') + '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+/* ============ APPROVALS ============ */
+function renderApprovals(){
+  const body = document.getElementById('approvalBody');
+  const wrap = document.getElementById('approvalWrap');
+  const empty = document.getElementById('approvalEmpty');
+  const countEl = document.getElementById('approvalCount');
+  if (!body) return;
+  const pending = approvals
+    .filter(a => a.status === 'pending')
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, 12);
+  if (countEl) countEl.textContent = String(pending.length);
+  if (!pending.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty) empty.style.display = '';
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+  body.innerHTML = pending.map(a =>
+    '<tr>' +
+      '<td class="wrap">' + escapeHtml(a.title || 'Approval') + '</td>' +
+      '<td><span class="status-badge info">' + escapeHtml((a.module || '').toUpperCase() || '—') + '</span></td>' +
+      '<td><b style="font-family:ui-monospace,monospace;color:var(--teal);font-size:11px">' + escapeHtml(a.reference || '—') + '</b></td>' +
+      '<td class="num">' + escapeHtml(kesFull(a.amount || 0)) + '</td>' +
+      '<td>' + escapeHtml(relTime(a.createdAt)) + '</td>' +
+    '</tr>'
+  ).join('');
+}
+
+/* ============ TRANSFERS ============ */
+function renderTransfers(){
+  const body = document.getElementById('transferBody');
+  const wrap = document.getElementById('transferWrap');
+  const empty = document.getElementById('transferEmpty');
+  const countEl = document.getElementById('transferCount');
+  if (!body) return;
+  const recent = transfers
+    .slice()
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, 12);
+  if (countEl) countEl.textContent = String(recent.length);
+  if (!recent.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty) empty.style.display = '';
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+  body.innerHTML = recent.map(t =>
+    '<tr>' +
+      '<td><b style="font-family:ui-monospace,monospace;color:var(--teal);font-size:11px">' + escapeHtml(t.number || '—') + '</b></td>' +
+      '<td>' + escapeHtml(t.fromName || '—') + '</td>' +
+      '<td>' + escapeHtml(t.toName || '—') + '</td>' +
+      '<td class="num">' + totalQty(t) + '</td>' +
+      '<td>' + transferStatusBadge(t.status) + '</td>' +
+      '<td>' + escapeHtml(relTime(t.createdAt)) + '</td>' +
+    '</tr>'
+  ).join('');
+}
+function transferStatusBadge(s){
+  s = (s || 'draft').toLowerCase();
+  const map = {
+    'draft': 'neutral', 'requested': 'info', 'approved': 'ok',
+    'in-transit': 'info', 'received': 'ok', 'rejected': 'low', 'cancelled': 'low'
+  };
+  return '<span class="status-badge ' + (map[s] || 'neutral') + '">' + escapeHtml(s.replace('-', ' ')) + '</span>';
+}
+
+/* ============ PURCHASES ============ */
+function renderPurchases(){
+  const body = document.getElementById('purchaseBody');
+  const wrap = document.getElementById('purchaseWrap');
+  const empty = document.getElementById('purchaseEmpty');
+  const countEl = document.getElementById('purchaseCount');
+  if (!body) return;
+  const recent = purchases
+    .slice()
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, 12);
+  if (countEl) countEl.textContent = String(recent.length);
+  if (!recent.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty) empty.style.display = '';
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+  body.innerHTML = recent.map(p =>
+    '<tr>' +
+      '<td><b style="font-family:ui-monospace,monospace;color:var(--orange);font-size:11px">' + escapeHtml(p.number || '—') + '</b></td>' +
+      '<td class="wrap">' + escapeHtml(p.supplier || '—') + '</td>' +
+      '<td class="num">' + escapeHtml(kesFull(p.amount)) + '</td>' +
+      '<td>' + purchaseStatusBadge(p.status) + (p.paid ? ' <span class="status-badge ok">paid</span>' : '') + '</td>' +
+      '<td>' + escapeHtml(relTime(p.createdAt)) + '</td>' +
+    '</tr>'
+  ).join('');
+}
+function purchaseStatusBadge(s){
+  s = (s || 'draft').toLowerCase();
+  const map = { 'draft': 'neutral', 'ordered': 'info', 'received': 'ok', 'cancelled': 'low' };
+  return '<span class="status-badge ' + (map[s] || 'neutral') + '">' + escapeHtml(s) + '</span>';
+}
+
+/* ============ LOCATIONS ============ */
+function renderLocations(){
+  const body = document.getElementById('locBody');
+  const wrap = document.getElementById('locWrap');
+  const empty = document.getElementById('locEmpty');
+  const countEl = document.getElementById('locCount');
+  if (!body) return;
+  const rows = locations.map(l => {
+    const items = inventory.filter(i => (i.location || 'unassigned').toLowerCase() === l._key);
+    const units = items.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
+    return { key: l._key, name: l.name, status: l.status || 'online', skus: items.length, units };
+  }).filter(r => r.skus > 0 || r.key !== 'unassigned');
+  if (countEl) countEl.textContent = String(rows.length);
+  if (!rows.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty) empty.style.display = '';
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+  body.innerHTML = rows.map(r =>
+    '<tr>' +
+      '<td><span class="loc-pill"><i class="fas fa-location-dot"></i>' + escapeHtml(r.name) + '</span></td>' +
+      '<td><span class="status-badge ' + (r.status === 'online' ? 'ok' : 'neutral') + '">' + escapeHtml(r.status) + '</span></td>' +
+      '<td class="num">' + r.skus + '</td>' +
+      '<td class="num">' + r.units + '</td>' +
+    '</tr>'
+  ).join('');
+}
+
+/* ============ FEED (movements + audit) ============ */
+function renderFeed(){
+  const list = document.getElementById('feedList');
+  const countEl = document.getElementById('feedCount');
+  if (!list) return;
+  const items = [];
+
+  // stock movements
+  movements.slice(-40).forEach(m => {
+    items.push({
+      at: m.at || m.createdAt || 0,
+      icon: 'fa-boxes-stacked',
+      what: '<b>' + escapeHtml(m.type || 'movement') + '</b> ' + escapeHtml(m.sku || '') + ' ' +
+        (m.qty > 0 ? '+' : '') + (Number(m.qty) || 0),
+      meta: m.note || '',
+      when: m.at || m.createdAt || 0
+    });
+  });
+
+  // audit feed
+  auditFeed.slice(-40).forEach(a => {
+    items.push({
+      at: a.at || a.createdAt || 0,
+      icon: 'fa-clipboard-list',
+      what: '<b>' + escapeHtml(a.action || 'update') + '</b> ' + escapeHtml(a.detail || ''),
+      meta: a.reference || '',
+      when: a.at || a.createdAt || 0
+    });
+  });
+
+  items.sort((a, b) => (b.at || 0) - (a.at || 0));
+  const top = items.slice(0, 40);
+  if (countEl) countEl.textContent = String(top.length);
+
+  if (!top.length){
+    list.innerHTML = '<div class="empty"><i class="fas fa-stream"></i>No activity recorded yet.</div>';
+    return;
+  }
+  list.innerHTML = top.map(it =>
+    '<div class="feed-item">' +
+      '<div class="fi-ic"><i class="fas ' + it.icon + '"></i></div>' +
+      '<div class="fi-body">' +
+        '<div class="fi-what">' + it.what + '</div>' +
+        (it.meta ? '<div class="fi-meta">' + escapeHtml(it.meta) + '</div>' : '') +
+      '</div>' +
+      '<div class="fi-when">' + escapeHtml(relTime(it.when)) + '</div>' +
+    '</div>'
+  ).join('');
+}
+
+/* ============ QUICK LINKS ============ */
+function buildQuickLinks(){
+  const el = document.getElementById('quickLinks');
+  if (!el) return;
+  const order = ['efh','esh','eph','erh','prh','elh','emh'];
+  el.innerHTML = order.map(code => {
+    const m = MODULES[code];
+    if (!m) return '';
+    return '<a class="quick-link" href="' + m.href + '">' +
+      '<i class="fas ' + m.icon + '"></i><span>' + escapeHtml(m.name) + '</span></a>';
+  }).join('');
+}
+
+/* ============ STATIC LISTENERS ============ */
+function attachStaticListeners(){
+  if (window.__intranetListenersAttached) return;
+  window.__intranetListenersAttached = true;
+}
+
+/* ============ DIAGNOSTIC ============ */
+console.log('[Intranet] boot', {
+  hasRequireAuth: typeof requireAuth,
+  hasAuth: !!auth,
+  hasDb: !!db,
+  inventoryPath: PATHS.inventory,
+  locationsPath: PATHS.locations,
+  transfersPath: PATHS.transfers,
+  purchasesPath: PATHS.purchases,
+  approvalsPath: PATHS.approvals,
+  movementsPath: PATHS.stockMovements,
+  auditPath: PATHS.audit
+});
+</script>
+</body>
+</html>
