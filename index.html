@@ -254,28 +254,23 @@
   }
   @keyframes sheen{0%,100%{background-position:200% 0}50%{background-position:-100% 0}}
 
-  /* ============ FULL-WIDTH LOGO TOP COVER ============ */
+  /* ============ FULL-WIDTH LOGO TOP COVER (UNCROPPED) ============ */
   .logo-showcase{
     position:relative;
     margin:0 -26px 22px;
     width:calc(100% + 52px);
     display:flex;align-items:center;justify-content:center;
-    background:linear-gradient(180deg,rgba(31,107,46,.14),rgba(0,0,0,.25));
+    background:#0b0d0c; /* matches dark card area behind transparent/white edges */
     border-bottom:1px solid rgba(168,200,58,.20);
     overflow:hidden;
   }
   .logo-showcase img{
     width:100%;
     height:auto;
-    max-height:130px;
-    object-fit:cover;
+    object-fit:contain;
     object-position:center;
     display:block;
     border-radius:0;
-    transition:transform .6s ease;
-  }
-  .logo-showcase:hover img{
-    transform:scale(1.02);
   }
 
   .eyebrow{
@@ -435,14 +430,12 @@
     .login-col{width:100%}
     .card{width:100%}
     .signal{display:none}
-    .logo-showcase img{max-height:110px}
   }
   @media (max-width:560px){
     .page{padding:28px 16px 40px;gap:26px}
     .hero-headline{font-size:32px}
     .card{padding:0 20px 20px;border-radius:18px}
     .logo-showcase{margin:0 -20px 18px;width:calc(100% + 40px)}
-    .logo-showcase img{max-height:95px}
     .mark-badge{height:44px}
     .mark-text h1{font-size:27px}
   }
@@ -540,7 +533,7 @@
 
     <section class="card" id="card" aria-label="Sign in to Jasiri Portal">
 
-      <!-- ===== FULL-WIDTH LOGO COVER ===== -->
+      <!-- ===== FULL-WIDTH LOGO COVER (UNCROPPED) ===== -->
       <div class="logo-showcase">
         <img src="https://i.postimg.cc/LX21Q4jw/j(1).webp" alt="Jasiri Portal logo">
       </div>
