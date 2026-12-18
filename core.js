@@ -10,13 +10,13 @@ import {
 
 /* ---------- constants ---------- */
 export const MODULES = {
-  efh: { code: 'EFH', name: 'Finance Hub',     icon: 'fa-coins',          href: 'efh.html', tone: 'gold'   },
+  efh: { code: 'EFH', name: 'Finance Hub',     icon: 'fa-coins',          href: 'efh.html', tone: 'green'  },
   elh: { code: 'ELH', name: 'Logistics Hub',   icon: 'fa-truck-fast',     href: 'elh.html', tone: 'blue'   },
   erh: { code: 'ERH', name: 'Resource Hub',    icon: 'fa-warehouse',      href: 'erh.html', tone: 'teal'   },
-  esh: { code: 'ESH', name: 'Sales Hub',       icon: 'fa-chart-line',     href: 'esh.html', tone: 'green'  },
+  esh: { code: 'ESH', name: 'Sales Hub',       icon: 'fa-chart-line',     href: 'esh.html', tone: 'lime'   },
   emh: { code: 'EMH', name: 'Management Hub',  icon: 'fa-user-tie',       href: 'emh.html', tone: 'purple' },
-  eph: { code: 'EPH', name: 'Procurement Hub', icon: 'fa-cart-shopping',  href: 'eph.html', tone: 'orange' },
-  dashborard: { code: 'Dashboard', name: 'Dashboard', icon: 'fa-dashboard',  href: 'dashboard.html', tone: 'orange' },
+  eph: { code: 'EPH', name: 'Procurement Hub', icon: 'fa-cart-shopping',  href: 'eph.html', tone: 'gold'   },
+  dashboard: { code: 'Dashboard', name: 'Dashboard', icon: 'fa-dashboard',  href: 'dashboard.html', tone: 'green' },
   prh: { code: 'PRH', name: 'Production Hub',  icon: 'fa-industry',       href: 'prh.html', tone: 'red'    }
 };
 
@@ -40,8 +40,18 @@ export const PATHS = {
   bom:                'jasiri_portal/shared/bom',
   stockMovements:     'jasiri_portal/shared/stockMovements',
   workOrders:         'jasiri_portal/shared/workOrders',
-  transfers: 'jasiri_portal/shared/transfers',
+  transfers:          'jasiri_portal/shared/transfers',
   productionRequests: 'jasiri_portal/shared/productionRequests'
+};
+
+/* ---------- brand constants ---------- */
+export const BRAND = {
+  logoUrl: 'https://i.postimg.cc/LX21Q4jw/j(1).webp',
+  faviconUrl: 'https://i.postimg.cc/m2LkMFVS/Untitled-Design.webp',
+  green: '#1F6B2E',
+  greenLight: '#5A9E3A',
+  lime: '#A8C83A',
+  gold: '#C9B42E'
 };
 
 /* ---------- guards + lifecycle ---------- */
@@ -96,11 +106,11 @@ export function toast(msg, ms){
       _toastEl.setAttribute('aria-live', 'polite');
       Object.assign(_toastEl.style, {
         position:'fixed', bottom:'26px', left:'50%', transform:'translate3d(-50%,20px,0)',
-        background:'rgba(20,20,22,.96)', border:'1px solid rgba(245,196,81,.4)',
+        background:'rgba(14,18,15,.96)', border:'1px solid rgba(168,200,58,.45)',
         color:'#F4F1EA', padding:'11px 20px', borderRadius:'12px',
         fontSize:'12px', fontWeight:'500', letterSpacing:'.3px',
         boxShadow:'0 14px 40px rgba(0,0,0,.6)', opacity:'0', pointerEvents:'none',
-        zIndex:'9999', transition:'opacity .3s, transform .3s',
+        zIndex:'9999', transition:'opacity .25s, transform .25s',
         maxWidth:'calc(100vw - 32px)', textAlign:'center'
       });
       document.body.appendChild(_toastEl);
@@ -502,7 +512,9 @@ export function renderTopbar(activeModule, user, role){
   ).join('');
   bar.innerHTML = `
     <div class="tb-brand">
-      <div class="tb-mark" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
+      <div class="tb-logo" aria-hidden="true">
+        <img src="${BRAND.logoUrl}" alt="Jasiri Portal logo">
+      </div>
       <div class="tb-title">
         <h1>JASIRI</h1>
         <span>${mod ? mod.name.toUpperCase() : 'PORTAL'}</span>
@@ -532,12 +544,13 @@ export function renderTopbar(activeModule, user, role){
     tick();
     const id = setInterval(tick, 1000);
     _timers.add(id);
+    _unsubs.push(() => { try { clearInterval(id); } catch(e){} });
   }
   const out = document.getElementById('tb-signout');
   if (out) addListener(out, 'click', doSignOut);
 }
 
-/* ---------- constellation ---------- */
+/* ---------- constellation (calm, low-motion) ---------- */
 export function mountConstellation(canvasId){
   const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (prefersReduced) return;
@@ -550,17 +563,16 @@ export function mountConstellation(canvasId){
 
   const DPR = Math.min(window.devicePixelRatio || 1, 2);
   let W = 0, H = 0, particles = [];
-  const mouse = { x: -9999, y: -9999, active: false };
   let rafId = null, lastTime = 0, resizeTimer = null;
 
   function build(){
-    const count = Math.min(70, Math.floor((window.innerWidth * window.innerHeight) / 20000));
+    const count = Math.min(55, Math.floor((window.innerWidth * window.innerHeight) / 26000));
     particles = [];
     for (let i = 0; i < count; i++){
       particles.push({
         x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
-        vx: (Math.random() - .5) * 0.018, vy: (Math.random() - .5) * 0.018,
-        r: Math.random() * 1.3 + 0.4, a: Math.random() * 0.4 + 0.12
+        vx: (Math.random() - .5) * 0.010, vy: (Math.random() - .5) * 0.010,
+        r: Math.random() * 1.2 + 0.4, a: Math.random() * 0.32 + 0.10
       });
     }
   }
@@ -579,13 +591,6 @@ export function mountConstellation(canvasId){
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.x < 0){ p.x = 0; p.vx *= -1; } else if (p.x > W){ p.x = W; p.vx *= -1; }
       if (p.y < 0){ p.y = 0; p.vy *= -1; } else if (p.y > H){ p.y = H; p.vy *= -1; }
-      if (mouse.active){
-        const dx = mouse.x - p.x, dy = mouse.y - p.y;
-        const d2 = dx*dx + dy*dy;
-        if (d2 < 130*130 && d2 > 0.01){
-          const d = Math.sqrt(d2); p.x -= dx / d * 0.3; p.y -= dy / d * 0.3;
-        }
-      }
     }
   }
   function draw(){
@@ -593,17 +598,17 @@ export function mountConstellation(canvasId){
     for (let i = 0; i < particles.length; i++){
       const p = particles[i];
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(245,196,81,' + p.a.toFixed(2) + ')'; ctx.fill();
+      ctx.fillStyle = 'rgba(168,200,58,' + p.a.toFixed(2) + ')'; ctx.fill();
     }
     for (let i = 0; i < particles.length; i++){
       const a = particles[i];
       for (let j = i + 1; j < particles.length; j++){
         const b = particles[j];
         const dx = a.x - b.x, dy = a.y - b.y, d2 = dx*dx + dy*dy;
-        if (d2 < 110*110){
-          const d = Math.sqrt(d2), alpha = (1 - d / 110) * 0.22;
-          ctx.strokeStyle = 'rgba(245,196,81,' + alpha.toFixed(3) + ')';
-          ctx.lineWidth = 0.55;
+        if (d2 < 100*100){
+          const d = Math.sqrt(d2), alpha = (1 - d / 100) * 0.16;
+          ctx.strokeStyle = 'rgba(168,200,58,' + alpha.toFixed(3) + ')';
+          ctx.lineWidth = 0.5;
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         }
       }
@@ -622,10 +627,8 @@ export function mountConstellation(canvasId){
   _unsubs.push(() => { if (rafId) cancelAnimationFrame(rafId); rafId = null; });
   addListener(window, 'resize', () => {
     if (resizeTimer) clearTimer(resizeTimer);
-    resizeTimer = setTimer(resize, 180);
+    resizeTimer = setTimer(resize, 200);
   }, { passive: true });
-  addListener(window, 'mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; }, { passive: true });
-  addListener(window, 'mouseleave', () => { mouse.active = false; mouse.x = -9999; mouse.y = -9999; }, { passive: true });
   lastTime = 0;
   rafId = requestAnimationFrame(safe(loop));
 }
