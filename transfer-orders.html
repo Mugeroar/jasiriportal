@@ -1030,7 +1030,7 @@ let currentUserObj = null;
 let currentRole = 'operations';
 let transfers = [];
 let locations = [];
-let dbLocations = [];       // raw locations from Firebase (PATHS.locations)
+let dbLocations = [];
 let inventory = [];
 let approvals = [];
 let filters = { status: '', from: '', to: '', q: '' };
@@ -1045,6 +1045,10 @@ let numberCounterCache = {};
 let overviewKey = null;
 let overviewAuditItems = [];
 let overviewAuditUnsub = null;
+
+/* ---- sync state: guards against repeated writes & loops ---- */
+let syncingApprovals = false;
+const syncedDecisionCache = new Set(); // "transferKey:decision"
 
 /* export customization (persisted) */
 const EXPORT_PREFS_KEY = 'jasiri.transfer.overview.exportPrefs';
@@ -1168,30 +1172,95 @@ subscribe(PATHS.inventory, items => {
   if (pendingLines.length) renderLinesEditor();
 });
 
+/* ---- APPROVALS: bridge decisions back onto transfer records ---- */
 subscribe(PATHS.approvals, items => {
-  approvals = items.map(a => Object.assign({}, a, { status: (a.status || 'pending').toLowerCase() }));
+  approvals = items.map(a => Object.assign({}, a, {
+    status: (a.status || 'pending').toLowerCase()
+  }));
+  syncApprovalDecisionsToTransfers();
 });
+
+/* ============================================================
+   APPROVAL → TRANSFER SYNC BRIDGE
+   ------------------------------------------------------------
+   The Management Hub flips PATHS.approvals/<key>/status via
+   decideApproval(). Nothing else writes to TRANSFERS_PATH for
+   approvals, so this subscriber is what carries the decision
+   back onto the transfer row and unlocks the next actions
+   (in-transit → received).
+   ============================================================ */
+async function syncApprovalDecisionsToTransfers(){
+  if (syncingApprovals) return;
+  if (!transfers.length || !approvals.length) return;
+
+  syncingApprovals = true;
+  try {
+    for (const a of approvals){
+      const s = (a.status || '').toLowerCase();
+      if (s !== 'approved' && s !== 'rejected') continue;
+
+      // Find the matching transfer: prefer explicit transferKey, fall back to reference (number)
+      let t = null;
+      if (a.transferKey) t = transfers.find(x => x._key === a.transferKey);
+      if (!t && a.reference) t = transfers.find(x => x.number === a.reference);
+      if (!t){
+        // Only warn when the reference looks like a transfer number
+        if (a.reference && String(a.reference).indexOf('TRF-') === 0){
+          console.warn('[sync] approval ' + (a._key || '') + ' has no matching transfer for', a.reference);
+        }
+        continue;
+      }
+
+      // Idempotency: only act when the transfer is still sitting in "requested"
+      if (t.status !== 'requested') continue;
+
+      // Extra guard: never process the same decision twice
+      const cacheKey = t._key + ':' + s;
+      if (syncedDecisionCache.has(cacheKey)) continue;
+      syncedDecisionCache.add(cacheKey);
+
+      try {
+        await update(ref(db, TRANSFERS_PATH + '/' + t._key), {
+          status: s,
+          decidedAt: Date.now(),
+          decidedBy: a.decidedBy || a.decidedByEmail || null,
+          approvalKey: a._key || null
+        });
+        await addAudit({
+          module: 'erh',
+          action: 'transfer.' + s,
+          detail: t.number + ' ' + s + ' via approval',
+          reference: t.number
+        });
+        toast('Transfer ' + t.number + ' ' + s);
+      } catch(e){
+        console.warn('[sync] failed to write decision to transfer', t.number, e);
+        // Allow retry on next approvals tick
+        syncedDecisionCache.delete(cacheKey);
+      }
+    }
+  } finally {
+    syncingApprovals = false;
+  }
+}
 
 /* ============ LOCATION LIST BUILDER ============ */
 function rebuildLocationList(){
   const seen = new Set();
   const ordered = [];
 
-  // 1. Firebase locations (source of truth)
   dbLocations.forEach(l => {
     if (!l._key || seen.has(l._key)) return;
     seen.add(l._key);
     ordered.push({ _key: l._key, name: l.name });
   });
 
-  // 2. Canonical fallback keys not present in DB
   CANONICAL_LOCATIONS.forEach(k => {
     if (seen.has(k)) return;
     seen.add(k);
     ordered.push({ _key: k, name: locationLabel(k) });
   });
 
-  // 3. Extra keys discovered in inventory
   const found = [];
   inventory.forEach(it => {
     const k = (it.location || '').toLowerCase();
@@ -1377,7 +1446,6 @@ function recompute(){
 
   renderTable();
 
-  // If overview is open, refresh it (in case the transfer changed)
   if (overviewKey && document.getElementById('overviewStage').classList.contains('open')){
     const t = transfers.find(x => x._key === overviewKey);
     if (t) renderOverview(t);
@@ -1616,10 +1684,8 @@ function attachStaticListeners(){
   const ovStage = document.getElementById('overviewStage');
   if (ovStage){
     addListener(document.getElementById('ovClose'), 'click', closeOverview);
-    // click outside the doc area? the stage is fullscreen; closing via the back button is enough
     addListener(document, 'keydown', e => {
       if (e.key === 'Escape' && ovStage.classList.contains('open')){
-        // close customize panel first if open
         const cp = document.getElementById('ovCustomPanel');
         if (cp && cp.classList.contains('open')){ cp.classList.remove('open'); cp.setAttribute('aria-hidden', 'true'); return; }
         closeOverview();
@@ -1666,10 +1732,38 @@ function attachStaticListeners(){
         if (t) renderOverview(t);
       }
     });
-    // also close customize if clicking on stage backdrop (not the panel itself)
     addListener(ovStage, 'click', e => {
       if (cp && cp.classList.contains('open')){
         if (e.target === ovStage){ cp.classList.remove('open'); cp.setAttribute('aria-hidden', 'true'); }
+      }
+    });
+  }
+
+  /* drawer close */
+  addListener(document.getElementById('drawerClose'), 'click', closeDrawer);
+  addListener(document.getElementById('drawerBackdrop'), 'click', closeDrawer);
+
+  /* drawer footer actions (delegated) */
+  const foot = document.getElementById('drawerFoot');
+  if (foot){
+    addListener(foot, 'click', async e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const key = btn.dataset.key;
+      const t = transfers.find(x => x._key === key);
+      if (!t) return;
+      btn.disabled = true;
+      try {
+        if (action === 'edit-draft'){ closeDrawer(); openModal(t); }
+        else if (action === 'request'){ await requestFromDraft(t, btn); }
+        else if (action === 'cancel'){ await cancelTransfer(t, btn); }
+        else if (action === 'in-transit'){ await markInTransit(t, btn); }
+        else if (action === 'received'){ await markReceived(t, btn); }
+      } catch(err){
+        console.warn('[drawer action]', action, err);
+        toast('Action failed: ' + ((err && err.code) || 'unknown'));
+        btn.disabled = false;
       }
     });
   }
@@ -1999,13 +2093,18 @@ async function saveTransfer(asDraft){
     if (!asDraft){
       try {
         await requestApproval({
-          module: 'erh', reference: number,
+          module: 'erh',
+          reference: number,
+          transferKey: key,          // ← lets the sync bridge find the transfer reliably
           title: 'Approve transfer ' + number,
-          amount: 0, type: 'transfer',
+          amount: 0,
+          type: 'transfer',
           description: locationName(from) + ' → ' + locationName(to) + ' · ' + cleanLines.length + ' line(s)'
         });
         await addAudit({ module: 'erh', action: 'approval.requested', detail: 'Sent for approval: ' + number, reference: number });
-      } catch(e){}
+      } catch(e){
+        console.warn('[transfer] requestApproval failed', e);
+      }
     }
     closeModal();
   } catch(err){
@@ -2020,12 +2119,69 @@ addListener(modal, 'click', e => { if (e.target === modal) closeModal(); });
 addListener(document.getElementById('modalDraft'), 'click', () => saveTransfer(true));
 addListener(document.getElementById('transferForm'), 'submit', e => { e.preventDefault(); saveTransfer(false); });
 
+/* ============ TRANSFER TRANSITIONS ============ */
+async function requestFromDraft(t, btn){
+  if (t.status !== 'draft') return;
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'requested', requestedAt: Date.now() });
+  await addAudit({ module: 'erh', action: 'transfer.requested', detail: t.number + ' requested', reference: t.number });
+  try {
+    await requestApproval({
+      module: 'erh', reference: t.number, transferKey: t._key,
+      title: 'Approve transfer ' + t.number, amount: 0, type: 'transfer',
+      description: (t.fromName || t.from) + ' → ' + (t.toName || t.to) + ' · ' + lineCount(t) + ' line(s)'
+    });
+    await addAudit({ module: 'erh', action: 'approval.requested', detail: 'Sent for approval: ' + t.number, reference: t.number });
+  } catch(e){ console.warn('[requestFromDraft] approval', e); }
+  toast('Transfer ' + t.number + ' requested');
+  closeDrawer();
+}
+
+async function cancelTransfer(t, btn){
+  if (!['draft','requested','approved'].includes(t.status)) return;
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'cancelled', cancelledAt: Date.now() });
+  await addAudit({ module: 'erh', action: 'transfer.cancelled', detail: t.number + ' cancelled', reference: t.number });
+  toast('Transfer ' + t.number + ' cancelled');
+  closeDrawer();
+}
+
+async function markInTransit(t, btn){
+  if (t.status !== 'approved') return;
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'in-transit', inTransitAt: Date.now() });
+  await addAudit({ module: 'erh', action: 'transfer.in-transit', detail: t.number + ' dispatched', reference: t.number });
+  toast('Transfer ' + t.number + ' is in transit');
+  closeDrawer();
+}
+
+async function markReceived(t, btn){
+  if (t.status !== 'in-transit') return;
+  // Move stock: decrement source, increment destination, per line
+  for (const l of (t.lines || [])){
+    const qty = Number(l.qty) || 0;
+    if (!l.sku || qty <= 0) continue;
+    try { await adjustStock(t.from, l.sku, -qty); } catch(e){ console.warn('[adjustStock source]', t.from, l.sku, e); }
+    try { await adjustStock(t.to, l.sku, +qty); } catch(e){ console.warn('[adjustStock dest]', t.to, l.sku, e); }
+  }
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'received', receivedAt: Date.now() });
+  await addAudit({ module: 'erh', action: 'transfer.received', detail: t.number + ' received', reference: t.number });
+  toast('Transfer ' + t.number + ' received');
+  closeDrawer();
+}
+
 /* ============ DRAWER ============ */
 const drawer = document.getElementById('drawer');
 const drawerBackdrop = document.getElementById('drawerBackdrop');
 const drawerTitle = document.getElementById('drawerTitle');
 const drawerBody = document.getElementById('drawerBody');
 const drawerFoot = document.getElementById('drawerFoot');
+
+const FLOW_STEPS = [
+  { key: 'draft',       label: 'Draft' },
+  { key: 'requested',   label: 'Requested' },
+  { key: 'approved',    label: 'Approved' },
+  { key: 'in-transit',  label: 'In transit' },
+  { key: 'received',    label: 'Received' }
+];
+const STATUS_ORDER = { draft: 0, requested: 1, approved: 2, 'in-transit': 3, received: 4 };
 
 function openDrawer(t){
   openKey = t._key;
@@ -2034,444 +2190,505 @@ function openDrawer(t){
   drawer.classList.add('open');
   drawer.setAttribute('aria-hidden', 'false');
   drawerBackdrop.setAttribute('aria-hidden', 'false');
+  renderDrawer(t);
 
-  let html = '<div class="drawer-kv">';
-  html += kv('Number', t.number || '—', true);
-  html += kv('Status', statusBadge(t.status), false, true);
-  html += kv('From', locationName(t.from), false);
-  html += kv('To', locationName(t.to), false);
-  html += kv('Priority', priorityBadge(t.priority), false, true);
-  if (t.reference) html += kv('Reference', t.reference, true);
-  html += kv('Created', t.createdAt ? fmtDateTime(t.createdAt) : '—');
-  if (t.createdByEmail) html += kv('Created by', t.createdByEmail);
-  if (t.notes) html += kv('Notes', t.notes);
-  html += '</div>';
-
-  html += '<div class="drawer-section"><h5>Lines (' + lineCount(t) + ' · ' + totalQty(t) + ' units)</h5>';
-  if ((t.lines || []).length){
-    html += '<table class="drawer-lines"><thead><tr><th>SKU</th><th>Item</th><th style="text-align:right">Qty</th><th>Unit</th></tr></thead><tbody>';
-    t.lines.forEach(l => {
-      html += '<tr><td><b style="font-family:ui-monospace,monospace;color:var(--teal);font-size:10.5px">' + escapeHtml(l.sku) + '</b></td>' +
-        '<td>' + escapeHtml(l.name || '—') + '</td>' +
-        '<td class="num">' + (Number(l.qty) || 0) + '</td>' +
-        '<td>' + escapeHtml(l.unit || 'pcs') + '</td></tr>';
+  // live-update the drawer if the record changes underneath us
+  if (auditUnsub){ try { auditUnsub(); } catch(e){} auditUnsub = null; }
+  try {
+    auditUnsub = subscribeAuditForRef(t.number, items => {
+      if (openKey === t._key){
+        const cur = transfers.find(x => x._key === openKey);
+        if (cur) renderDrawer(cur);
+      }
     });
-    html += '</tbody></table>';
-  } else {
-    html += '<div class="timeline-empty">No lines on this transfer.</div>';
-  }
-  html += '</div>';
-
-  html += '<div class="drawer-section"><h5>Flow</h5>' + renderFlowRail(t) + '</div>';
-  html += '<div class="drawer-section"><h5>Timeline</h5><div id="d_timeline" class="timeline"><div class="timeline-empty">Loading…</div></div></div>';
-
-  drawerBody.innerHTML = html;
-
-  // footer buttons based on status
-  let foot = '';
-  const s = (t.status || 'draft').toLowerCase();
-  if (s === 'draft'){
-    foot += '<button class="drawer-btn" id="d_edit"><i class="fas fa-pen"></i> Edit</button>';
-    foot += '<button class="drawer-btn primary" id="d_request"><i class="fas fa-paper-plane"></i> Request</button>';
-    foot += '<button class="drawer-btn danger" id="d_cancel"><i class="fas fa-ban"></i> Delete</button>';
-  } else if (s === 'requested'){
-    foot += '<button class="drawer-btn primary" id="d_overview"><i class="fas fa-file-lines"></i> Overview</button>';
-    foot += '<button class="drawer-btn danger" id="d_cancel"><i class="fas fa-ban"></i> Cancel</button>';
-  } else if (s === 'approved'){
-    foot += '<button class="drawer-btn primary" id="d_dispatch"><i class="fas fa-truck-fast"></i> Dispatch</button>';
-    foot += '<button class="drawer-btn" id="d_overview"><i class="fas fa-file-lines"></i> Overview</button>';
-  } else if (s === 'in-transit'){
-    foot += '<button class="drawer-btn ok" id="d_receive"><i class="fas fa-check"></i> Receive</button>';
-    foot += '<button class="drawer-btn" id="d_overview"><i class="fas fa-file-lines"></i> Overview</button>';
-  } else {
-    foot += '<button class="drawer-btn primary" id="d_overview"><i class="fas fa-file-lines"></i> Overview</button>';
-  }
-  drawerFoot.innerHTML = foot;
-
-  const wire = (id, fn) => { const el = document.getElementById(id); if (el) addListener(el, 'click', fn); };
-
-  wire('d_overview', () => { closeDrawer(); openOverview(t); });
-  wire('d_edit', () => { closeDrawer(); openModal(t); });
-  wire('d_request', async () => {
-    try {
-      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'requested', updatedAt: Date.now() });
-      await requestApproval({
-        module: 'erh', reference: t.number,
-        title: 'Approve transfer ' + t.number,
-        amount: 0, type: 'transfer',
-        description: locationName(t.from) + ' → ' + locationName(t.to) + ' · ' + lineCount(t) + ' line(s)'
-      });
-      await addAudit({ module: 'erh', action: 'transfer.requested', detail: t.number + ' requested', reference: t.number });
-      toast('Transfer requested');
-      closeDrawer();
-    } catch(e){ toast('Could not request'); }
-  });
-  wire('d_dispatch', async () => {
-    try {
-      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'in-transit', dispatchedAt: Date.now(), updatedAt: Date.now() });
-      await addAudit({ module: 'erh', action: 'transfer.dispatched', detail: t.number + ' dispatched', reference: t.number });
-      toast('Dispatched');
-      closeDrawer();
-    } catch(e){ toast('Could not dispatch'); }
-  });
-  wire('d_receive', async () => {
-    try {
-      for (const l of (t.lines || [])){
-        try { await adjustStock(l.sku, -Number(l.qty) || 0, { location: t.from }); } catch(e){}
-        try { await adjustStock(l.sku, Number(l.qty) || 0, { location: t.to }); } catch(e){}
-      }
-      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'received', receivedAt: Date.now(), updatedAt: Date.now() });
-      await addAudit({ module: 'erh', action: 'transfer.received', detail: t.number + ' received', reference: t.number });
-      toast('Transfer received');
-      closeDrawer();
-    } catch(e){ toast('Could not receive'); }
-  });
-  wire('d_cancel', async () => {
-    if (!confirm('Delete / cancel ' + (t.number || 'this transfer') + '?')) return;
-    try {
-      if ((t.status || 'draft') === 'draft'){
-        await remove(ref(db, TRANSFERS_PATH + '/' + t._key));
-        await addAudit({ module: 'erh', action: 'transfer.deleted', detail: t.number + ' deleted', reference: t.number });
-      } else {
-        await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'cancelled', updatedAt: Date.now() });
-        await addAudit({ module: 'erh', action: 'transfer.cancelled', detail: t.number + ' cancelled', reference: t.number });
-      }
-      toast('Done');
-      closeDrawer();
-    } catch(e){ toast('Could not complete'); }
-  });
-
-  subscribeTimeline(t.number);
+  } catch(e){ /* audit subscription is optional */ }
 }
 
-function renderFlowRail(t){
-  const steps = [
-    { key: 'created',  label: 'Created' },
-    { key: 'requested', label: 'Requested' },
-    { key: 'approved', label: 'Approved' },
-    { key: 'in-transit', label: 'In transit' },
-    { key: 'received', label: 'Received' }
-  ];
-  const statusOrder = { draft: 0, requested: 1, approved: 2, 'in-transit': 3, received: 4 };
-  const current = statusOrder[(t.status || 'draft').toLowerCase()];
-  return '<div class="flow-rail">' + steps.map((s, i) => {
-    let cls = '';
-    if (typeof current === 'number'){
-      if (i < current) cls = 'done';
-      else if (i === current) cls = 'current';
+function renderDrawer(t){
+  if (!t) return;
+  const lines = t.lines || [];
+  const total = totalQty(t);
+  const statusIdx = STATUS_ORDER[t.status] != null ? STATUS_ORDER[t.status] : -1;
+  const rejected = t.status === 'rejected' || t.status === 'cancelled';
+
+  drawerBody.innerHTML =
+    '<div class="drawer-kv">' +
+      '<div class="kv"><label>Number</label><div class="v mono">' + escapeHtml(t.number || '—') + '</div></div>' +
+      '<div class="kv"><label>Status</label><div class="v">' + statusBadge(t.status) + '</div></div>' +
+      '<div class="kv"><label>Route</label><div class="v">' +
+        escapeHtml(t.fromName || locationLabel(t.from)) + ' → ' + escapeHtml(t.toName || locationLabel(t.to)) +
+      '</div></div>' +
+      '<div class="kv"><label>Reference</label><div class="v">' + escapeHtml(t.reference || '—') + '</div></div>' +
+      '<div class="kv"><label>Priority</label><div class="v">' + priorityBadge(t.priority) + '</div></div>' +
+      '<div class="kv"><label>Created</label><div class="v">' + escapeHtml(t.createdAt ? fmtDateTime(t.createdAt) : '—') +
+        (t.createdByEmail ? ' · ' + escapeHtml(t.createdByEmail) : '') + '</div></div>' +
+      (t.notes ? '<div class="kv"><label>Notes</label><div class="v">' + escapeHtml(t.notes) + '</div></div>' : '') +
+    '</div>' +
+
+    (!rejected ? '<div class="drawer-section"><h5>Flow</h5><div class="flow-rail">' +
+      FLOW_STEPS.map((step, i) => {
+        let cls = '';
+        if (i < statusIdx) cls = 'done';
+        else if (i === statusIdx) cls = 'current';
+        let when = '';
+        if (step.key === 'draft' && t.createdAt) when = fmtDateTime(t.createdAt);
+        else if (step.key === 'requested' && t.requestedAt) when = fmtDateTime(t.requestedAt);
+        else if (step.key === 'approved' && t.decidedAt) when = fmtDateTime(t.decidedAt);
+        else if (step.key === 'in-transit' && t.inTransitAt) when = fmtDateTime(t.inTransitAt);
+        else if (step.key === 'received' && t.receivedAt) when = fmtDateTime(t.receivedAt);
+        return '<div class="flow-step ' + cls + '">' +
+          '<div class="fs-label">' + step.label + '</div>' +
+          (when ? '<div class="fs-when">' + escapeHtml(when) + '</div>' : '') +
+        '</div>';
+      }).join('') +
+    '</div></div>' : '') +
+
+    '<div class="drawer-section"><h5>Lines · ' + lines.length + ' · ' + total + ' units</h5>' +
+      (lines.length
+        ? '<table class="drawer-lines"><thead><tr>' +
+            '<th>SKU</th><th>Product</th><th class="num">Qty</th><th>Unit</th>' +
+          '</tr></thead><tbody>' +
+          lines.map(l => '<tr>' +
+            '<td style="font-family:ui-monospace,monospace;font-size:10.5px;color:var(--teal)">' + escapeHtml(l.sku) + '</td>' +
+            '<td>' + escapeHtml(l.name || '—') + '</td>' +
+            '<td class="num">' + (Number(l.qty) || 0) + '</td>' +
+            '<td>' + escapeHtml(l.unit || 'pcs') + '</td>' +
+          '</tr>').join('') +
+          '</tbody></table>'
+        : '<div class="timeline-empty">No lines recorded.</div>') +
+    '</div>' +
+
+    '<div class="drawer-section"><h5>Activity</h5><div class="timeline" id="drawerTimeline">' +
+      '<div class="timeline-empty">Loading activity…</div>' +
+    '</div></div>';
+
+  // Footer actions, gated on status
+  const actions = [];
+  if (t.status === 'draft'){
+    actions.push(btnHtml('edit-draft', t._key, 'Edit draft', 'fa-pen', ''));
+    actions.push(btnHtml('request',   t._key, 'Request',    'fa-paper-plane', 'primary'));
+    actions.push(btnHtml('cancel',    t._key, 'Cancel',     'fa-ban', 'danger'));
+  } else if (t.status === 'requested'){
+    actions.push(btnHtml('cancel',    t._key, 'Cancel',     'fa-ban', 'danger'));
+  } else if (t.status === 'approved'){
+    actions.push(btnHtml('in-transit', t._key, 'Mark in transit', 'fa-truck-fast', 'primary'));
+  } else if (t.status === 'in-transit'){
+    actions.push(btnHtml('received',  t._key, 'Mark received', 'fa-box-open', 'ok'));
+  }
+  drawerFoot.innerHTML = actions.join('') ||
+    '<div style="flex:1;text-align:center;font-size:11px;color:rgba(244,241,234,.4);padding:4px">No actions available</div>';
+
+  // if audit items already came in, re-render the timeline
+  renderDrawerTimeline(t.number);
+}
+
+function btnHtml(action, key, label, icon, variant){
+  return '<button class="drawer-btn ' + (variant || '') + '" data-action="' + action + '" data-key="' + escapeHtml(key) + '" type="button">' +
+    '<i class="fas ' + icon + '"></i> ' + escapeHtml(label) + '</button>';
+}
+
+function renderDrawerTimeline(refNumber){
+  const el = document.getElementById('drawerTimeline');
+  if (!el) return;
+  // auditUnsub pushes into a per-drawer cache via closure; fallback to global audit is out of scope
+  // We rely on subscribeAuditForRef; if it didn't deliver, show a soft message.
+  if (window.__drawerAuditItems && window.__drawerAuditRef === refNumber){
+    const items = window.__drawerAuditItems;
+    if (!items.length){
+      el.innerHTML = '<div class="timeline-empty">No activity recorded yet.</div>';
+      return;
     }
-    return '<div class="flow-step ' + cls + '">' +
-      '<div class="fs-label">' + escapeHtml(s.label) + '</div>' +
-    '</div>';
-  }).join('') + '</div>';
-}
-
-function subscribeTimeline(ref_){ /* replaced by core's subscribeAuditForRef in full app */ }
-
-function kv(label, value, mono, raw){
-  if (raw) return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v">' + value + '</div></div>';
-  return '<div class="kv"><label>' + escapeHtml(label) + '</label><div class="v' + (mono ? ' mono' : '') + '">' + escapeHtml(value == null ? '—' : value) + '</div></div>';
+    el.innerHTML = items.map(a => {
+      const when = relTime(a.at || a.createdAt || 0);
+      const what = escapeHtml(a.action || 'updated');
+      const detail = a.detail ? ' — ' + escapeHtml(a.detail) : '';
+      const by = a.byEmail ? '<div class="t-by">' + escapeHtml(a.byEmail) + '</div>' : '';
+      return '<div class="timeline-item">' +
+        '<div class="t-when">' + escapeHtml(when) + '</div>' +
+        '<div class="t-what"><b>' + what + '</b>' + detail + '</div>' + by +
+      '</div>';
+    }).join('');
+  } else {
+    // keep the loading placeholder; the audit subscription will trigger a re-render
+  }
 }
 
 function closeDrawer(){
   openKey = null;
-  drawer.classList.remove('open');
   drawerBackdrop.classList.remove('open');
+  drawer.classList.remove('open');
   drawer.setAttribute('aria-hidden', 'true');
   drawerBackdrop.setAttribute('aria-hidden', 'true');
   if (auditUnsub){ try { auditUnsub(); } catch(e){} auditUnsub = null; }
 }
-addListener(document.getElementById('drawerClose'), 'click', closeDrawer);
-addListener(drawerBackdrop, 'click', closeDrawer);
 
-/* ============================================================
-   OVERVIEW
-   ============================================================ */
-const overviewStage = document.getElementById('overviewStage');
-const overviewDoc = document.getElementById('overviewDoc');
-const ovNum = document.getElementById('ovNum');
-const ovCustomPanel = document.getElementById('ovCustomPanel');
-const ovCustomBody = document.getElementById('ovCustomBody');
-
+/* ============ OVERVIEW ============ */
 function openOverview(t){
   overviewKey = t._key;
-  ovNum.textContent = t.number || '—';
+  const stage = document.getElementById('overviewStage');
+  const numEl = document.getElementById('ovNum');
+  if (numEl) numEl.textContent = t.number || '—';
+  stage.classList.add('open');
+  stage.setAttribute('aria-hidden', 'false');
   renderOverview(t);
-  overviewStage.classList.add('open');
-  overviewStage.setAttribute('aria-hidden', 'false');
 
-  // subscribe audit timeline for this transfer
   if (overviewAuditUnsub){ try { overviewAuditUnsub(); } catch(e){} overviewAuditUnsub = null; }
-  overviewAuditItems = [];
-  if (typeof subscribeAuditForRef === 'function' && t.number){
-    try {
-      overviewAuditUnsub = subscribeAuditForRef(t.number, items => {
-        overviewAuditItems = items || [];
-        if (overviewStage.classList.contains('open') && overviewKey === t._key) renderOverview(t);
-      });
-    } catch(e){}
-  }
+  try {
+    overviewAuditUnsub = subscribeAuditForRef(t.number, items => {
+      overviewAuditItems = items || [];
+      if (overviewKey === t._key){
+        const cur = transfers.find(x => x._key === overviewKey);
+        if (cur) renderOverview(cur);
+      }
+    });
+  } catch(e){ overviewAuditItems = []; }
 }
 function closeOverview(){
-  overviewStage.classList.remove('open');
-  overviewStage.setAttribute('aria-hidden', 'true');
   overviewKey = null;
+  const stage = document.getElementById('overviewStage');
+  stage.classList.remove('open');
+  stage.setAttribute('aria-hidden', 'true');
   if (overviewAuditUnsub){ try { overviewAuditUnsub(); } catch(e){} overviewAuditUnsub = null; }
-  closeCustomPanel();
+  overviewAuditItems = [];
 }
 
 function renderOverview(t){
-  const p = exportPrefs;
-  const s = p.sections;
-  const c = p.columns;
+  const doc = document.getElementById('overviewDoc');
+  if (!doc) return;
   const lines = t.lines || [];
+  const total = totalQty(t);
+  const statusIdx = STATUS_ORDER[t.status] != null ? STATUS_ORDER[t.status] : -1;
+  const s = exportPrefs.sections;
 
-  let html = '';
+  const parts = [];
 
   if (s.letterhead){
-    html += '<div class="od-letterhead">' +
-      '<div class="od-brand">' +
-        '<div class="od-mark"><i class="fas fa-cubes-stacked"></i></div>' +
-        '<div><h1>JASIRI</h1><span>TRANSFER ORDER</span></div>' +
-      '</div>' +
-      '<div class="od-doctype">Document<b>Transfer Order</b><span class="od-num">' + escapeHtml(t.number || '—') + '</span></div>' +
-    '</div>';
+    parts.push(
+      '<div class="od-letterhead">' +
+        '<div class="od-brand">' +
+          '<div class="od-mark"><i class="fas fa-cubes-stacked"></i></div>' +
+          '<div><h1>JASIRI</h1><span>TRANSFER ORDERS</span></div>' +
+        '</div>' +
+        '<div class="od-doctype">Transfer Order<b>Transfer</b><span class="od-num">' + escapeHtml(t.number || '—') + '</span></div>' +
+      '</div>'
+    );
   }
 
   if (s.meta){
-    html += '<h2 class="od-section">Details</h2>';
-    html += '<div class="od-meta-grid">';
-    html += metaItem('Status', statusBadge(t.status), true);
-    html += metaItem('Priority', escapeHtml((t.priority || 'normal')), false);
-    if (t.reference) html += metaItem('Reference', escapeHtml(t.reference), true);
-    html += metaItem('Created', t.createdAt ? fmtDateTime(t.createdAt) : '—', false);
-    if (t.createdByEmail) html += metaItem('Created by', escapeHtml(t.createdByEmail), false);
-    html += '</div>';
+    parts.push(
+      '<h2 class="od-section">Details</h2>' +
+      '<div class="od-meta-grid">' +
+        metaItem('Status', statusBadge(t.status)) +
+        metaItem('Priority', priorityBadge(t.priority)) +
+        metaItem('Reference', escapeHtml(t.reference || '—')) +
+        metaItem('Created', escapeHtml(t.createdAt ? fmtDateTime(t.createdAt) : '—')) +
+        metaItem('Created by', escapeHtml(t.createdByEmail || '—')) +
+        metaItem('Lines · Qty', lines.length + ' · ' + total) +
+      '</div>'
+    );
   }
 
   if (s.route){
-    html += '<h2 class="od-section">Route</h2>';
-    html += '<div class="od-route">' +
-      '<div class="od-loc"><span class="lbl">From</span><span class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(locationName(t.from)) + '</span></div>' +
-      '<div class="od-arrow"><i class="fas fa-arrow-right"></i></div>' +
-      '<div class="od-loc"><span class="lbl">To</span><span class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(locationName(t.to)) + '</span></div>' +
-    '</div>';
+    parts.push(
+      '<h2 class="od-section">Route</h2>' +
+      '<div class="od-route">' +
+        '<div class="od-loc"><span class="lbl">From</span><div class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(t.fromName || locationLabel(t.from)) + '</div></div>' +
+        '<div class="od-arrow"><i class="fas fa-arrow-right"></i></div>' +
+        '<div class="od-loc"><span class="lbl">To</span><div class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(t.toName || locationLabel(t.to)) + '</div></div>' +
+      '</div>'
+    );
   }
 
   if (s.lines){
-    html += '<h2 class="od-section">Lines</h2>';
-    if (lines.length){
-      html += '<table class="od-lines"><thead><tr>';
-      if (c.sku) html += '<th>SKU</th>';
-      if (c.name) html += '<th>Item</th>';
-      if (c.qty) html += '<th class="num">Qty</th>';
-      if (c.unit) html += '<th>Unit</th>';
-      html += '</tr></thead><tbody>';
-      lines.forEach(l => {
-        html += '<tr>';
-        if (c.sku) html += '<td class="sku">' + escapeHtml(l.sku) + '</td>';
-        if (c.name) html += '<td>' + escapeHtml(l.name || '—') + '</td>';
-        if (c.qty) html += '<td class="num">' + (Number(l.qty) || 0) + '</td>';
-        if (c.unit) html += '<td>' + escapeHtml(l.unit || 'pcs') + '</td>';
-        html += '</tr>';
-      });
-      html += '</tbody>';
-      if (s.totals){
-        html += '<tfoot><tr>';
-        const colSpanBeforeQty = (c.sku ? 1 : 0) + (c.name ? 1 : 0);
-        if (colSpanBeforeQty > 0) html += '<td colspan="' + colSpanBeforeQty + '">Total</td>';
-        if (c.qty) html += '<td class="num">' + totalQty(t) + '</td>';
-        if (c.unit) html += '<td></td>';
-        html += '</tr></tfoot>';
-      }
-      html += '</table>';
-    } else {
-      html += '<div class="od-notes">No lines on this transfer.</div>';
-    }
+    const cols = exportPrefs.columns;
+    const headers = [];
+    if (cols.sku) headers.push('<th>SKU</th>');
+    if (cols.name) headers.push('<th>Product</th>');
+    if (cols.qty) headers.push('<th class="num">Qty</th>');
+    if (cols.unit) headers.push('<th>Unit</th>');
+    const rowsHtml = lines.map(l => {
+      const cells = [];
+      if (cols.sku) cells.push('<td class="sku">' + escapeHtml(l.sku) + '</td>');
+      if (cols.name) cells.push('<td>' + escapeHtml(l.name || '—') + '</td>');
+      if (cols.qty) cells.push('<td class="num">' + (Number(l.qty) || 0) + '</td>');
+      if (cols.unit) cells.push('<td>' + escapeHtml(l.unit || 'pcs') + '</td>');
+      return '<tr>' + cells.join('') + '</tr>';
+    }).join('');
+    parts.push(
+      '<h2 class="od-section">Lines</h2>' +
+      '<table class="od-lines"><thead><tr>' + headers.join('') + '</tr></thead><tbody>' +
+        (rowsHtml || '<tr><td colspan="' + (headers.length || 1) + '" style="text-align:center;color:rgba(244,241,234,.4);font-style:italic">No lines</td></tr>') +
+      '</tbody></table>'
+    );
+  }
+
+  if (s.totals){
+    parts.push(
+      '<h2 class="od-section">Totals</h2>' +
+      '<div class="od-meta-grid">' +
+        metaItem('Total lines', String(lines.length)) +
+        metaItem('Total units', String(total)) +
+        metaItem('Status', statusBadge(t.status)) +
+        metaItem('Priority', priorityBadge(t.priority)) +
+      '</div>'
+    );
   }
 
   if (s.notes && t.notes){
-    html += '<h2 class="od-section">Notes</h2>';
-    html += '<div class="od-notes">' + escapeHtml(t.notes) + '</div>';
+    parts.push(
+      '<h2 class="od-section">Notes</h2>' +
+      '<div class="od-notes">' + escapeHtml(t.notes) + '</div>'
+    );
   }
 
   if (s.timeline){
-    html += '<h2 class="od-section">Timeline</h2>';
-    if (overviewAuditItems && overviewAuditItems.length){
-      html += '<div class="od-timeline">' + overviewAuditItems.map(it =>
-        '<div class="od-timeline-item">' +
-          '<div class="t-when">' + escapeHtml(relTime(it.at)) + '</div>' +
-          '<div class="t-what"><b>' + escapeHtml(it.action || 'updated') + '</b>' +
-            (it.detail ? ' — ' + escapeHtml(it.detail) : '') + '</div>' +
-          (it.byEmail ? '<div class="t-by">by ' + escapeHtml(it.byEmail) + '</div>' : '') +
-        '</div>'
-      ).join('') + '</div>';
-    } else {
-      html += '<div class="od-timeline-empty">No activity recorded yet.</div>';
-    }
+    const flow = FLOW_STEPS.map((step, i) => {
+      const cls = (i < statusIdx) ? 'done' : (i === statusIdx ? 'current' : '');
+      let when = '';
+      if (step.key === 'draft' && t.createdAt) when = fmtDateTime(t.createdAt);
+      else if (step.key === 'requested' && t.requestedAt) when = fmtDateTime(t.requestedAt);
+      else if (step.key === 'approved' && t.decidedAt) when = fmtDateTime(t.decidedAt);
+      else if (step.key === 'in-transit' && t.inTransitAt) when = fmtDateTime(t.inTransitAt);
+      else if (step.key === 'received' && t.receivedAt) when = fmtDateTime(t.receivedAt);
+      return '<div class="od-flow-step ' + cls + '">' + step.label + (when ? '<span class="when">' + escapeHtml(when) + '</span>' : '') + '</div>';
+    }).join('');
+    parts.push('<h2 class="od-section">Flow</h2><div class="od-flow">' + flow + '</div>');
+
+    const audit = overviewAuditItems || [];
+    parts.push(
+      '<h2 class="od-section">Activity</h2>' +
+      (audit.length
+        ? '<div class="od-timeline">' + audit.map(a =>
+            '<div class="od-timeline-item">' +
+              '<div class="t-when">' + escapeHtml(relTime(a.at || a.createdAt || 0)) + '</div>' +
+              '<div class="t-what"><b>' + escapeHtml(a.action || 'updated') + '</b>' +
+                (a.detail ? ' — ' + escapeHtml(a.detail) : '') + '</div>' +
+              (a.byEmail ? '<div class="t-by">' + escapeHtml(a.byEmail) + '</div>' : '') +
+            '</div>').join('') + '</div>'
+        : '<div class="od-timeline-empty">No activity recorded yet.</div>')
+    );
   }
 
   if (s.signature){
-    html += '<div class="od-sign">' +
-      '<div class="sig">' +
-        '<div><div class="line"></div><div class="lbl">Requested by</div><div class="nm">' + escapeHtml(t.createdByEmail || '—') + '</div></div>' +
-      '</div>' +
-      '<div class="sig">' +
-        '<div><div class="line"></div><div class="lbl">Approved by</div><div class="nm">&nbsp;</div></div>' +
-      '</div>' +
-    '</div>';
+    parts.push(
+      '<div class="od-sign">' +
+        '<div class="sig"><div class="line"></div><div class="lbl">Prepared by</div><div class="nm">' + escapeHtml(t.createdByEmail || '—') + '</div></div>' +
+        '<div class="sig"><div class="line"></div><div class="lbl">Received by</div><div class="nm">—</div></div>' +
+      '</div>'
+    );
   }
 
   if (s.footer){
-    html += '<div class="od-foot">' +
-      '<span class="od-foot-brand">JASIRI PORTAL · Transfer Orders</span>' +
-      '<span>Generated ' + escapeHtml(fmtDateTime(Date.now())) + '</span>' +
-    '</div>';
+    parts.push(
+      '<div class="od-foot">' +
+        '<span class="od-foot-brand">JASIRI · Transfer Orders</span>' +
+        '<span>Generated ' + escapeHtml(fmtDateTime(Date.now())) + '</span>' +
+      '</div>'
+    );
   }
 
-  overviewDoc.innerHTML = html;
+  doc.innerHTML = parts.join('');
 }
 
-function metaItem(lbl, valHtml, mono){
-  return '<div class="od-meta-item"><span class="lbl">' + escapeHtml(lbl) + '</span>' +
-    '<span class="val' + (mono ? ' mono' : '') + '">' + valHtml + '</span></div>';
+function metaItem(label, valueHtml){
+  return '<div class="od-meta-item"><span class="lbl">' + escapeHtml(label) + '</span><span class="val">' + valueHtml + '</span></div>';
 }
 
-/* ---------- customize panel ---------- */
-function openCustomPanel(){
-  renderCustomPanel();
-  ovCustomPanel.classList.add('open');
-  ovCustomPanel.setAttribute('aria-hidden', 'false');
-}
-function closeCustomPanel(){
-  ovCustomPanel.classList.remove('open');
-  ovCustomPanel.setAttribute('aria-hidden', 'true');
-}
-function renderCustomPanel(){
-  const sectionDefs = [
-    { key: 'letterhead', label: 'Letterhead', hint: 'Brand + document type' },
-    { key: 'meta', label: 'Details', hint: 'Status, priority, reference, dates' },
-    { key: 'route', label: 'Route', hint: 'From → To' },
-    { key: 'lines', label: 'Lines table', hint: 'SKUs, names, quantities' },
-    { key: 'totals', label: 'Totals row', hint: 'Total quantity on lines' },
-    { key: 'notes', label: 'Notes', hint: 'Free-text notes' },
-    { key: 'timeline', label: 'Timeline', hint: 'Activity for this transfer' },
-    { key: 'signature', label: 'Signature block', hint: 'Requested / approved by' },
-    { key: 'footer', label: 'Footer', hint: 'Generated timestamp' }
-  ];
-  const columnDefs = [
-    { key: 'sku', label: 'SKU column' },
-    { key: 'name', label: 'Item name column' },
-    { key: 'qty', label: 'Quantity column' },
-    { key: 'unit', label: 'Unit column' }
-  ];
-
-  let html = '';
-  html += '<div class="ov-custom-group"><h5>Sections</h5>';
-  sectionDefs.forEach(d => {
-    html += '<label class="ov-check"><input type="checkbox" data-pref="sections.' + d.key + '"' + (exportPrefs.sections[d.key] ? ' checked' : '') + '>' +
-      '<span class="ov-check-label">' + escapeHtml(d.label) + '<span class="ov-check-hint">' + escapeHtml(d.hint) + '</span></span></label>';
-  });
-  html += '</div>';
-
-  html += '<div class="ov-custom-group"><h5>Line columns</h5>';
-  columnDefs.forEach(d => {
-    html += '<label class="ov-check"><input type="checkbox" data-pref="columns.' + d.key + '"' + (exportPrefs.columns[d.key] ? ' checked' : '') + '>' +
-      '<span class="ov-check-label">' + escapeHtml(d.label) + '</span></label>';
-  });
-  html += '</div>';
-
-  ovCustomBody.innerHTML = html;
-  ovCustomBody.querySelectorAll('input[data-pref]').forEach(cb => {
-    cb.addEventListener('change', () => {
-      const parts = cb.dataset.pref.split('.');
-      if (parts.length === 2){
-        exportPrefs[parts[0]][parts[1]] = cb.checked;
-        saveExportPrefs();
-        if (overviewKey){
-          const t = transfers.find(x => x._key === overviewKey);
-          if (t) renderOverview(t);
-        }
-      }
-    });
-  });
-}
-
-/* ---------- overview export ---------- */
+/* ============ OVERVIEW EXPORT ============ */
 function doOverviewExport(fmt){
+  if (!overviewKey){ toast('No transfer open'); return; }
   const t = transfers.find(x => x._key === overviewKey);
-  if (!t){ toast('No transfer selected'); return; }
-  if (fmt === 'print'){ window.print(); return; }
-  if (fmt === 'pdf'){
-    toast('Use Print / Save as PDF');
+  if (!t){ toast('Transfer not found'); return; }
+  const stamp = dateStamp(new Date());
+  const safeNum = (t.number || 'transfer').replace(/[^a-z0-9-_]/gi, '_');
+
+  if (fmt === 'print'){
     window.print();
     return;
   }
-  const stamp = dateStamp(new Date());
-  const num = (t.number || 'transfer').replace(/[^\w.-]+/g, '_');
+
+  const lines = t.lines || [];
+  const total = totalQty(t);
+
+  if (fmt === 'json'){
+    const data = {
+      number: t.number, status: t.status,
+      from: t.from, to: t.to, fromName: t.fromName, toName: t.toName,
+      priority: t.priority, reference: t.reference, notes: t.notes,
+      lines, totalQty: total, lineCount: lines.length,
+      createdAt: t.createdAt, createdByEmail: t.createdByEmail
+    };
+    downloadBlob(safeNum + '.json', 'application/json', JSON.stringify(data, null, 2));
+    toast('Exported JSON');
+    return;
+  }
 
   if (fmt === 'csv'){
-    const lines = t.lines || [];
-    const rows = [['Number','Status','From','To','SKU','Item','Qty','Unit']];
-    lines.forEach(l => rows.push([
-      t.number || '', t.status || '', locationName(t.from), locationName(t.to),
-      l.sku, l.name || '', Number(l.qty) || 0, l.unit || 'pcs'
-    ]));
+    const rows = [['SKU','Product','Qty','Unit']];
+    lines.forEach(l => rows.push([l.sku, l.name, l.qty, l.unit]));
+    rows.push([]);
+    rows.push(['Number', t.number]);
+    rows.push(['Status', t.status]);
+    rows.push(['From', t.fromName || t.from]);
+    rows.push(['To', t.toName || t.to]);
+    rows.push(['Total Qty', total]);
     const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-    downloadBlob(num + '.csv', 'text/csv;charset=utf-8', '\uFEFF' + csv);
+    downloadBlob(safeNum + '.csv', 'text/csv;charset=utf-8', '\uFEFF' + csv);
     toast('Exported CSV');
-  } else if (fmt === 'json'){
-    downloadBlob(num + '.json', 'application/json', JSON.stringify({
-      number: t.number, status: t.status, from: t.from, to: t.to,
-      fromName: locationName(t.from), toName: locationName(t.to),
-      priority: t.priority, reference: t.reference, notes: t.notes,
-      lines: t.lines, createdAt: t.createdAt, createdByEmail: t.createdByEmail
-    }, null, 2));
-    toast('Exported JSON');
-  } else if (fmt === 'txt'){
-    const lines = t.lines || [];
-    let txt = 'TRANSFER ' + (t.number || '') + '\n';
-    txt += 'Status: ' + (t.status || '') + '\n';
-    txt += 'From: ' + locationName(t.from) + '\n';
-    txt += 'To: ' + locationName(t.to) + '\n';
-    txt += 'Priority: ' + (t.priority || 'normal') + '\n';
-    if (t.reference) txt += 'Reference: ' + t.reference + '\n';
-    txt += '\nLINES\n';
-    lines.forEach(l => { txt += l.sku + '\t' + (l.name || '') + '\t' + (Number(l.qty) || 0) + '\t' + (l.unit || 'pcs') + '\n'; });
-    if (t.notes) txt += '\nNOTES\n' + t.notes + '\n';
-    downloadBlob(num + '.txt', 'text/plain;charset=utf-8', txt);
+    return;
+  }
+
+  if (fmt === 'xlsx'){
+    exportXlsxOverview(t, safeNum);
+    return;
+  }
+
+  if (fmt === 'txt'){
+    const linesOut = [
+      'Transfer ' + (t.number || ''),
+      'Status: ' + t.status,
+      'From: ' + (t.fromName || t.from),
+      'To: ' + (t.toName || t.to),
+      'Total: ' + total + ' units across ' + lines.length + ' line(s)',
+      '',
+      'Lines:',
+      ...lines.map(l => '  ' + l.sku + ' · ' + (l.name || '') + ' · ' + l.qty + ' ' + (l.unit || 'pcs'))
+    ];
+    downloadBlob(safeNum + '.txt', 'text/plain;charset=utf-8', linesOut.join('\n'));
     toast('Exported TXT');
-  } else if (fmt === 'md'){
-    const lines = t.lines || [];
+    return;
+  }
+
+  if (fmt === 'md'){
     let md = '# Transfer ' + (t.number || '') + '\n\n';
-    md += '- **Status:** ' + (t.status || '') + '\n';
-    md += '- **From:** ' + locationName(t.from) + '\n';
-    md += '- **To:** ' + locationName(t.to) + '\n';
-    if (t.reference) md += '- **Reference:** ' + t.reference + '\n';
-    md += '\n## Lines\n\n| SKU | Item | Qty | Unit |\n| --- | --- | ---: | --- |\n';
-    lines.forEach(l => { md += '| ' + l.sku + ' | ' + (l.name || '') + ' | ' + (Number(l.qty) || 0) + ' | ' + (l.unit || 'pcs') + ' |\n'; });
+    md += '- **Status:** ' + t.status + '\n';
+    md += '- **From:** ' + (t.fromName || t.from) + '\n';
+    md += '- **To:** ' + (t.toName || t.to) + '\n';
+    md += '- **Priority:** ' + (t.priority || 'normal') + '\n';
+    md += '- **Reference:** ' + (t.reference || '—') + '\n\n';
+    md += '## Lines\n\n| SKU | Product | Qty | Unit |\n|---|---|---|---|\n';
+    lines.forEach(l => { md += '| ' + l.sku + ' | ' + (l.name || '') + ' | ' + l.qty + ' | ' + (l.unit || 'pcs') + ' |\n'; });
+    md += '\n**Total:** ' + total + ' units\n';
     if (t.notes) md += '\n## Notes\n\n' + t.notes + '\n';
-    downloadBlob(num + '.md', 'text/markdown', md);
+    downloadBlob(safeNum + '.md', 'text/markdown', md);
     toast('Exported Markdown');
-  } else if (fmt === 'xlsx'){
+    return;
+  }
+
+  if (fmt === 'pdf'){
+    toast('Use Print → Save as PDF for a formatted PDF');
+    window.print();
+    return;
+  }
+
+  toast('Unsupported format');
+}
+
+async function exportXlsxOverview(t, safeNum){
+  try {
+    if (!window.XLSX){
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
     const lines = t.lines || [];
-    const rows = [['Number','Status','From','To','SKU','Item','Qty','Unit']];
-    lines.forEach(l => rows.push([
-      t.number || '', t.status || '', locationName(t.from), locationName(t.to),
-      l.sku, l.name || '', Number(l.qty) || 0, l.unit || 'pcs'
-    ]));
-    exportXlsx(rows, num);
-  } else {
-    toast('Unsupported format');
+    const rows = [
+      ['Number', t.number || ''],
+      ['Status', t.status || ''],
+      ['From', t.fromName || t.from || ''],
+      ['To', t.toName || t.to || ''],
+      ['Priority', t.priority || ''],
+      ['Reference', t.reference || ''],
+      ['Total Qty', totalQty(t)],
+      [],
+      ['SKU','Product','Qty','Unit']
+    ];
+    lines.forEach(l => rows.push([l.sku, l.name, l.qty, l.unit]));
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Transfer');
+    XLSX.writeFile(wb, safeNum + '.xlsx');
+    toast('Exported XLSX');
+  } catch(e){
+    console.warn('[exportXlsxOverview]', e);
+    toast('XLSX export failed — falling back to CSV');
+    doOverviewExport('csv');
   }
 }
 
-/* ============ DIAGNOSTIC ============ */
-console.log('[Transfer] boot', {
-  transfersPath: TRANSFERS_PATH,
-  locationsPath: PATHS.locations,
-  inventoryPath: PATHS.inventory
+/* ============ CUSTOMIZE PANEL ============ */
+function openCustomPanel(){
+  const panel = document.getElementById('ovCustomPanel');
+  renderCustomPanel();
+  panel.classList.add('open');
+  panel.setAttribute('aria-hidden', 'false');
+}
+function closeCustomPanel(){
+  const panel = document.getElementById('ovCustomPanel');
+  panel.classList.remove('open');
+  panel.setAttribute('aria-hidden', 'true');
+}
+function renderCustomPanel(){
+  const body = document.getElementById('ovCustomBody');
+  if (!body) return;
+  const s = exportPrefs.sections;
+  const c = exportPrefs.columns;
+  const sectionsMeta = [
+    ['letterhead', 'Letterhead', 'Brand mark & document number'],
+    ['meta', 'Details', 'Status, priority, reference, dates'],
+    ['route', 'Route', 'From → To visual'],
+    ['lines', 'Lines', 'The product table'],
+    ['totals', 'Totals', 'Counts and status summary'],
+    ['notes', 'Notes', 'Free-text notes block'],
+    ['timeline', 'Flow & activity', 'Status flow rail + audit trail'],
+    ['signature', 'Signatures', 'Prepared / received by lines'],
+    ['footer', 'Footer', 'Brand footer + timestamp']
+  ];
+  const columnsMeta = [
+    ['sku', 'SKU', 'Show the SKU column'],
+    ['name', 'Product', 'Show the product name column'],
+    ['qty', 'Qty', 'Show the quantity column'],
+    ['unit', 'Unit', 'Show the unit column']
+  ];
+  body.innerHTML =
+    '<div class="ov-custom-group"><h5>Sections</h5>' +
+    sectionsMeta.map(([k, label, hint]) =>
+      '<label class="ov-check"><input type="checkbox" data-section="' + k + '"' + (s[k] ? ' checked' : '') + '>' +
+      '<span class="ov-check-label">' + escapeHtml(label) + '<span class="ov-check-hint">' + escapeHtml(hint) + '</span></span></label>'
+    ).join('') + '</div>' +
+    '<div class="ov-custom-group"><h5>Line columns</h5>' +
+    columnsMeta.map(([k, label, hint]) =>
+      '<label class="ov-check"><input type="checkbox" data-column="' + k + '"' + (c[k] ? ' checked' : '') + '>' +
+      '<span class="ov-check-label">' + escapeHtml(label) + '<span class="ov-check-hint">' + escapeHtml(hint) + '</span></span></label>'
+    ).join('') + '</div>';
+}
+addListener(document.getElementById('ovCustomBody'), 'change', e => {
+  const t = e.target;
+  if (t.dataset.section){
+    exportPrefs.sections[t.dataset.section] = !!t.checked;
+  } else if (t.dataset.column){
+    exportPrefs.columns[t.dataset.column] = !!t.checked;
+  }
+  saveExportPrefs();
+  if (overviewKey){
+    const tr = transfers.find(x => x._key === overviewKey);
+    if (tr) renderOverview(tr);
+  }
 });
+
+/* ============ OVERVIEW TOAST ============ */
+let overviewToastTimer = null;
+function overviewToast(msg){
+  const el = document.getElementById('overviewToast');
+  if (!el){ toast(msg); return; }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(overviewToastTimer);
+  overviewToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
 </script>
 </body>
 </html>
