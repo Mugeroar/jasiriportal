@@ -1170,37 +1170,8 @@ subscribe(PATHS.inventory, items => {
 
 subscribe(PATHS.approvals, items => {
   approvals = items.map(a => Object.assign({}, a, { status: (a.status || 'pending').toLowerCase() }));
-  reconcileApprovalsToTransfers();
 });
 
-/* When an approval for a transfer is decided, advance the transfer's status. */
-async function reconcileApprovalsToTransfers(){
-  if (!currentUserObj) return;          // wait until we know who's signed in
-  if (!transfers.length || !approvals.length) return;
-
-  for (const ap of approvals){
-    if (ap.status !== 'approved' && ap.status !== 'rejected') continue;
-    if (!ap.reference) continue;
-    if ((ap.type || '').toLowerCase() !== 'transfer') continue;
-
-    const t = transfers.find(x => x.number === ap.reference);
-    if (!t) continue;
-    if (t.status !== 'requested') continue;   // only advance from 'requested'
-
-    const next = ap.status === 'approved' ? 'approved' : 'rejected';
-    try {
-      await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: next, updatedAt: Date.now() });
-      await addAudit({
-        module: 'erh',
-        action: 'transfer.' + next,
-        detail: (t.number || '') + ' ' + next + ' by approval',
-        reference: t.number || null
-      });
-    } catch(e){
-      console.warn('[transfer] approval reconcile failed', e);
-    }
-  }
-}
 /* ============ LOCATION LIST BUILDER ============ */
 function rebuildLocationList(){
   const seen = new Set();
