@@ -341,6 +341,50 @@ export async function adjustStock(id, delta){
   await update(ref(db, PATHS.inventory + '/' + id), { quantity: next, updatedAt: Date.now() });
   return next;
 }
+
+/* ---------- NEW: location-aware inventory lookup helper ----------
+   Additive only. Returns { key, item } for the row matching
+   (sku, location), or null. Normalizes SKU + location to lowercase
+   and treats a missing location as 'unassigned', matching how the
+   Transfer page and Sales Hub read inventory.
+----------------------------------------------------------------- */
+export function findInventoryRow(items, sku, location){
+  const s = String(sku || '').trim().toLowerCase();
+  const l = String(location || 'unassigned').trim().toLowerCase();
+  if (!s) return null;
+  for (const k in items){
+    const it = items[k];
+    if (!it || !it.sku) continue;
+    if (String(it.sku).trim().toLowerCase() === s &&
+        String(it.location || 'unassigned').trim().toLowerCase() === l){
+      return { key: k, item: it };
+    }
+  }
+  return null;
+}
+
+/* ---------- NEW: location-aware stock decrement helper ----------
+   Additive only. Decrements the row matching (sku, location).
+   Returns the new quantity, or null if no matching row exists.
+----------------------------------------------------------------- */
+export async function decrementStockAtLocation(sku, location, qty){
+  const s = String(sku || '').trim().toLowerCase();
+  const l = String(location || 'unassigned').trim().toLowerCase();
+  const q = Number(qty) || 0;
+  if (!s || q <= 0) return null;
+  const snap = await get(ref(db, PATHS.inventory));
+  const items = snap && snap.exists() ? snap.val() : {};
+  const hit = findInventoryRow(items, s, l);
+  if (!hit) return null;
+  const cur = hit.item || {};
+  const next = Math.max(0, (Number(cur.quantity) || 0) - q);
+  await update(ref(db, PATHS.inventory + '/' + hit.key), {
+    quantity: next,
+    updatedAt: Date.now()
+  });
+  return next;
+}
+
 export async function postPurchaseToInventory(po){
   const lines = Object.values(po.lines || {});
   for (const line of lines){
@@ -668,20 +712,45 @@ export async function addProductionRequest(req){
   return id;
 }
 
-/* ---------- ESH fulfill helper ---------- */
-export async function fulfillOrderAndDecrementStock(orderId, order){
+/* ---------- ESH fulfill helper (store-aware, backward compatible) ----------
+   - If the order carries a store/location (3rd arg or order.store/order.location),
+     decrements the matching (sku, location) row.
+   - Otherwise (no store on the order) falls back to the ORIGINAL SKU-only
+     behavior — first matching SKU wins — so existing orders and other hubs
+     keep working exactly as before.
+   - Also mirrors the store onto the fulfilled order record.
+--------------------------------------------------------------------------- */
+export async function fulfillOrderAndDecrementStock(orderId, order, storeKey){
   const lines = Object.values(order.lines || {});
+  const store = String(
+    (storeKey != null ? storeKey : (order && (order.store || order.location))) || ''
+  ).trim().toLowerCase();
+
   if (lines.length){
     const all = await get(ref(db, PATHS.inventory));
     const items = all && all.exists() ? all.val() : {};
+
+    // SKU-only index (legacy fallback)
     const skuToKey = {};
     for (const k in items){
       const it = items[k];
       if (it && it.sku) skuToKey[String(it.sku).toLowerCase()] = k;
     }
+
     for (const line of lines){
       const sku = String(line.sku || '').toLowerCase();
-      const key = skuToKey[sku];
+      let key = null;
+
+      if (store){
+        // Store-aware: exact (sku, location) match
+        const hit = findInventoryRow(items, sku, store);
+        if (hit) key = hit.key;
+        else console.warn('[fulfill] no inventory row for', sku, 'at store', store);
+      } else {
+        // Legacy: first SKU match, same as before
+        key = skuToKey[sku];
+      }
+
       if (!key) continue;
       const cur = items[key] || {};
       const next = Math.max(0, (Number(cur.quantity) || 0) - (Number(line.qty) || 0));
@@ -691,8 +760,11 @@ export async function fulfillOrderAndDecrementStock(orderId, order){
       });
     }
   }
-  await update(ref(db, PATHS.orders + '/' + orderId), {
+
+  const patch = {
     status: 'fulfilled',
     fulfilledAt: Date.now()
-  });
+  };
+  if (store) patch.store = store;
+  await update(ref(db, PATHS.orders + '/' + orderId), patch);
 }
