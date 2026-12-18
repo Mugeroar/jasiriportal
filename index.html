@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Jasiri Portal — Sign In</title>
-<!-- Favicon (kept as requested) -->
+<!-- Favicon (unchanged) -->
 <link rel="icon" type="image/webp" href="https://i.postimg.cc/m2LkMFVS/Untitled-Design.webp">
 <link rel="apple-touch-icon" href="https://i.postimg.cc/m2LkMFVS/Untitled-Design.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,13 +13,12 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>
   :root{
-    /* ===== BRAND PALETTE (from the green/gold logo) ===== */
-    --brand-green:#1F6B2E;        /* deep forest green */
-    --brand-green-light:#5A9E3A;  /* mid leaf green */
-    --brand-green-dark:#0E3B17;   /* darkest green */
-    --brand-lime:#A8C83A;         /* bright lime from logo */
-    --brand-gold:#C9B42E;         /* warm gold/olive */
-    --brand-gold-2:#A89A1E;       /* deeper gold */
+    --brand-green:#1F6B2E;
+    --brand-green-light:#5A9E3A;
+    --brand-green-dark:#0E3B17;
+    --brand-lime:#A8C83A;
+    --brand-gold:#C9B42E;
+    --brand-gold-2:#A89A1E;
     --brand-charcoal:#121413;
     --brand-charcoal-2:#080A09;
     --brand-cream:#F4F1EA;
@@ -135,6 +134,7 @@
     width:auto;
     object-fit:contain;
     display:block;
+    border-radius:10px;
     filter:drop-shadow(0 4px 14px rgba(31,107,46,.45));
   }
   .mark-text h1{
@@ -239,7 +239,7 @@
       0 0 0 1px rgba(255,255,255,.04) inset,
       0 1px 0 rgba(255,255,255,.10) inset,
       0 0 60px rgba(31,107,46,.18);
-    padding:28px 26px 24px;
+    padding:0 26px 24px;
     overflow:hidden;
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
@@ -254,48 +254,28 @@
   }
   @keyframes sheen{0%,100%{background-position:200% 0}50%{background-position:-100% 0}}
 
-  /* ============ LOGO SHOWCASE (RECTANGULAR, NO SQUARE BOX) ============ */
+  /* ============ FULL-WIDTH LOGO TOP COVER ============ */
   .logo-showcase{
-    display:flex;flex-direction:column;align-items:center;
-    margin-bottom:18px;
-  }
-  .logo-ring{
     position:relative;
-    width:100%;
-    max-width:280px;
-    padding:10px 14px;
-    border-radius:16px;
+    margin:0 -26px 22px;
+    width:calc(100% + 52px);
     display:flex;align-items:center;justify-content:center;
-    background:transparent;
-    border:none;
-    box-shadow:none;
-    animation:logoFloat 7s ease-in-out infinite;
-    will-change:transform;
+    background:linear-gradient(180deg,rgba(31,107,46,.14),rgba(0,0,0,.25));
+    border-bottom:1px solid rgba(168,200,58,.20);
+    overflow:hidden;
   }
-  @keyframes logoFloat{
-    0%,100%{transform:translate3d(0,0,0)}
-    50%{transform:translate3d(0,-4px,0)}
-  }
-  .logo-ring img{
+  .logo-showcase img{
     width:100%;
     height:auto;
-    max-height:110px;
-    object-fit:contain;
+    max-height:130px;
+    object-fit:cover;
+    object-position:center;
     display:block;
-    filter:drop-shadow(0 6px 18px rgba(31,107,46,.45));
+    border-radius:0;
+    transition:transform .6s ease;
   }
-  .logo-name{
-    margin-top:10px;
-    font-family:'Cormorant Garamond',serif;
-    font-size:18px;font-weight:600;letter-spacing:2px;
-    background:linear-gradient(120deg,#fff 20%,var(--brand-lime) 92%);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-    text-align:center;
-  }
-  .logo-tag{
-    font-size:8px;letter-spacing:4px;text-transform:uppercase;
-    color:rgba(244,241,234,.42);font-weight:600;margin-top:3px;
-    text-align:center;
+  .logo-showcase:hover img{
+    transform:scale(1.02);
   }
 
   .eyebrow{
@@ -455,18 +435,16 @@
     .login-col{width:100%}
     .card{width:100%}
     .signal{display:none}
-    .logo-ring{max-width:240px}
-    .logo-ring img{max-height:92px}
+    .logo-showcase img{max-height:110px}
   }
   @media (max-width:560px){
     .page{padding:28px 16px 40px;gap:26px}
     .hero-headline{font-size:32px}
-    .card{padding:24px 20px 20px;border-radius:18px}
+    .card{padding:0 20px 20px;border-radius:18px}
+    .logo-showcase{margin:0 -20px 18px;width:calc(100% + 40px)}
+    .logo-showcase img{max-height:95px}
     .mark-badge{height:44px}
     .mark-text h1{font-size:27px}
-    .logo-ring{max-width:210px}
-    .logo-ring img{max-height:80px}
-    .logo-name{font-size:16px}
   }
 
   @media (prefers-reduced-motion:reduce){
@@ -474,7 +452,7 @@
       animation-duration:.001ms!important;animation-iteration-count:1!important;
       transition-duration:.001ms!important;scroll-behavior:auto!important;
     }
-    .orb,.mark-badge,.signal i,.logo-ring{animation:none!important}
+    .orb,.mark-badge,.signal i{animation:none!important}
   }
 </style>
 </head>
@@ -562,11 +540,9 @@
 
     <section class="card" id="card" aria-label="Sign in to Jasiri Portal">
 
-      <!-- ===== LOGO SHOWCASE (RECTANGULAR, NO SQUARE FRAME) ===== -->
+      <!-- ===== FULL-WIDTH LOGO COVER ===== -->
       <div class="logo-showcase">
-        <div class="logo-ring">
-          <img src="https://i.postimg.cc/LX21Q4jw/j(1).webp" alt="Jasiri Portal logo">
-        </div>
+        <img src="https://i.postimg.cc/LX21Q4jw/j(1).webp" alt="Jasiri Portal logo">
       </div>
 
       <div class="eyebrow"><i class="fas fa-fingerprint"></i> Secure sign in</div>
