@@ -188,6 +188,8 @@
 
   .src-badge{display:inline-block;font-size:8.5px;font-weight:700;letter-spacing:.4px;padding:2px 7px;border-radius:999px;text-transform:uppercase;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:rgba(244,241,234,.6)}
   .src-badge.esh{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.35);color:#3ddc84}
+  .store-pill{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:rgba(244,241,234,.85)}
+  .store-pill i{font-size:9px;color:var(--green)}
 
   .row-actions{display:flex;gap:5px;justify-content:flex-end}
   .row-btn{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
@@ -277,6 +279,10 @@
   .m-error{font-size:11px;line-height:1.55;color:#ffb3b3;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.35);border-radius:9px;padding:8px 11px;margin-bottom:12px;display:none}
   .m-error.show{display:block}
 
+  .line-avail{font-size:9.5px;color:rgba(244,241,234,.55);letter-spacing:.2px;margin-top:3px;display:block}
+  .line-avail.low{color:#f5b942}
+  .line-avail.over{color:#ff8c8c;font-weight:600}
+
   @media (max-width:1100px){
     .kpis{grid-template-columns:repeat(2,1fr)}
     .grid-2{grid-template-columns:1fr}
@@ -321,7 +327,7 @@
   <div class="page-head">
     <div>
       <h2>Sales <span>Hub</span></h2>
-      <p>Orders, customers and revenue · ESH</p>
+      <p>Orders, customers and revenue · ESH · store-aware</p>
     </div>
     <div class="head-meta">
       <span class="live-pill"><span class="dot"></span> LIVE</span>
@@ -411,6 +417,8 @@
         <option value="fulfilled">Fulfilled</option>
         <option value="cancelled">Cancelled</option>
       </select>
+      <label for="filterStore">Store</label>
+      <select id="filterStore"><option value="">Any</option></select>
       <label for="filterSearch">Search</label>
       <input id="filterSearch" type="search" placeholder="customer / ref" style="min-width:170px">
       <span class="spacer"></span>
@@ -454,7 +462,13 @@
         <input class="m-input" id="fCustomer" type="text" placeholder="Acme Ltd" required>
       </div>
       <div class="m-field">
-        <label>Line items (from inventory)</label>
+        <label for="fStore">Sell from store</label>
+        <select class="m-input" id="fStore" required>
+          <option value="">Select store…</option>
+        </select>
+      </div>
+      <div class="m-field">
+        <label>Line items (from store stock)</label>
         <div class="m-line-head">
           <span>Product</span><span>Qty</span><span>Unit price</span><span>Total</span><span></span>
         </div>
@@ -533,6 +547,7 @@ import { ref, set, remove, update, push } from "https://www.gstatic.com/firebase
 
 const safeText = (s) => (typeof s === 'string' ? s.trim() : '');
 const safeNum  = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
+const titleCase = (s) => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 let currentUserObj = null;
 let orders = [];
@@ -540,19 +555,24 @@ let invoices = [];
 let inventory = [];
 let audit = [];
 let productionRequests = [];
+let dbLocations = [];
+let locations = [];
 let orderSort = { col: 'createdAt', dir: 'desc' };
-let filters = { status: '', q: '' };
+let filters = { status: '', store: '', q: '' };
 let openDrawerKey = null;
 let auditUnsub = null;
 let modalOpen = false;
 let lineRows = [{ sku:'', name:'', qty:1, unitPrice:0 }];
 let activeTab = 'orders';
 
+const CANONICAL_LOCATIONS = ['nairobi','mombasa','kisumu','eldoret','unassigned'];
+
 requireAuth((user, role) => {
   currentUserObj = user;
   renderTopbar('esh', user, role);
   mountConstellation('constellation');
   initTabs();
+  attachStaticListeners();
 });
 
 /* ---------- subscriptions ---------- */
@@ -562,6 +582,7 @@ subscribe(PATHS.orders, items => {
     total: safeNum(o.total),
     status: (o.status || 'open').toString().toLowerCase(),
     source: (o.source || 'esh').toString().toLowerCase(),
+    store: (o.store || o.location || '').toString().toLowerCase(),
     reference: o.reference || o.number || ''
   })).sort((a, b) => b.createdAt - a.createdAt);
   recompute();
@@ -583,12 +604,72 @@ subscribe(PATHS.inventory, items => {
       price: safeNum(i.price),
       unitCost: safeNum(i.unitCost),
       sku: safeText(i.sku),
-      name: safeText(i.name)
+      name: safeText(i.name),
+      location: (i.location || 'unassigned').toString().toLowerCase()
     }))
     .filter(i => i.sku && i.name);
+  rebuildLocationList();
+  refreshStoreSelects();
   if (modalOpen) renderLineRows();
   recompute();
 });
+
+/* locations: DB + canonical + inventory-derived */
+subscribe(PATHS.locations, items => {
+  dbLocations = items
+    .filter(l => l && (l.name || l._key))
+    .map(l => ({
+      _key: String(l._key || l.name || '').toLowerCase(),
+      name: String(l.name || l._key || '').trim()
+    }))
+    .filter(l => l._key)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  rebuildLocationList();
+  refreshStoreSelects();
+  if (modalOpen) renderLineRows();
+});
+
+function rebuildLocationList(){
+  const seen = new Set();
+  const ordered = [];
+  dbLocations.forEach(l => {
+    if (!l._key || seen.has(l._key)) return;
+    seen.add(l._key);
+    ordered.push({ _key: l._key, name: l.name });
+  });
+  CANONICAL_LOCATIONS.forEach(k => {
+    if (seen.has(k)) return;
+    seen.add(k);
+    ordered.push({ _key: k, name: titleCase(k) });
+  });
+  inventory.forEach(it => {
+    const k = (it.location || '').toLowerCase();
+    if (k && !seen.has(k)){ seen.add(k); ordered.push({ _key: k, name: titleCase(k) }); }
+  });
+  locations = ordered;
+}
+function locationName(key){
+  if (!key) return '—';
+  const l = locations.find(x => x._key === String(key).toLowerCase());
+  return l ? l.name : titleCase(key);
+}
+function refreshStoreSelects(){
+  const sel = document.getElementById('fStore');
+  const fsel = document.getElementById('filterStore');
+  const opts = locations.map(l =>
+    '<option value="' + escapeHtml(l._key) + '">' + escapeHtml(l.name) + '</option>'
+  ).join('');
+  if (sel){
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Select store…</option>' + opts;
+    if (cur) sel.value = cur;
+  }
+  if (fsel){
+    const cur = fsel.value;
+    fsel.innerHTML = '<option value="">Any</option>' + opts;
+    if (cur) fsel.value = cur;
+  }
+}
 
 subscribe(PATHS.audit, items => {
   audit = items
@@ -609,6 +690,20 @@ subscribe(PATHS.productionRequests, items => {
   updateTabCounts();
   if (activeTab === 'requests') renderRequestsTab();
 });
+
+/* ---------- store-aware inventory helpers ---------- */
+function inventoryAtStore(storeKey, sku){
+  const s = String(sku || '').trim().toLowerCase();
+  const st = String(storeKey || '').trim().toLowerCase();
+  if (!s || !st) return null;
+  return inventory.find(i =>
+    i.sku.toLowerCase() === s && (i.location || 'unassigned') === st
+  ) || null;
+}
+function availableAtStore(storeKey, sku){
+  const it = inventoryAtStore(storeKey, sku);
+  return it ? safeNum(it.quantity) : 0;
+}
 
 /* ---------- tabs ---------- */
 function initTabs(){
@@ -751,6 +846,7 @@ function applyFilters(list){
   const q = (filters.q || '').toLowerCase().trim();
   return list.filter(o => {
     if (filters.status && o.status !== filters.status) return false;
+    if (filters.store && o.store !== filters.store) return false;
     if (q){
       const hay = [o.customer, o.reference, o.items].filter(Boolean).join(' ').toLowerCase();
       if (hay.indexOf(q) === -1) return false;
@@ -800,6 +896,7 @@ function renderOrders(){
     { key:'createdAt', label:'Date', sortable:true },
     { key:'reference', label:'Ref', sortable:false },
     { key:'customer', label:'Customer', sortable:true, cls:'wrap' },
+    { key:'store', label:'Store', sortable:true },
     { key:'items', label:'Items', sortable:false, cls:'wrap' },
     { key:'total', label:'Total', sortable:true, align:'right' },
     { key:'status', label:'Status', sortable:true },
@@ -815,11 +912,13 @@ function renderOrders(){
   body.innerHTML = sorted.map(o => {
     const key = escapeHtml(o._key || '');
     const st = (o.status || 'open');
+    const storeLabel = o.store ? locationName(o.store) : '—';
     return `
       <tr data-key="${key}" style="cursor:pointer">
         <td>${escapeHtml(relTime(o.createdAt))}</td>
         <td>${escapeHtml(o.reference || '—')}</td>
         <td class="wrap">${escapeHtml(o.customer || '—')}</td>
+        <td>${o.store ? '<span class="store-pill"><i class="fas fa-store"></i>' + escapeHtml(storeLabel) + '</span>' : '—'}</td>
         <td class="wrap">${escapeHtml(o.items || '—')}</td>
         <td class="right">${escapeHtml(kesFull(o.total))}</td>
         <td><span class="status-badge ${escapeHtml(st)}">${escapeHtml(st)}</span></td>
@@ -830,30 +929,44 @@ function renderOrders(){
   }).join('');
 }
 
-addListener(document.getElementById('filterStatus'), 'change', e => { filters.status = e.target.value || ''; renderOrders(); });
-addListener(document.getElementById('filterSearch'), 'input', e => { filters.q = e.target.value || ''; renderOrders(); });
-addListener(document.getElementById('resetFilters'), 'click', () => {
-  filters = { status:'', q:'' };
-  document.getElementById('filterStatus').value = '';
-  document.getElementById('filterSearch').value = '';
-  renderOrders();
-});
-addListener(document.getElementById('orderHead'), 'click', e => {
-  const th = e.target.closest('th[data-sort]');
-  if (!th) return;
-  const key = th.dataset.sort;
-  orderSort = (orderSort.col === key && orderSort.dir === 'desc')
-    ? { col: key, dir: 'asc' } : { col: key, dir: 'desc' };
-  renderOrders();
-});
-addListener(document.getElementById('orderBody'), 'click', e => {
-  const openBtn = e.target.closest('[data-open]');
-  const row = e.target.closest('tr[data-key]');
-  const key = openBtn ? openBtn.dataset.open : (row ? row.dataset.key : null);
-  if (!key) return;
-  const o = orders.find(x => x._key === key);
-  if (o) openDrawer(o);
-});
+function attachStaticListeners(){
+  if (window.__eshListenersAttached) return;
+  window.__eshListenersAttached = true;
+
+  const fs = document.getElementById('filterStatus');
+  if (fs) addListener(fs, 'change', e => { filters.status = e.target.value || ''; renderOrders(); });
+  const fst = document.getElementById('filterStore');
+  if (fst) addListener(fst, 'change', e => { filters.store = e.target.value || ''; renderOrders(); });
+  const fq = document.getElementById('filterSearch');
+  if (fq) addListener(fq, 'input', e => { filters.q = e.target.value || ''; renderOrders(); });
+  const reset = document.getElementById('resetFilters');
+  if (reset) addListener(reset, 'click', () => {
+    filters = { status:'', store:'', q:'' };
+    ['filterStatus','filterStore'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    const s = document.getElementById('filterSearch'); if (s) s.value = '';
+    renderOrders();
+  });
+
+  const head = document.getElementById('orderHead');
+  if (head) addListener(head, 'click', e => {
+    const th = e.target.closest('th[data-sort]');
+    if (!th) return;
+    const key = th.dataset.sort;
+    orderSort = (orderSort.col === key && orderSort.dir === 'desc')
+      ? { col: key, dir: 'asc' } : { col: key, dir: 'desc' };
+    renderOrders();
+  });
+
+  const body = document.getElementById('orderBody');
+  if (body) addListener(body, 'click', e => {
+    const openBtn = e.target.closest('[data-open]');
+    const row = e.target.closest('tr[data-key]');
+    const key = openBtn ? openBtn.dataset.open : (row ? row.dataset.key : null);
+    if (!key) return;
+    const o = orders.find(x => x._key === key);
+    if (o) openDrawer(o);
+  });
+}
 
 /* ---------- activity list ---------- */
 function renderActivity(){
@@ -890,6 +1003,7 @@ function openModal(){
   modalError.classList.remove('show');
   modalError.textContent = '';
   document.getElementById('orderForm').reset();
+  refreshStoreSelects();
   lineRows = [{ sku:'', name:'', qty:1, unitPrice:0 }];
   renderLineRows();
   document.getElementById('fCustomer').focus();
@@ -904,33 +1018,70 @@ addListener(document.getElementById('modalClose'), 'click', closeModal);
 addListener(document.getElementById('modalCancel'), 'click', closeModal);
 addListener(modal, 'click', e => { if (e.target === modal) closeModal(); });
 
+/* store-filtered product options */
+function buildStoreSkuOptions(storeKey, selectedSku){
+  let source = inventory;
+  if (storeKey){
+    source = inventory.filter(i => (i.location || 'unassigned') === storeKey);
+    if (!source.length) source = [];
+  }
+  const bySku = {};
+  source.forEach(i => {
+    const k = i.sku.toLowerCase();
+    if (!bySku[k]) bySku[k] = i;
+  });
+  const opts = Object.values(bySku).sort((a,b) => a.name.localeCompare(b.name));
+  let html = '<option value="">— Select product —</option>';
+  if (selectedSku){
+    const found = opts.find(o => o.sku.toLowerCase() === selectedSku.toLowerCase());
+    if (!found){
+      const any = inventory.find(i => i.sku.toLowerCase() === selectedSku.toLowerCase());
+      if (any) html += '<option value="' + escapeHtml(any._key) + '" selected>' + escapeHtml(any.name + ' — ' + any.sku) + ' (not at store)</option>';
+    }
+  }
+  opts.forEach(i => {
+    const sel = selectedSku && i.sku.toLowerCase() === selectedSku.toLowerCase() ? ' selected' : '';
+    html += '<option value="' + escapeHtml(i._key) + '"' + sel + '>' + escapeHtml(i.name) + ' — ' + escapeHtml(i.sku) + ' (store ' + escapeHtml(i.quantity) + ') — ' + escapeHtml(kesFull(i.price)) + '</option>';
+  });
+  return html;
+}
+
 function renderLineRows(){
   const wrap = document.getElementById('lineRows');
   if (!wrap) return;
-
-  const opts = ['<option value="">— Select product —</option>']
-    .concat(inventory.map(it =>
-      `<option value="${escapeHtml(it._key)}">${escapeHtml(it.name)} — ${escapeHtml(it.sku)} (stock ${escapeHtml(it.quantity)}) — ${escapeHtml(kesFull(it.price))}</option>`
-    )).join('');
+  const storeKey = (document.getElementById('fStore') && document.getElementById('fStore').value) || '';
 
   wrap.innerHTML = lineRows.map((line, idx) => {
     const lineTotal = (safeNum(line.qty) || 0) * (safeNum(line.unitPrice) || 0);
+    const avail = line.sku && storeKey ? availableAtStore(storeKey, line.sku) : null;
+    const inv = line.sku && storeKey ? inventoryAtStore(storeKey, line.sku) : null;
+    let availText = '', availCls = '';
+    if (storeKey && line.sku){
+      if (!inv){ availText = 'Not at store'; availCls = 'over'; }
+      else if (avail < (safeNum(line.qty) || 0)){ availText = 'Store stock: ' + avail + ' (short by ' + ((safeNum(line.qty)||0) - avail) + ')'; availCls = 'over'; }
+      else { availText = 'Store stock: ' + avail; }
+    }
     return `
       <div class="m-line-row" data-idx="${idx}">
-        <select class="m-input" data-line-field="sku">${opts}</select>
+        <select class="m-input" data-line-field="sku">${buildStoreSkuOptions(storeKey, line.sku)}</select>
         <input class="m-input" data-line-field="qty" type="number" min="1" step="1" value="${escapeHtml(line.qty || 1)}">
         <input class="m-input" data-line-field="unitPrice" type="number" min="0" step="1" value="${escapeHtml(line.unitPrice || 0)}">
         <span class="m-line-total">${escapeHtml(kesFull(lineTotal))}</span>
         <button type="button" class="m-line-remove" data-line-remove="${idx}"><i class="fas fa-times"></i></button>
       </div>
+      ${availText ? '<div style="font-size:9.5px;margin:-4px 0 8px 2px;color:' + (availCls === 'over' ? '#ff8c8c' : 'rgba(244,241,234,.55)') + '">' + escapeHtml(availText) + '</div>' : ''}
     `;
   }).join('');
 
   wrap.querySelectorAll('select[data-line-field="sku"]').forEach(sel => {
     const idx = Number(sel.closest('.m-line-row').dataset.idx);
     if (lineRows[idx] && lineRows[idx].sku){
-      const match = inventory.find(it => it.sku.toLowerCase() === lineRows[idx].sku.toLowerCase());
+      const match = inventory.find(it => it.sku.toLowerCase() === lineRows[idx].sku.toLowerCase() && (it.location||'unassigned') === storeKey);
       if (match) sel.value = match._key;
+      else {
+        const any = inventory.find(it => it.sku.toLowerCase() === lineRows[idx].sku.toLowerCase());
+        if (any) sel.value = any._key;
+      }
     }
     sel.addEventListener('change', e => {
       const idx = Number(e.target.closest('.m-line-row').dataset.idx);
@@ -971,6 +1122,11 @@ function renderLineRows(){
   });
   updateTotal();
 }
+
+addListener(document.getElementById('fStore'), 'change', () => {
+  if (modalOpen) renderLineRows();
+});
+
 function updateTotal(){
   const total = lineRows.reduce((s, l) => s + safeNum(l.qty) * safeNum(l.unitPrice), 0);
   const el = document.getElementById('totalDisplay');
@@ -980,17 +1136,18 @@ function updateTotal(){
 function updateStockCheckHint(){
   const hint = document.getElementById('stockCheckHint');
   if (!hint) return;
+  const storeKey = (document.getElementById('fStore') && document.getElementById('fStore').value) || '';
   const valid = lineRows.filter(l => l.sku && safeNum(l.qty) > 0);
   if (!valid.length){ hint.style.display = 'none'; return; }
+  if (!storeKey){ hint.style.display = 'none'; return; }
   const shortages = [];
   for (const l of valid){
-    const inv = inventory.find(i => i.sku.toLowerCase() === (l.sku || '').toLowerCase());
-    const have = inv ? safeNum(inv.quantity) : 0;
+    const have = availableAtStore(storeKey, l.sku);
     if (l.qty > have) shortages.push({ sku: l.sku, name: l.name || l.sku, qty: l.qty - have });
   }
   if (!shortages.length){ hint.style.display = 'none'; return; }
   hint.style.display = 'block';
-  hint.innerHTML = '⚠ <b style="color:#ff8c8c">Short on stock:</b> ' +
+  hint.innerHTML = '⚠ <b style="color:#ff8c8c">Short at store:</b> ' +
     shortages.map(s => `${escapeHtml(s.name)} (need ${s.qty} more)`).join(', ') +
     ' — will raise a <b style="color:#8ec0ff">production request</b> for PRH.';
   const rp = document.getElementById('fRequestProd');
@@ -1005,6 +1162,7 @@ addListener(document.getElementById('orderForm'), 'submit', async (e) => {
   e.preventDefault();
   modalError.classList.remove('show');
   const customer = safeText(document.getElementById('fCustomer').value);
+  const storeKey = (document.getElementById('fStore').value || '').toString().toLowerCase();
   const refVal = safeText(document.getElementById('fRef').value);
   const dueDays = safeNum(document.getElementById('fDueDays').value) || 14;
   const autoInvoice = document.getElementById('fAutoInvoice').checked;
@@ -1012,6 +1170,7 @@ addListener(document.getElementById('orderForm'), 'submit', async (e) => {
   const requestProd = document.getElementById('fRequestProd').checked;
 
   if (!customer){ showModalError('Enter customer name.'); return; }
+  if (!storeKey){ showModalError('Select the store this sale is from.'); return; }
 
   const validLines = lineRows
     .filter(l => l.sku && safeNum(l.qty) > 0)
@@ -1043,6 +1202,8 @@ addListener(document.getElementById('orderForm'), 'submit', async (e) => {
       reference: reference,
       status: 'open',
       source: 'esh',
+      store: storeKey,
+      location: storeKey,
       createdAt: Date.now(),
       createdBy: currentUserObj ? currentUserObj.uid : null
     };
@@ -1054,13 +1215,12 @@ addListener(document.getElementById('orderForm'), 'submit', async (e) => {
     }
     await set(ref(db, PATHS.orders + '/' + orderId), orderPayload);
 
-    await addAudit({ module: 'esh', action: 'order.created', detail: customer + ' — ' + kesFull(total), reference: reference });
+    await addAudit({ module: 'esh', action: 'order.created', detail: customer + ' — ' + kesFull(total) + ' @ ' + locationName(storeKey), reference: reference });
 
-    // Check shortages and raise production request
+    // Check store shortages and raise production request
     const shortages = [];
     for (const l of validLines){
-      const inv = inventory.find(i => i.sku.toLowerCase() === (l.sku || '').toLowerCase());
-      const have = inv ? safeNum(inv.quantity) : 0;
+      const have = availableAtStore(storeKey, l.sku);
       if (l.qty > have) shortages.push({ sku: l.sku, name: l.name || l.sku, qty: l.qty - have });
     }
     if (requestProd && shortages.length){
@@ -1068,6 +1228,7 @@ addListener(document.getElementById('orderForm'), 'submit', async (e) => {
         orderRef: reference,
         orderKey: orderId,
         customer: customer,
+        store: storeKey,
         status: 'pending',
         lines: shortages.reduce((acc, s, i) => {
           acc[i] = { sku: s.sku, name: s.name, qty: s.qty, shortBy: s.qty };
@@ -1078,18 +1239,18 @@ addListener(document.getElementById('orderForm'), 'submit', async (e) => {
       await addAudit({
         module: 'esh',
         action: 'production.requested',
-        detail: customer + ' — ' + shortages.length + ' SKU shortfall(s)',
+        detail: customer + ' — ' + shortages.length + ' SKU shortfall(s) @ ' + locationName(storeKey),
         reference: reference
       });
       await update(ref(db, PATHS.orders + '/' + orderId), { status: 'awaiting-production' });
     }
 
     if (autoInvoice){
-      await addInvoice({ client: customer, amount: total, number: reference, dueDate: Date.now() + dueDays * 86400000, paid: false, source: 'esh' });
+      await addInvoice({ client: customer, amount: total, number: reference, dueDate: Date.now() + dueDays * 86400000, paid: false, source: 'esh', store: storeKey });
       await addAudit({ module: 'esh', action: 'invoice.created', detail: 'Invoice for ' + customer, reference: reference });
     }
     if (autoTx){
-      await addTransaction({ type: 'income', amount: total, description: 'Sale — ' + customer, category: 'sales', reference: reference, source: 'esh' });
+      await addTransaction({ type: 'income', amount: total, description: 'Sale — ' + customer + ' @ ' + locationName(storeKey), category: 'sales', reference: reference, source: 'esh', store: storeKey });
       await addAudit({ module: 'esh', action: 'transaction.created', detail: 'Sale — ' + customer + ' (' + kesFull(total) + ')', reference: reference });
     }
 
@@ -1126,11 +1287,13 @@ function openDrawer(item){
 
   const reference = item.reference || item.number || '';
   const lines = Object.values(item.lines || {});
+  const storeLabel = item.store ? locationName(item.store) : '—';
 
   let html = '<div class="drawer-kv">';
   html += kv('Date', relTime(item.createdAt));
   html += kv('Reference', reference || '—');
   html += kv('Customer', item.customer || '—');
+  html += kv('Store', storeLabel);
   html += kv('Items', item.items || '—');
   html += kv('Total', kesFull(item.total));
   html += kv('Status', (item.status || 'open').toUpperCase());
@@ -1152,6 +1315,9 @@ function openDrawer(item){
       '<option value="' + s + '"' + (s === (item.status || 'open') ? ' selected' : '') + '>' + s + '</option>'
     ).join('') + '</select></div>';
   html += '<div class="drawer-field"><label>Customer</label><input id="d_customer" type="text" value="' + escapeHtml(item.customer || '') + '"></div>';
+  html += '<div class="drawer-field"><label>Store</label><select id="d_store">' +
+    locations.map(l => '<option value="' + escapeHtml(l._key) + '"' + (l._key === (item.store || '') ? ' selected' : '') + '>' + escapeHtml(l.name) + '</option>').join('') +
+    '</select></div>';
   html += '<div class="drawer-field"><label>Notes</label><input id="d_notes" type="text" value="' + escapeHtml(item.notes || '') + '" placeholder="optional"></div>';
   html += '</div>';
 
@@ -1161,7 +1327,7 @@ function openDrawer(item){
 
   drawerFoot.innerHTML =
     '<button class="drawer-btn danger" id="d_del"><i class="fas fa-trash"></i> Delete</button>' +
-    '<button class="drawer-btn ok" id="d_fulfill"><i class="fas fa-check"></i> Fulfill &amp; decrement stock</button>' +
+    '<button class="drawer-btn ok" id="d_fulfill"><i class="fas fa-check"></i> Fulfill &amp; decrement store stock</button>' +
     '<button class="drawer-btn primary" id="d_save"><i class="fas fa-save"></i> Save</button>';
 
   addListener(document.getElementById('d_save'), 'click', async () => {
@@ -1169,12 +1335,15 @@ function openDrawer(item){
     if (!key) return;
     const status = document.getElementById('d_status').value;
     const customer = safeText(document.getElementById('d_customer').value);
+    const store = document.getElementById('d_store').value;
     const notes = safeText(document.getElementById('d_notes').value);
     if (!customer){ toast('Customer required'); return; }
     try {
       await update(ref(db, PATHS.orders + '/' + key), {
         status: status,
         customer: customer,
+        store: store || null,
+        location: store || null,
         notes: notes
       });
       await addAudit({ module: 'esh', action: 'order.updated', detail: customer + ' — ' + status, reference: reference });
@@ -1189,10 +1358,12 @@ function openDrawer(item){
   addListener(document.getElementById('d_fulfill'), 'click', async () => {
     const key = openDrawerKey;
     if (!key) return;
+    const store = document.getElementById('d_store').value || item.store || '';
     try {
-      await fulfillOrderAndDecrementStock(key, item);
-      await addAudit({ module: 'esh', action: 'order.fulfilled', detail: (item.customer || 'Order') + ' fulfilled', reference: reference });
-      toast('Order fulfilled · stock decremented');
+      // Pass the store to the (now store-aware) fulfill helper
+      await fulfillOrderAndDecrementStock(key, item, store || undefined);
+      await addAudit({ module: 'esh', action: 'order.fulfilled', detail: (item.customer || 'Order') + ' fulfilled @ ' + locationName(store), reference: reference });
+      toast('Order fulfilled · store stock decremented');
       closeDrawer();
     } catch(err){
       console.warn('[ESH fulfill]', err);
