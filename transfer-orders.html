@@ -119,7 +119,7 @@
 
   .export-menu{
     display:none !important;
-    position:absolute;top:calc(100% + 8px);right:0;min-width:200px;
+    position:absolute;top:calc(100% + 8px);right:0;min-width:220px;
     background:linear-gradient(160deg,rgba(22,22,26,.99),rgba(12,12,14,.99));
     border:1px solid rgba(95,217,194,.35);border-radius:14px;
     box-shadow:0 20px 60px rgba(0,0,0,.75), 0 0 40px rgba(95,217,194,.10);
@@ -791,11 +791,12 @@
           <i class="fas fa-download"></i> Export list <i class="fas fa-chevron-down caret"></i>
         </button>
         <div class="export-menu" id="exportMenu" role="menu">
-          <button class="export-item" data-fmt="xlsx" type="button"><i class="fas fa-file-excel"></i> Excel <small>.xlsx</small></button>
-          <button class="export-item" data-fmt="csv" type="button"><i class="fas fa-file-csv"></i> CSV <small>.csv</small></button>
-          <button class="export-item" data-fmt="json" type="button"><i class="fas fa-file-code"></i> JSON <small>.json</small></button>
-          <button class="export-item" data-fmt="txt" type="button"><i class="fas fa-file-lines"></i> Text <small>.txt</small></button>
-          <button class="export-item" data-fmt="md" type="button"><i class="fas fa-file-markdown"></i> Markdown <small>.md</small></button>
+          <button class="export-item" data-fmt="xlsx" data-mode="detail" type="button"><i class="fas fa-file-excel"></i> Excel — line detail <small>.xlsx</small></button>
+          <button class="export-item" data-fmt="csv" data-mode="detail" type="button"><i class="fas fa-file-csv"></i> CSV — line detail <small>.csv</small></button>
+          <button class="export-item" data-fmt="csv" data-mode="summary" type="button"><i class="fas fa-file-csv"></i> CSV — summary <small>.csv</small></button>
+          <button class="export-item" data-fmt="json" data-mode="detail" type="button"><i class="fas fa-file-code"></i> JSON — full <small>.json</small></button>
+          <button class="export-item" data-fmt="txt" data-mode="detail" type="button"><i class="fas fa-file-lines"></i> Text — line detail <small>.txt</small></button>
+          <button class="export-item" data-fmt="md" data-mode="detail" type="button"><i class="fas fa-file-markdown"></i> Markdown — line detail <small>.md</small></button>
         </div>
       </div>
       <button class="btn-add" id="addBtn" type="button"><i class="fas fa-plus"></i> New transfer</button>
@@ -1182,12 +1183,6 @@ subscribe(PATHS.approvals, items => {
 
 /* ============================================================
    APPROVAL → TRANSFER SYNC BRIDGE
-   ------------------------------------------------------------
-   The Management Hub flips PATHS.approvals/<key>/status via
-   decideApproval(). Nothing else writes to TRANSFERS_PATH for
-   approvals, so this subscriber is what carries the decision
-   back onto the transfer row and unlocks the next actions
-   (in-transit → received).
    ============================================================ */
 async function syncApprovalDecisionsToTransfers(){
   if (syncingApprovals) return;
@@ -1199,22 +1194,18 @@ async function syncApprovalDecisionsToTransfers(){
       const s = (a.status || '').toLowerCase();
       if (s !== 'approved' && s !== 'rejected') continue;
 
-      // Find the matching transfer: prefer explicit transferKey, fall back to reference (number)
       let t = null;
       if (a.transferKey) t = transfers.find(x => x._key === a.transferKey);
       if (!t && a.reference) t = transfers.find(x => x.number === a.reference);
       if (!t){
-        // Only warn when the reference looks like a transfer number
         if (a.reference && String(a.reference).indexOf('TRF-') === 0){
           console.warn('[sync] approval ' + (a._key || '') + ' has no matching transfer for', a.reference);
         }
         continue;
       }
 
-      // Idempotency: only act when the transfer is still sitting in "requested"
       if (t.status !== 'requested') continue;
 
-      // Extra guard: never process the same decision twice
       const cacheKey = t._key + ':' + s;
       if (syncedDecisionCache.has(cacheKey)) continue;
       syncedDecisionCache.add(cacheKey);
@@ -1235,7 +1226,6 @@ async function syncApprovalDecisionsToTransfers(){
         toast('Transfer ' + t.number + ' ' + s);
       } catch(e){
         console.warn('[sync] failed to write decision to transfer', t.number, e);
-        // Allow retry on next approvals tick
         syncedDecisionCache.delete(cacheKey);
       }
     }
@@ -1252,13 +1242,13 @@ function rebuildLocationList(){
   dbLocations.forEach(l => {
     if (!l._key || seen.has(l._key)) return;
     seen.add(l._key);
-    ordered.push({ _key: l._key, name: l.name });
+    ordered.push({ _key: l._key, name: l.name, status: l.status || 'online' });
   });
 
   CANONICAL_LOCATIONS.forEach(k => {
     if (seen.has(k)) return;
     seen.add(k);
-    ordered.push({ _key: k, name: locationLabel(k) });
+    ordered.push({ _key: k, name: locationLabel(k), status: 'online' });
   });
 
   const found = [];
@@ -1268,7 +1258,7 @@ function rebuildLocationList(){
   });
   found.sort();
   found.forEach(k => {
-    ordered.push({ _key: k, name: locationLabel(k) });
+    ordered.push({ _key: k, name: locationLabel(k), status: 'online' });
   });
 
   locations = ordered;
@@ -1362,11 +1352,6 @@ function normalizeLines(lines){
     qty: Number(l.qty) || 0,
     unit: String(l.unit || 'pcs')
   }));
-}
-function linesToObj(lines){
-  const obj = {};
-  lines.forEach((l, i) => { obj['l' + i] = l; });
-  return obj;
 }
 function lineCount(t){ return (t.lines || []).length; }
 function totalQty(t){ return (t.lines || []).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
@@ -1594,6 +1579,11 @@ function locationName(key){
   const l = locations.find(x => x._key === String(key).toLowerCase());
   return l ? l.name : locationLabel(key);
 }
+function locationStatus(key){
+  if (!key) return '';
+  const l = locations.find(x => x._key === String(key).toLowerCase());
+  return l ? (l.status || 'online') : '';
+}
 
 /* ============ STATIC LISTENERS ============ */
 function attachStaticListeners(){
@@ -1675,7 +1665,7 @@ function attachStaticListeners(){
       if (!item) return;
       e.stopPropagation();
       closeExport();
-      doExport(item.dataset.fmt);
+      doExport(item.dataset.fmt, item.dataset.mode || 'detail');
     });
   }
   addListener(document, 'keydown', e => { if (e.key === 'Escape') closeExport(); });
@@ -1692,7 +1682,6 @@ function attachStaticListeners(){
       }
     });
 
-    /* overview export menu */
     const ovWrap = document.getElementById('ovExportWrap');
     const ovBtn = document.getElementById('ovExportBtn');
     const ovMenu = document.getElementById('ovExportMenu');
@@ -1718,7 +1707,6 @@ function attachStaticListeners(){
       doOverviewExport(item.dataset.fmt);
     });
 
-    /* customize panel */
     const cp = document.getElementById('ovCustomPanel');
     addListener(document.getElementById('ovCustomizeBtn'), 'click', () => openCustomPanel());
     addListener(document.getElementById('ovCustomClose'), 'click', () => closeCustomPanel());
@@ -1739,11 +1727,9 @@ function attachStaticListeners(){
     });
   }
 
-  /* drawer close */
   addListener(document.getElementById('drawerClose'), 'click', closeDrawer);
   addListener(document.getElementById('drawerBackdrop'), 'click', closeDrawer);
 
-  /* drawer footer actions (delegated) */
   const foot = document.getElementById('drawerFoot');
   if (foot){
     addListener(foot, 'click', async e => {
@@ -1769,9 +1755,24 @@ function attachStaticListeners(){
   }
 }
 
-/* ============ LIST EXPORT ============ */
+/* ============================================================
+   EXPORT ENGINE — FULL PRODUCT + LOCATION DETAIL
+   ------------------------------------------------------------
+   Two shapes:
+     • detail  : one row per transfer LINE. Carries every product
+                 attribute (sku, name, category, unit, unitCost,
+                 unitPrice, lineTotal, qty, availability at source)
+                 plus full location records for both endpoints
+                 (key + name + status).
+     • summary : one row per TRANSFER (legacy behaviour, but now
+                 with concatenated SKUs, location keys, and totals).
+   ============================================================ */
+
+/* RFC-4180 quoting + CSV formula-injection neutralisation */
 function csvEscape(v){
-  const s = String(v == null ? '' : v);
+  let s = String(v == null ? '' : v);
+  // Neutralise values that Excel would treat as formulas
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
   return s;
 }
@@ -1786,56 +1787,176 @@ function downloadBlob(filename, mime, data){
     setTimeout(() => { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch(e){} }, 500);
   } catch(e){ toast('Export failed'); }
 }
-function exportRows(){
+
+/* -- enriched line view: merge the transfer line with the live
+      inventory record so exports carry full product attributes -- */
+function enrichLine(line, transfer){
+  const inv = findInventoryBySku(line.sku);
+  const srcKey = (transfer.from || '').toLowerCase();
+  const srcInv = inventoryAtLocation(srcKey, line.sku);
+  const qty = Number(line.qty) || 0;
+  const unitCost = inv ? (Number(inv.unitCost) || 0) : 0;
+  const unitPrice = inv ? (Number(inv.price) || 0) : 0;
+  return {
+    sku: line.sku || '',
+    name: line.name || (inv && inv.name) || '',
+    category: (inv && inv.category) || '',
+    unit: line.unit || (inv && inv.unit) || 'pcs',
+    qty: qty,
+    unitCost: unitCost,
+    lineCost: +(qty * unitCost).toFixed(2),
+    unitPrice: unitPrice,
+    linePrice: +(qty * unitPrice).toFixed(2),
+    availableAtSource: srcInv ? (Number(srcInv.quantity) || 0) : 0,
+    sourceLocationKey: srcKey || '',
+    sourceLocationName: locationName(transfer.from) || '',
+    sourceLocationStatus: locationStatus(transfer.from) || '',
+    destLocationKey: (transfer.to || '').toLowerCase() || '',
+    destLocationName: locationName(transfer.to) || '',
+    destLocationStatus: locationStatus(transfer.to) || ''
+  };
+}
+
+/* -- DETAIL export: flat, one row per line -- */
+function detailRows(){
   const filtered = applyFilters(transfers);
   const sorted = sortList(filtered, sort);
-  const rows = [['Number','Status','From','To','Lines','Qty','Priority','Reference','Notes','Created','Created by','SKUs']];
+
+  const headers = [
+    'Transfer Number','Transfer Status','Priority',
+    'Reference','Notes',
+    'From Location Key','From Location Name','From Location Status',
+    'To Location Key','To Location Name','To Location Status',
+    'SKU','Product Name','Category','Unit',
+    'Quantity','Unit Cost','Line Cost','Unit Price','Line Value',
+    'Available At Source',
+    'Created At','Created By','Decided At','Decided By'
+  ];
+
+  const rows = [headers];
+  sorted.forEach(t => {
+    const lines = (t.lines || []);
+    if (!lines.length){
+      // Still emit a row so the transfer is visible even with no lines
+      rows.push([
+        t.number || '', t.status || '', t.priority || 'normal',
+        t.reference || '', t.notes || '',
+        (t.from || '').toLowerCase(), t.fromName || locationName(t.from) || '', locationStatus(t.from) || '',
+        (t.to || '').toLowerCase(), t.toName || locationName(t.to) || '', locationStatus(t.to) || '',
+        '', '', '', '', '', '', '', '', '', '',
+        t.createdAt ? fmtDateTime(t.createdAt) : '',
+        t.createdByEmail || '',
+        t.decidedAt ? fmtDateTime(t.decidedAt) : '',
+        t.decidedBy || ''
+      ]);
+      return;
+    }
+    lines.forEach(l => {
+      const e = enrichLine(l, t);
+      rows.push([
+        t.number || '', t.status || '', t.priority || 'normal',
+        t.reference || '', t.notes || '',
+        e.sourceLocationKey, e.sourceLocationName, e.sourceLocationStatus,
+        e.destLocationKey, e.destLocationName, e.destLocationStatus,
+        e.sku, e.name, e.category, e.unit,
+        e.qty, e.unitCost, e.lineCost, e.unitPrice, e.linePrice,
+        e.availableAtSource,
+        t.createdAt ? fmtDateTime(t.createdAt) : '',
+        t.createdByEmail || '',
+        t.decidedAt ? fmtDateTime(t.decidedAt) : '',
+        t.decidedBy || ''
+      ]);
+    });
+  });
+  return rows;
+}
+
+/* -- SUMMARY export: one row per transfer (legacy shape) -- */
+function summaryRows(){
+  const filtered = applyFilters(transfers);
+  const sorted = sortList(filtered, sort);
+  const rows = [[
+    'Number','Status','From Key','From','To Key','To',
+    'Lines','Qty','Priority','Reference','Notes','Created','Created by','SKUs'
+  ]];
   sorted.forEach(t => {
     rows.push([
-      t.number || '', t.status || '', t.fromName || '', t.toName || '',
-      lineCount(t), totalQty(t), t.priority || 'normal', t.reference || '', t.notes || '',
-      t.createdAt ? fmtDateTime(t.createdAt) : '', t.createdByEmail || '',
+      t.number || '', t.status || '',
+      (t.from || '').toLowerCase(), t.fromName || locationName(t.from) || '',
+      (t.to || '').toLowerCase(), t.toName || locationName(t.to) || '',
+      lineCount(t), totalQty(t), t.priority || 'normal',
+      t.reference || '', t.notes || '',
+      t.createdAt ? fmtDateTime(t.createdAt) : '',
+      t.createdByEmail || '',
       (t.lines || []).map(l => l.sku + '×' + l.qty).join('; ')
     ]);
   });
   return rows;
 }
-function doExport(fmt){
-  const rows = exportRows();
+
+function doExport(fmt, mode){
+  mode = mode || 'detail';
+  const rows = (mode === 'summary') ? summaryRows() : detailRows();
   const stamp = dateStamp(new Date());
+
   if (fmt === 'csv'){
     const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-    downloadBlob(`transfer-orders-${stamp}.csv`, 'text/csv;charset=utf-8', '\uFEFF' + csv);
-    toast('Exported CSV');
+    downloadBlob(`transfer-orders-${mode}-${stamp}.csv`, 'text/csv;charset=utf-8', '\uFEFF' + csv);
+    toast('Exported CSV (' + mode + ')');
   } else if (fmt === 'txt'){
     const tsv = rows.map(r => r.map(v => String(v).replace(/\t/g, ' ').replace(/\n/g, ' ')).join('\t')).join('\n');
-    downloadBlob(`transfer-orders-${stamp}.txt`, 'text/plain;charset=utf-8', tsv);
+    downloadBlob(`transfer-orders-${mode}-${stamp}.txt`, 'text/plain;charset=utf-8', tsv);
     toast('Exported TXT');
   } else if (fmt === 'json'){
     const filtered = applyFilters(transfers);
-    const sorted = sortList(filtered, sort).map(t => ({
-      number: t.number, status: t.status, from: t.from, to: t.to,
-      fromName: t.fromName, toName: t.toName, priority: t.priority,
-      reference: t.reference, notes: t.notes, lines: t.lines,
-      totalQty: totalQty(t), lineCount: lineCount(t),
-      createdAt: t.createdAt, createdByEmail: t.createdByEmail
-    }));
-    downloadBlob(`transfer-orders-${stamp}.json`, 'application/json', JSON.stringify(sorted, null, 2));
-    toast('Exported JSON');
+    const sorted = sortList(filtered, sort);
+    let payload;
+    if (mode === 'summary'){
+      payload = sorted.map(t => ({
+        number: t.number, status: t.status,
+        from: t.from, fromName: t.fromName, to: t.to, toName: t.toName,
+        priority: t.priority, reference: t.reference, notes: t.notes,
+        lines: t.lines, totalQty: totalQty(t), lineCount: lineCount(t),
+        createdAt: t.createdAt, createdByEmail: t.createdByEmail
+      }));
+    } else {
+      payload = [];
+      sorted.forEach(t => {
+        (t.lines && t.lines.length ? t.lines : [null]).forEach(l => {
+          const e = l ? enrichLine(l, t) : {
+            sku:'',name:'',category:'',unit:'',qty:0,unitCost:0,lineCost:0,unitPrice:0,linePrice:0,
+            availableAtSource:0,
+            sourceLocationKey:(t.from||'').toLowerCase(),
+            sourceLocationName:t.fromName||locationName(t.from)||'',
+            sourceLocationStatus:locationStatus(t.from)||'',
+            destLocationKey:(t.to||'').toLowerCase(),
+            destLocationName:t.toName||locationName(t.to)||'',
+            destLocationStatus:locationStatus(t.to)||''
+          };
+          payload.push(Object.assign({
+            transferNumber: t.number, transferStatus: t.status, priority: t.priority,
+            reference: t.reference || '', notes: t.notes || '',
+            createdByEmail: t.createdByEmail || '', createdAt: t.createdAt
+          }, e));
+        });
+      });
+    }
+    downloadBlob(`transfer-orders-${mode}-${stamp}.json`, 'application/json', JSON.stringify(payload, null, 2));
+    toast('Exported JSON (' + mode + ')');
   } else if (fmt === 'md'){
-    let md = '# Transfer Orders — ' + fmtDate(Date.now()) + '\n\n';
+    let md = '# Transfer Orders (' + mode + ') — ' + fmtDate(Date.now()) + '\n\n';
     md += '| ' + rows[0].join(' | ') + ' |\n';
     md += '| ' + rows[0].map(() => '---').join(' | ') + ' |\n';
-    rows.slice(1).forEach(r => { md += '| ' + r.map(v => String(v).replace(/\|/g, '\\|')).join(' | ') + ' |\n'; });
-    downloadBlob(`transfer-orders-${stamp}.md`, 'text/markdown', md);
+    rows.slice(1).forEach(r => { md += '| ' + r.map(v => String(v).replace(/\|/g, '\\|').replace(/\n/g, ' ')).join(' | ') + ' |\n'; });
+    downloadBlob(`transfer-orders-${mode}-${stamp}.md`, 'text/markdown', md);
     toast('Exported Markdown');
   } else if (fmt === 'xlsx'){
-    exportXlsx(rows, stamp);
+    exportXlsx(rows, stamp, mode);
   } else {
     toast('Unsupported format');
   }
 }
-async function exportXlsx(rows, stamp){
+async function exportXlsx(rows, stamp, mode){
   try {
     if (!window.XLSX){
       await new Promise((resolve, reject) => {
@@ -1853,13 +1974,13 @@ async function exportXlsx(rows, stamp){
     });
     ws['!cols'] = colWidths;
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Transfer Orders');
-    XLSX.writeFile(wb, `transfer-orders-${stamp}.xlsx`);
-    toast('Exported XLSX');
+    XLSX.utils.book_append_sheet(wb, ws, mode === 'summary' ? 'Transfers' : 'Transfer Lines');
+    XLSX.writeFile(wb, `transfer-orders-${mode}-${stamp}.xlsx`);
+    toast('Exported XLSX (' + mode + ')');
   } catch(e){
     console.warn('[exportXlsx]', e);
     toast('XLSX export failed — falling back to CSV');
-    doExport('csv');
+    doExport('csv', mode);
   }
 }
 
@@ -2036,318 +2157,276 @@ function showModalError(msg){
   modalError.classList.add('show');
 }
 
-async function saveTransfer(asDraft){
-  modalError.classList.remove('show');
-  if (!currentUserObj){ showModalError('Not signed in yet — please wait a moment and try again.'); return; }
+/* ============ SAVE / STATE TRANSITIONS (robust, complete) ============ */
+function validateTransferForm(){
   const number = document.getElementById('fNumber').value.trim();
   const from = document.getElementById('fFrom').value;
   const to = document.getElementById('fTo').value;
+
+  if (!currentUserObj) return { error: 'Not signed in yet — please wait a moment and try again.' };
+  if (!number || number === 'Generating…') return { error: 'Transfer number is not ready yet — try again.' };
+  if (!from) return { error: 'Select the source location.' };
+  if (!to) return { error: 'Select the destination location.' };
+  if (from === to) return { error: 'Source and destination locations must be different.' };
+  if (!pendingLines.length) return { error: 'Add at least one transfer line.' };
+  if (pendingLines.some(l => !l.sku)) return { error: 'Every line needs a product.' };
+  if (pendingLines.some(l => !(Number(l.qty) > 0))) return { error: 'Every line needs a quantity greater than zero.' };
+
+  return { number, from, to };
+}
+
+async function saveTransfer(asDraft){
+  modalError.classList.remove('show');
+  const v = validateTransferForm();
+  if (v.error){ showModalError(v.error); return; }
+
+  const number = v.number;
+  const from = v.from;
+  const to = v.to;
   const reference = document.getElementById('fReference').value.trim();
-  const priority = document.getElementById('fPriority').value;
+  const priority = document.getElementById('fPriority').value || 'normal';
   const notes = document.getElementById('fNotes').value.trim();
 
-  if (!number || number === 'Generating…'){ showModalError('Transfer number is not ready yet — try again.'); return; }
-  if (!from){ showModalError('Select the source location.'); return; }
-  if (!to){ showModalError('Select the destination location.'); return; }
-  if (from === to){ showModalError('Source and destination must be different.'); return; }
-  const cleanLines = pendingLines
-    .map(l => ({ sku: (l.sku || '').trim(), name: (l.name || '').trim(), qty: Number(l.qty) || 0, unit: (l.unit || 'pcs').trim() }))
-    .filter(l => l.sku || l.name || l.qty > 0);
-  if (!cleanLines.length){ showModalError('Add at least one line.'); return; }
-  for (const l of cleanLines){
-    if (!l.sku){ showModalError('Every line needs a product.'); return; }
-    if (!l.qty || l.qty <= 0){ showModalError('Every line needs a positive quantity.'); return; }
-    const it = inventoryAtLocation(from, l.sku);
-    if (!it){
-      showModalError('Product ' + l.sku + ' does not exist at ' + locationName(from) + '. Pick a product available at the source location.');
-      return;
-    }
-  }
+  const fromName = locationName(from);
+  const toName = locationName(to);
 
-  const status = asDraft ? 'draft' : 'requested';
   const payload = {
-    number, from, to,
-    fromName: locationName(from),
-    toName: locationName(to),
-    reference, priority, notes,
-    lines: linesToObj(cleanLines),
-    status
+    number,
+    from,
+    to,
+    fromName,
+    toName,
+    reference,
+    priority,
+    notes,
+    status: asDraft ? 'draft' : 'requested',
+    lines: linesToObj(pendingLines.map(l => ({
+      sku: l.sku,
+      name: l.name || '',
+      qty: Number(l.qty) || 0,
+      unit: l.unit || 'pcs'
+    }))),
+    createdByEmail: currentUserObj.email || '',
+    createdByUid: currentUserObj.uid || '',
+    createdAt: Date.now()
   };
 
   try {
     let key = editingKey;
-    if (key){
-      await update(ref(db, TRANSFERS_PATH + '/' + key), payload);
-      await addAudit({ module: 'erh', action: 'transfer.updated', detail: number + ' updated', reference: number });
-      toast('Transfer updated');
+    if (editingKey){
+      await update(ref(db, TRANSFERS_PATH + '/' + editingKey), payload);
     } else {
-      const id = push(ref(db, TRANSFERS_PATH)).key;
-      payload.createdAt = Date.now();
-      payload.createdBy = currentUserObj ? currentUserObj.uid : null;
-      payload.createdByEmail = currentUserObj ? currentUserObj.email : null;
-      await set(ref(db, TRANSFERS_PATH + '/' + id), payload);
-      key = id;
-      await addAudit({ module: 'erh', action: 'transfer.created', detail: number + ' created', reference: number });
-      toast('Transfer ' + number + ' created');
+      const newRef = push(ref(db, TRANSFERS_PATH));
+      key = newRef.key;
+      await set(newRef, payload);
     }
+
+    await addAudit({
+      module: 'erh',
+      action: asDraft ? 'transfer.draft' : 'transfer.requested',
+      detail: number + ' ' + (asDraft ? 'saved as draft' : 'requested') + ' · ' + fromName + ' → ' + toName,
+      reference: number
+    });
+
+    // For non-draft, raise an approval so the Management Hub can action it.
     if (!asDraft){
       try {
         await requestApproval({
           module: 'erh',
-          reference: number,
-          transferKey: key,          // ← lets the sync bridge find the transfer reliably
-          title: 'Approve transfer ' + number,
-          amount: 0,
           type: 'transfer',
-          description: locationName(from) + ' → ' + locationName(to) + ' · ' + cleanLines.length + ' line(s)'
+          reference: number,
+          transferKey: key,
+          summary: fromName + ' → ' + toName + ' (' + pendingLines.length + ' lines)',
+          requestedBy: currentUserObj.email || currentUserObj.uid || 'unknown'
         });
-        await addAudit({ module: 'erh', action: 'approval.requested', detail: 'Sent for approval: ' + number, reference: number });
       } catch(e){
-        console.warn('[transfer] requestApproval failed', e);
+        console.warn('[saveTransfer] requestApproval failed (non-fatal)', e);
       }
     }
+
     closeModal();
+    toast(asDraft ? 'Draft saved' : 'Transfer ' + number + ' requested');
   } catch(err){
-    console.warn('[transfer save]', err);
-    showModalError('Save failed: ' + ((err && err.code) || 'unknown') + ' — ' + ((err && err.message) || ''));
+    console.error('[saveTransfer]', err);
+    showModalError('Could not save: ' + ((err && (err.code || err.message)) || 'unknown error'));
   }
 }
 
-addListener(document.getElementById('modalClose'), 'click', closeModal);
-addListener(document.getElementById('modalCancel'), 'click', closeModal);
-addListener(modal, 'click', e => { if (e.target === modal) closeModal(); });
-addListener(document.getElementById('modalDraft'), 'click', () => saveTransfer(true));
-addListener(document.getElementById('transferForm'), 'submit', e => { e.preventDefault(); saveTransfer(false); });
-
-/* ============ TRANSFER TRANSITIONS ============ */
 async function requestFromDraft(t, btn){
-  if (t.status !== 'draft') return;
-  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'requested', requestedAt: Date.now() });
-  await addAudit({ module: 'erh', action: 'transfer.requested', detail: t.number + ' requested', reference: t.number });
+  if (t.status !== 'draft'){ toast('Only drafts can be requested'); return; }
+  if (!(t.lines || []).length){ toast('Add lines before requesting'); return; }
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), {
+    status: 'requested',
+    requestedAt: Date.now()
+  });
   try {
     await requestApproval({
-      module: 'erh', reference: t.number, transferKey: t._key,
-      title: 'Approve transfer ' + t.number, amount: 0, type: 'transfer',
-      description: (t.fromName || t.from) + ' → ' + (t.toName || t.to) + ' · ' + lineCount(t) + ' line(s)'
+      module: 'erh',
+      type: 'transfer',
+      reference: t.number,
+      transferKey: t._key,
+      summary: (t.fromName || t.from) + ' → ' + (t.toName || t.to) + ' (' + (t.lines || []).length + ' lines)',
+      requestedBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : 'unknown'
     });
-    await addAudit({ module: 'erh', action: 'approval.requested', detail: 'Sent for approval: ' + t.number, reference: t.number });
-  } catch(e){ console.warn('[requestFromDraft] approval', e); }
+  } catch(e){ console.warn('[requestFromDraft] approval raise failed', e); }
+  await addAudit({ module:'erh', action:'transfer.requested', detail: t.number + ' requested', reference: t.number });
   toast('Transfer ' + t.number + ' requested');
-  closeDrawer();
 }
 
 async function cancelTransfer(t, btn){
-  if (!['draft','requested','approved'].includes(t.status)) return;
-  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'cancelled', cancelledAt: Date.now() });
-  await addAudit({ module: 'erh', action: 'transfer.cancelled', detail: t.number + ' cancelled', reference: t.number });
+  if (['received','cancelled'].includes(t.status)){ toast('Cannot cancel in status ' + t.status); return; }
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), {
+    status: 'cancelled',
+    cancelledAt: Date.now(),
+    cancelledBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : null
+  });
+  await addAudit({ module:'erh', action:'transfer.cancelled', detail: t.number + ' cancelled', reference: t.number });
   toast('Transfer ' + t.number + ' cancelled');
-  closeDrawer();
 }
 
 async function markInTransit(t, btn){
-  if (t.status !== 'approved') return;
-  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'in-transit', inTransitAt: Date.now() });
-  await addAudit({ module: 'erh', action: 'transfer.in-transit', detail: t.number + ' dispatched', reference: t.number });
+  if (t.status !== 'approved'){ toast('Only approved transfers can move to in-transit'); return; }
+  // Reserve stock at source: validate availability across all lines first.
+  const shortages = [];
+  for (const l of (t.lines || [])){
+    const avail = availableAtSource(t.from, l.sku);
+    if (avail < (Number(l.qty) || 0)){
+      shortages.push(l.sku + ' (need ' + l.qty + ', have ' + avail + ')');
+    }
+  }
+  if (shortages.length){ toast('Insufficient stock: ' + shortages.join(', ')); return; }
+
+  // Debit source, credit destination on arrival — here we only debit source.
+  // (Destination credit happens in markReceived so stock is never double-counted.)
+  for (const l of (t.lines || [])){
+    const srcItem = inventoryAtLocation(t.from, l.sku);
+    if (srcItem && srcItem._key){
+      await adjustStock(srcItem._key, -(Number(l.qty) || 0));
+    }
+  }
+
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), {
+    status: 'in-transit',
+    dispatchedAt: Date.now(),
+    dispatchedBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : null
+  });
+  await addAudit({ module:'erh', action:'transfer.dispatched', detail: t.number + ' in transit', reference: t.number });
   toast('Transfer ' + t.number + ' is in transit');
-  closeDrawer();
 }
 
 async function markReceived(t, btn){
-  if (t.status !== 'in-transit') return;
-  // Move stock: decrement source, increment destination, per line
+  if (t.status !== 'in-transit'){ toast('Only in-transit transfers can be received'); return; }
+
   for (const l of (t.lines || [])){
-    const qty = Number(l.qty) || 0;
-    if (!l.sku || qty <= 0) continue;
-    try { await adjustStock(t.from, l.sku, -qty); } catch(e){ console.warn('[adjustStock source]', t.from, l.sku, e); }
-    try { await adjustStock(t.to, l.sku, +qty); } catch(e){ console.warn('[adjustStock dest]', t.to, l.sku, e); }
+    const destItem = inventoryAtLocation(t.to, l.sku);
+    if (destItem && destItem._key){
+      await adjustStock(destItem._key, +(Number(l.qty) || 0));
+    }
   }
-  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'received', receivedAt: Date.now() });
-  await addAudit({ module: 'erh', action: 'transfer.received', detail: t.number + ' received', reference: t.number });
+
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), {
+    status: 'received',
+    receivedAt: Date.now(),
+    receivedBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : null
+  });
+  await addAudit({ module:'erh', action:'transfer.received', detail: t.number + ' received', reference: t.number });
   toast('Transfer ' + t.number + ' received');
-  closeDrawer();
 }
+
+/* wire modal controls */
+addListener(document.getElementById('modalClose'), 'click', closeModal);
+addListener(document.getElementById('modalCancel'), 'click', closeModal);
+addListener(document.getElementById('modalDraft'), 'click', () => saveTransfer(true));
+addListener(document.getElementById('transferForm'), 'submit', e => {
+  e.preventDefault();
+  saveTransfer(false);
+});
+addListener(modal, 'click', e => { if (e.target === modal) closeModal(); });
 
 /* ============ DRAWER ============ */
-const drawer = document.getElementById('drawer');
-const drawerBackdrop = document.getElementById('drawerBackdrop');
-const drawerTitle = document.getElementById('drawerTitle');
-const drawerBody = document.getElementById('drawerBody');
-const drawerFoot = document.getElementById('drawerFoot');
-
-const FLOW_STEPS = [
-  { key: 'draft',       label: 'Draft' },
-  { key: 'requested',   label: 'Requested' },
-  { key: 'approved',    label: 'Approved' },
-  { key: 'in-transit',  label: 'In transit' },
-  { key: 'received',    label: 'Received' }
-];
-const STATUS_ORDER = { draft: 0, requested: 1, approved: 2, 'in-transit': 3, received: 4 };
-
 function openDrawer(t){
   openKey = t._key;
-  drawerTitle.innerHTML = 'Transfer <span>details</span>';
-  drawerBackdrop.classList.add('open');
-  drawer.classList.add('open');
-  drawer.setAttribute('aria-hidden', 'false');
-  drawerBackdrop.setAttribute('aria-hidden', 'false');
-  renderDrawer(t);
+  const body = document.getElementById('drawerBody');
+  const foot = document.getElementById('drawerFoot');
+  if (!body || !foot) return;
 
-  // live-update the drawer if the record changes underneath us
-  if (auditUnsub){ try { auditUnsub(); } catch(e){} auditUnsub = null; }
-  try {
-    auditUnsub = subscribeAuditForRef(t.number, items => {
-      if (openKey === t._key){
-        const cur = transfers.find(x => x._key === openKey);
-        if (cur) renderDrawer(cur);
-      }
-    });
-  } catch(e){ /* audit subscription is optional */ }
-}
-
-function renderDrawer(t){
-  if (!t) return;
-  const lines = t.lines || [];
-  const total = totalQty(t);
-  const statusIdx = STATUS_ORDER[t.status] != null ? STATUS_ORDER[t.status] : -1;
-  const rejected = t.status === 'rejected' || t.status === 'cancelled';
-
-  drawerBody.innerHTML =
+  body.innerHTML =
     '<div class="drawer-kv">' +
       '<div class="kv"><label>Number</label><div class="v mono">' + escapeHtml(t.number || '—') + '</div></div>' +
       '<div class="kv"><label>Status</label><div class="v">' + statusBadge(t.status) + '</div></div>' +
-      '<div class="kv"><label>Route</label><div class="v">' +
-        escapeHtml(t.fromName || locationLabel(t.from)) + ' → ' + escapeHtml(t.toName || locationLabel(t.to)) +
-      '</div></div>' +
-      '<div class="kv"><label>Reference</label><div class="v">' + escapeHtml(t.reference || '—') + '</div></div>' +
+      '<div class="kv"><label>Route</label><div class="v">' + escapeHtml(t.fromName || '—') + ' → ' + escapeHtml(t.toName || '—') + '</div></div>' +
       '<div class="kv"><label>Priority</label><div class="v">' + priorityBadge(t.priority) + '</div></div>' +
-      '<div class="kv"><label>Created</label><div class="v">' + escapeHtml(t.createdAt ? fmtDateTime(t.createdAt) : '—') +
-        (t.createdByEmail ? ' · ' + escapeHtml(t.createdByEmail) : '') + '</div></div>' +
+      (t.reference ? '<div class="kv"><label>Reference</label><div class="v">' + escapeHtml(t.reference) + '</div></div>' : '') +
       (t.notes ? '<div class="kv"><label>Notes</label><div class="v">' + escapeHtml(t.notes) + '</div></div>' : '') +
+      '<div class="kv"><label>Created</label><div class="v">' + escapeHtml(fmtDateTime(t.createdAt)) + (t.createdByEmail ? ' · ' + escapeHtml(t.createdByEmail) : '') + '</div></div>' +
     '</div>' +
-
-    (!rejected ? '<div class="drawer-section"><h5>Flow</h5><div class="flow-rail">' +
-      FLOW_STEPS.map((step, i) => {
-        let cls = '';
-        if (i < statusIdx) cls = 'done';
-        else if (i === statusIdx) cls = 'current';
-        let when = '';
-        if (step.key === 'draft' && t.createdAt) when = fmtDateTime(t.createdAt);
-        else if (step.key === 'requested' && t.requestedAt) when = fmtDateTime(t.requestedAt);
-        else if (step.key === 'approved' && t.decidedAt) when = fmtDateTime(t.decidedAt);
-        else if (step.key === 'in-transit' && t.inTransitAt) when = fmtDateTime(t.inTransitAt);
-        else if (step.key === 'received' && t.receivedAt) when = fmtDateTime(t.receivedAt);
-        return '<div class="flow-step ' + cls + '">' +
-          '<div class="fs-label">' + step.label + '</div>' +
-          (when ? '<div class="fs-when">' + escapeHtml(when) + '</div>' : '') +
-        '</div>';
-      }).join('') +
-    '</div></div>' : '') +
-
-    '<div class="drawer-section"><h5>Lines · ' + lines.length + ' · ' + total + ' units</h5>' +
-      (lines.length
-        ? '<table class="drawer-lines"><thead><tr>' +
-            '<th>SKU</th><th>Product</th><th class="num">Qty</th><th>Unit</th>' +
-          '</tr></thead><tbody>' +
-          lines.map(l => '<tr>' +
-            '<td style="font-family:ui-monospace,monospace;font-size:10.5px;color:var(--teal)">' + escapeHtml(l.sku) + '</td>' +
-            '<td>' + escapeHtml(l.name || '—') + '</td>' +
-            '<td class="num">' + (Number(l.qty) || 0) + '</td>' +
-            '<td>' + escapeHtml(l.unit || 'pcs') + '</td>' +
-          '</tr>').join('') +
+    '<div class="drawer-section">' +
+      '<h5>Lines (' + lineCount(t) + ')</h5>' +
+      ((t.lines || []).length
+        ? '<table class="drawer-lines"><thead><tr><th>SKU</th><th>Product</th><th style="text-align:right">Qty</th><th>Unit</th></tr></thead><tbody>' +
+          t.lines.map(l => '<tr><td class="mono" style="font-family:ui-monospace,monospace;color:var(--teal);font-size:10px">' + escapeHtml(l.sku || '—') + '</td><td>' + escapeHtml(l.name || '—') + '</td><td class="num">' + (Number(l.qty) || 0) + '</td><td>' + escapeHtml(l.unit || 'pcs') + '</td></tr>').join('') +
           '</tbody></table>'
-        : '<div class="timeline-empty">No lines recorded.</div>') +
-    '</div>' +
+        : '<div class="timeline-empty">No lines on this transfer.</div>') +
+    '</div>';
 
-    '<div class="drawer-section"><h5>Activity</h5><div class="timeline" id="drawerTimeline">' +
-      '<div class="timeline-empty">Loading activity…</div>' +
-    '</div></div>';
-
-  // Footer actions, gated on status
+  /* footer actions by status */
   const actions = [];
   if (t.status === 'draft'){
-    actions.push(btnHtml('edit-draft', t._key, 'Edit draft', 'fa-pen', ''));
-    actions.push(btnHtml('request',   t._key, 'Request',    'fa-paper-plane', 'primary'));
-    actions.push(btnHtml('cancel',    t._key, 'Cancel',     'fa-ban', 'danger'));
-  } else if (t.status === 'requested'){
-    actions.push(btnHtml('cancel',    t._key, 'Cancel',     'fa-ban', 'danger'));
-  } else if (t.status === 'approved'){
-    actions.push(btnHtml('in-transit', t._key, 'Mark in transit', 'fa-truck-fast', 'primary'));
-  } else if (t.status === 'in-transit'){
-    actions.push(btnHtml('received',  t._key, 'Mark received', 'fa-box-open', 'ok'));
+    actions.push('<button class="drawer-btn" data-action="edit-draft" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-pen"></i> Edit</button>');
+    actions.push('<button class="drawer-btn primary" data-action="request" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-paper-plane"></i> Request</button>');
   }
-  drawerFoot.innerHTML = actions.join('') ||
-    '<div style="flex:1;text-align:center;font-size:11px;color:rgba(244,241,234,.4);padding:4px">No actions available</div>';
-
-  // if audit items already came in, re-render the timeline
-  renderDrawerTimeline(t.number);
-}
-
-function btnHtml(action, key, label, icon, variant){
-  return '<button class="drawer-btn ' + (variant || '') + '" data-action="' + action + '" data-key="' + escapeHtml(key) + '" type="button">' +
-    '<i class="fas ' + icon + '"></i> ' + escapeHtml(label) + '</button>';
-}
-
-function renderDrawerTimeline(refNumber){
-  const el = document.getElementById('drawerTimeline');
-  if (!el) return;
-  // auditUnsub pushes into a per-drawer cache via closure; fallback to global audit is out of scope
-  // We rely on subscribeAuditForRef; if it didn't deliver, show a soft message.
-  if (window.__drawerAuditItems && window.__drawerAuditRef === refNumber){
-    const items = window.__drawerAuditItems;
-    if (!items.length){
-      el.innerHTML = '<div class="timeline-empty">No activity recorded yet.</div>';
-      return;
-    }
-    el.innerHTML = items.map(a => {
-      const when = relTime(a.at || a.createdAt || 0);
-      const what = escapeHtml(a.action || 'updated');
-      const detail = a.detail ? ' — ' + escapeHtml(a.detail) : '';
-      const by = a.byEmail ? '<div class="t-by">' + escapeHtml(a.byEmail) + '</div>' : '';
-      return '<div class="timeline-item">' +
-        '<div class="t-when">' + escapeHtml(when) + '</div>' +
-        '<div class="t-what"><b>' + what + '</b>' + detail + '</div>' + by +
-      '</div>';
-    }).join('');
-  } else {
-    // keep the loading placeholder; the audit subscription will trigger a re-render
+  if (t.status === 'approved'){
+    actions.push('<button class="drawer-btn primary" data-action="in-transit" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-truck-fast"></i> Dispatch</button>');
   }
-}
+  if (t.status === 'in-transit'){
+    actions.push('<button class="drawer-btn ok" data-action="received" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-check-double"></i> Mark received</button>');
+  }
+  if (!['received','cancelled'].includes(t.status)){
+    actions.push('<button class="drawer-btn danger" data-action="cancel" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-ban"></i> Cancel</button>');
+  }
+  actions.push('<button class="drawer-btn" data-action="overview" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-file-lines"></i> Overview</button>');
+  foot.innerHTML = actions.join('');
 
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawer').setAttribute('aria-hidden', 'false');
+  document.getElementById('drawerBackdrop').classList.add('open');
+}
 function closeDrawer(){
   openKey = null;
-  drawerBackdrop.classList.remove('open');
-  drawer.classList.remove('open');
-  drawer.setAttribute('aria-hidden', 'true');
-  drawerBackdrop.setAttribute('aria-hidden', 'true');
-  if (auditUnsub){ try { auditUnsub(); } catch(e){} auditUnsub = null; }
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('drawer').setAttribute('aria-hidden', 'true');
+  document.getElementById('drawerBackdrop').classList.remove('open');
 }
+addListener(document.getElementById('drawerFoot'), 'click', e => {
+  const btn = e.target.closest('[data-action="overview"]');
+  if (btn){
+    const t = transfers.find(x => x._key === btn.dataset.key);
+    if (t){ closeDrawer(); openOverview(t); }
+  }
+});
 
 /* ============ OVERVIEW ============ */
 function openOverview(t){
   overviewKey = t._key;
-  const stage = document.getElementById('overviewStage');
-  const numEl = document.getElementById('ovNum');
-  if (numEl) numEl.textContent = t.number || '—';
-  stage.classList.add('open');
-  stage.setAttribute('aria-hidden', 'false');
+  document.getElementById('ovNum').textContent = t.number || '—';
   renderOverview(t);
+  document.getElementById('overviewStage').classList.add('open');
+  document.getElementById('overviewStage').setAttribute('aria-hidden', 'false');
 
   if (overviewAuditUnsub){ try { overviewAuditUnsub(); } catch(e){} overviewAuditUnsub = null; }
-  try {
-    overviewAuditUnsub = subscribeAuditForRef(t.number, items => {
-      overviewAuditItems = items || [];
-      if (overviewKey === t._key){
-        const cur = transfers.find(x => x._key === overviewKey);
-        if (cur) renderOverview(cur);
-      }
-    });
-  } catch(e){ overviewAuditItems = []; }
+  if (typeof subscribeAuditForRef === 'function'){
+    try {
+      overviewAuditUnsub = subscribeAuditForRef(t.number, items => {
+        overviewAuditItems = items || [];
+        if (overviewKey === t._key) renderOverview(t);
+      });
+    } catch(e){ console.warn('[openOverview] audit subscribe failed', e); }
+  }
 }
 function closeOverview(){
   overviewKey = null;
-  const stage = document.getElementById('overviewStage');
-  stage.classList.remove('open');
-  stage.setAttribute('aria-hidden', 'true');
+  document.getElementById('overviewStage').classList.remove('open');
+  document.getElementById('overviewStage').setAttribute('aria-hidden', 'true');
   if (overviewAuditUnsub){ try { overviewAuditUnsub(); } catch(e){} overviewAuditUnsub = null; }
   overviewAuditItems = [];
 }
@@ -2356,339 +2435,244 @@ function renderOverview(t){
   const doc = document.getElementById('overviewDoc');
   if (!doc) return;
   const lines = t.lines || [];
-  const total = totalQty(t);
-  const statusIdx = STATUS_ORDER[t.status] != null ? STATUS_ORDER[t.status] : -1;
-  const s = exportPrefs.sections;
+  const p = exportPrefs;
+  let html = '';
 
-  const parts = [];
-
-  if (s.letterhead){
-    parts.push(
-      '<div class="od-letterhead">' +
-        '<div class="od-brand">' +
-          '<div class="od-mark"><i class="fas fa-cubes-stacked"></i></div>' +
-          '<div><h1>JASIRI</h1><span>TRANSFER ORDERS</span></div>' +
-        '</div>' +
-        '<div class="od-doctype">Transfer Order<b>Transfer</b><span class="od-num">' + escapeHtml(t.number || '—') + '</span></div>' +
-      '</div>'
-    );
+  if (p.sections.letterhead){
+    html += '<div class="od-letterhead">' +
+      '<div class="od-brand"><div class="od-mark"><i class="fas fa-cubes-stacked"></i></div>' +
+        '<div><h1>JASIRI</h1><span>TRANSFER ORDER</span></div></div>' +
+      '<div class="od-doctype">Document<b>Transfer Order</b><span class="od-num">' + escapeHtml(t.number || '—') + '</span></div>' +
+    '</div>';
   }
 
-  if (s.meta){
-    parts.push(
-      '<h2 class="od-section">Details</h2>' +
-      '<div class="od-meta-grid">' +
-        metaItem('Status', statusBadge(t.status)) +
-        metaItem('Priority', priorityBadge(t.priority)) +
-        metaItem('Reference', escapeHtml(t.reference || '—')) +
-        metaItem('Created', escapeHtml(t.createdAt ? fmtDateTime(t.createdAt) : '—')) +
-        metaItem('Created by', escapeHtml(t.createdByEmail || '—')) +
-        metaItem('Lines · Qty', lines.length + ' · ' + total) +
-      '</div>'
-    );
+  if (p.sections.meta){
+    html += '<h2 class="od-section">Details</h2><div class="od-meta-grid">' +
+      '<div class="od-meta-item"><span class="lbl">Status</span><span class="val">' + escapeHtml((t.status || '').replace('-', ' ')) + '</span></div>' +
+      '<div class="od-meta-item"><span class="lbl">Priority</span><span class="val">' + escapeHtml(t.priority || 'normal') + '</span></div>' +
+      '<div class="od-meta-item"><span class="lbl">Reference</span><span class="val">' + escapeHtml(t.reference || '—') + '</span></div>' +
+      '<div class="od-meta-item"><span class="lbl">Created</span><span class="val">' + escapeHtml(fmtDateTime(t.createdAt)) + '</span></div>' +
+      '<div class="od-meta-item"><span class="lbl">Created by</span><span class="val">' + escapeHtml(t.createdByEmail || '—') + '</span></div>' +
+      '<div class="od-meta-item"><span class="lbl">Lines / Units</span><span class="val">' + lineCount(t) + ' lines · ' + totalQty(t) + ' units</span></div>' +
+    '</div>';
   }
 
-  if (s.route){
-    parts.push(
-      '<h2 class="od-section">Route</h2>' +
-      '<div class="od-route">' +
-        '<div class="od-loc"><span class="lbl">From</span><div class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(t.fromName || locationLabel(t.from)) + '</div></div>' +
-        '<div class="od-arrow"><i class="fas fa-arrow-right"></i></div>' +
-        '<div class="od-loc"><span class="lbl">To</span><div class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(t.toName || locationLabel(t.to)) + '</div></div>' +
-      '</div>'
-    );
+  if (p.sections.route){
+    html += '<h2 class="od-section">Route</h2><div class="od-route">' +
+      '<div class="od-loc"><span class="lbl">From</span><div class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(t.fromName || locationName(t.from) || '—') + '</div></div>' +
+      '<div class="od-arrow"><i class="fas fa-arrow-right"></i></div>' +
+      '<div class="od-loc"><span class="lbl">To</span><div class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(t.toName || locationName(t.to) || '—') + '</div></div>' +
+    '</div>';
   }
 
-  if (s.lines){
-    const cols = exportPrefs.columns;
-    const headers = [];
-    if (cols.sku) headers.push('<th>SKU</th>');
-    if (cols.name) headers.push('<th>Product</th>');
-    if (cols.qty) headers.push('<th class="num">Qty</th>');
-    if (cols.unit) headers.push('<th>Unit</th>');
-    const rowsHtml = lines.map(l => {
-      const cells = [];
-      if (cols.sku) cells.push('<td class="sku">' + escapeHtml(l.sku) + '</td>');
-      if (cols.name) cells.push('<td>' + escapeHtml(l.name || '—') + '</td>');
-      if (cols.qty) cells.push('<td class="num">' + (Number(l.qty) || 0) + '</td>');
-      if (cols.unit) cells.push('<td>' + escapeHtml(l.unit || 'pcs') + '</td>');
-      return '<tr>' + cells.join('') + '</tr>';
-    }).join('');
-    parts.push(
-      '<h2 class="od-section">Lines</h2>' +
-      '<table class="od-lines"><thead><tr>' + headers.join('') + '</tr></thead><tbody>' +
-        (rowsHtml || '<tr><td colspan="' + (headers.length || 1) + '" style="text-align:center;color:rgba(244,241,234,.4);font-style:italic">No lines</td></tr>') +
-      '</tbody></table>'
-    );
+  if (p.sections.lines){
+    html += '<h2 class="od-section">Line items</h2>';
+    html += '<table class="od-lines"><thead><tr>' +
+      (p.columns.sku ? '<th>SKU</th>' : '') +
+      (p.columns.name ? '<th>Product</th>' : '') +
+      (p.columns.qty ? '<th class="num">Qty</th>' : '') +
+      (p.columns.unit ? '<th>Unit</th>' : '') +
+    '</tr></thead><tbody>';
+    if (!lines.length){
+      html += '<tr><td colspan="4" style="text-align:center;color:rgba(244,241,234,.4);font-style:italic">No lines</td></tr>';
+    } else {
+      lines.forEach(l => {
+        const e = enrichLine(l, t);
+        html += '<tr>' +
+          (p.columns.sku ? '<td class="sku">' + escapeHtml(e.sku || '—') + '</td>' : '') +
+          (p.columns.name ? '<td>' + escapeHtml(e.name || '—') + '</td>' : '') +
+          (p.columns.qty ? '<td class="num">' + e.qty + '</td>' : '') +
+          (p.columns.unit ? '<td>' + escapeHtml(e.unit || 'pcs') + '</td>' : '') +
+        '</tr>';
+      });
+    }
+    html += '</tbody>';
+    if (p.sections.totals){
+      html += '<tfoot><tr><td colspan="' + (p.columns.sku ? 3 : 2) + '" style="text-align:right">Total units</td><td class="num" style="text-align:right">' + totalQty(t) + '</td></tr></tfoot>';
+    }
+    html += '</table>';
   }
 
-  if (s.totals){
-    parts.push(
-      '<h2 class="od-section">Totals</h2>' +
-      '<div class="od-meta-grid">' +
-        metaItem('Total lines', String(lines.length)) +
-        metaItem('Total units', String(total)) +
-        metaItem('Status', statusBadge(t.status)) +
-        metaItem('Priority', priorityBadge(t.priority)) +
-      '</div>'
-    );
+  if (p.sections.notes && t.notes){
+    html += '<h2 class="od-section">Notes</h2><div class="od-notes">' + escapeHtml(t.notes) + '</div>';
   }
 
-  if (s.notes && t.notes){
-    parts.push(
-      '<h2 class="od-section">Notes</h2>' +
-      '<div class="od-notes">' + escapeHtml(t.notes) + '</div>'
-    );
+  if (p.sections.timeline){
+    html += '<h2 class="od-section">Activity</h2>';
+    if (overviewAuditItems.length){
+      html += '<div class="od-timeline">' + overviewAuditItems.map(a =>
+        '<div class="od-timeline-item"><div class="t-when">' + escapeHtml(fmtDateTime(a.createdAt || a.when || 0)) + '</div>' +
+        '<div class="t-what"><b>' + escapeHtml(a.action || '') + '</b> ' + escapeHtml(a.detail || '') + '</div>' +
+        (a.by || a.byEmail ? '<div class="t-by">' + escapeHtml(a.by || a.byEmail) + '</div>' : '') +
+        '</div>'
+      ).join('') + '</div>';
+    } else {
+      html += '<div class="od-timeline-empty">No activity recorded yet.</div>';
+    }
   }
 
-  if (s.timeline){
-    const flow = FLOW_STEPS.map((step, i) => {
-      const cls = (i < statusIdx) ? 'done' : (i === statusIdx ? 'current' : '');
-      let when = '';
-      if (step.key === 'draft' && t.createdAt) when = fmtDateTime(t.createdAt);
-      else if (step.key === 'requested' && t.requestedAt) when = fmtDateTime(t.requestedAt);
-      else if (step.key === 'approved' && t.decidedAt) when = fmtDateTime(t.decidedAt);
-      else if (step.key === 'in-transit' && t.inTransitAt) when = fmtDateTime(t.inTransitAt);
-      else if (step.key === 'received' && t.receivedAt) when = fmtDateTime(t.receivedAt);
-      return '<div class="od-flow-step ' + cls + '">' + step.label + (when ? '<span class="when">' + escapeHtml(when) + '</span>' : '') + '</div>';
-    }).join('');
-    parts.push('<h2 class="od-section">Flow</h2><div class="od-flow">' + flow + '</div>');
-
-    const audit = overviewAuditItems || [];
-    parts.push(
-      '<h2 class="od-section">Activity</h2>' +
-      (audit.length
-        ? '<div class="od-timeline">' + audit.map(a =>
-            '<div class="od-timeline-item">' +
-              '<div class="t-when">' + escapeHtml(relTime(a.at || a.createdAt || 0)) + '</div>' +
-              '<div class="t-what"><b>' + escapeHtml(a.action || 'updated') + '</b>' +
-                (a.detail ? ' — ' + escapeHtml(a.detail) : '') + '</div>' +
-              (a.byEmail ? '<div class="t-by">' + escapeHtml(a.byEmail) + '</div>' : '') +
-            '</div>').join('') + '</div>'
-        : '<div class="od-timeline-empty">No activity recorded yet.</div>')
-    );
+  if (p.sections.signature){
+    html += '<div class="od-sign">' +
+      '<div class="sig"><div class="line"></div><span class="lbl">Dispatched by</span><span class="nm">' + escapeHtml(t.dispatchedBy || '') + '</span></div>' +
+      '<div class="sig"><div class="line"></div><span class="lbl">Received by</span><span class="nm">' + escapeHtml(t.receivedBy || '') + '</span></div>' +
+    '</div>';
   }
 
-  if (s.signature){
-    parts.push(
-      '<div class="od-sign">' +
-        '<div class="sig"><div class="line"></div><div class="lbl">Prepared by</div><div class="nm">' + escapeHtml(t.createdByEmail || '—') + '</div></div>' +
-        '<div class="sig"><div class="line"></div><div class="lbl">Received by</div><div class="nm">—</div></div>' +
-      '</div>'
-    );
+  if (p.sections.footer){
+    html += '<div class="od-foot"><span class="od-foot-brand">Jasiri Portal</span><span>' +
+      escapeHtml(t.number || '') + ' · generated ' + escapeHtml(fmtDateTime(Date.now())) + '</span></div>';
   }
 
-  if (s.footer){
-    parts.push(
-      '<div class="od-foot">' +
-        '<span class="od-foot-brand">JASIRI · Transfer Orders</span>' +
-        '<span>Generated ' + escapeHtml(fmtDateTime(Date.now())) + '</span>' +
-      '</div>'
-    );
-  }
-
-  doc.innerHTML = parts.join('');
+  doc.innerHTML = html;
 }
 
-function metaItem(label, valueHtml){
-  return '<div class="od-meta-item"><span class="lbl">' + escapeHtml(label) + '</span><span class="val">' + valueHtml + '</span></div>';
-}
-
-/* ============ OVERVIEW EXPORT ============ */
+/* ---------- overview exports (single transfer) ---------- */
 function doOverviewExport(fmt){
-  if (!overviewKey){ toast('No transfer open'); return; }
   const t = transfers.find(x => x._key === overviewKey);
-  if (!t){ toast('Transfer not found'); return; }
+  if (!t){ toast('No transfer selected'); return; }
   const stamp = dateStamp(new Date());
-  const safeNum = (t.number || 'transfer').replace(/[^a-z0-9-_]/gi, '_');
+  const base = (t.number || 'transfer').replace(/[^A-Za-z0-9_-]/g, '_');
 
-  if (fmt === 'print'){
-    window.print();
-    return;
-  }
-
-  const lines = t.lines || [];
-  const total = totalQty(t);
-
-  if (fmt === 'json'){
-    const data = {
-      number: t.number, status: t.status,
-      from: t.from, to: t.to, fromName: t.fromName, toName: t.toName,
-      priority: t.priority, reference: t.reference, notes: t.notes,
-      lines, totalQty: total, lineCount: lines.length,
-      createdAt: t.createdAt, createdByEmail: t.createdByEmail
-    };
-    downloadBlob(safeNum + '.json', 'application/json', JSON.stringify(data, null, 2));
-    toast('Exported JSON');
-    return;
-  }
+  if (fmt === 'print'){ window.print(); return; }
 
   if (fmt === 'csv'){
-    const rows = [['SKU','Product','Qty','Unit']];
-    lines.forEach(l => rows.push([l.sku, l.name, l.qty, l.unit]));
-    rows.push([]);
-    rows.push(['Number', t.number]);
-    rows.push(['Status', t.status]);
-    rows.push(['From', t.fromName || t.from]);
-    rows.push(['To', t.toName || t.to]);
-    rows.push(['Total Qty', total]);
+    // one row per line, with full product + location detail
+    const headers = [
+      'Transfer Number','Status','Priority','Reference','Notes',
+      'From Location Key','From Location Name','From Location Status',
+      'To Location Key','To Location Name','To Location Status',
+      'SKU','Product Name','Category','Unit','Quantity',
+      'Unit Cost','Line Cost','Unit Price','Line Value','Available At Source'
+    ];
+    const rows = [headers];
+    (t.lines || []).forEach(l => {
+      const e = enrichLine(l, t);
+      rows.push([
+        t.number || '', t.status || '', t.priority || 'normal', t.reference || '', t.notes || '',
+        e.sourceLocationKey, e.sourceLocationName, e.sourceLocationStatus,
+        e.destLocationKey, e.destLocationName, e.destLocationStatus,
+        e.sku, e.name, e.category, e.unit, e.qty,
+        e.unitCost, e.lineCost, e.unitPrice, e.linePrice, e.availableAtSource
+      ]);
+    });
     const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-    downloadBlob(safeNum + '.csv', 'text/csv;charset=utf-8', '\uFEFF' + csv);
+    downloadBlob(`${base}.csv`, 'text/csv;charset=utf-8', '\uFEFF' + csv);
     toast('Exported CSV');
     return;
   }
 
   if (fmt === 'xlsx'){
-    exportXlsxOverview(t, safeNum);
-    return;
-  }
-
-  if (fmt === 'txt'){
-    const linesOut = [
-      'Transfer ' + (t.number || ''),
-      'Status: ' + t.status,
-      'From: ' + (t.fromName || t.from),
-      'To: ' + (t.toName || t.to),
-      'Total: ' + total + ' units across ' + lines.length + ' line(s)',
-      '',
-      'Lines:',
-      ...lines.map(l => '  ' + l.sku + ' · ' + (l.name || '') + ' · ' + l.qty + ' ' + (l.unit || 'pcs'))
+    const headers = [
+      'Transfer Number','Status','Priority','Reference','Notes',
+      'From Location Key','From Location Name','From Location Status',
+      'To Location Key','To Location Name','To Location Status',
+      'SKU','Product Name','Category','Unit','Quantity',
+      'Unit Cost','Line Cost','Unit Price','Line Value','Available At Source'
     ];
-    downloadBlob(safeNum + '.txt', 'text/plain;charset=utf-8', linesOut.join('\n'));
-    toast('Exported TXT');
+    const rows = [headers];
+    (t.lines || []).forEach(l => {
+      const e = enrichLine(l, t);
+      rows.push([
+        t.number || '', t.status || '', t.priority || 'normal', t.reference || '', t.notes || '',
+        e.sourceLocationKey, e.sourceLocationName, e.sourceLocationStatus,
+        e.destLocationKey, e.destLocationName, e.destLocationStatus,
+        e.sku, e.name, e.category, e.unit, e.qty,
+        e.unitCost, e.lineCost, e.unitPrice, e.linePrice, e.availableAtSource
+      ]);
+    });
+    exportXlsx(rows, stamp, 'detail');
     return;
   }
 
-  if (fmt === 'md'){
-    let md = '# Transfer ' + (t.number || '') + '\n\n';
-    md += '- **Status:** ' + t.status + '\n';
-    md += '- **From:** ' + (t.fromName || t.from) + '\n';
-    md += '- **To:** ' + (t.toName || t.to) + '\n';
-    md += '- **Priority:** ' + (t.priority || 'normal') + '\n';
-    md += '- **Reference:** ' + (t.reference || '—') + '\n\n';
-    md += '## Lines\n\n| SKU | Product | Qty | Unit |\n|---|---|---|---|\n';
-    lines.forEach(l => { md += '| ' + l.sku + ' | ' + (l.name || '') + ' | ' + l.qty + ' | ' + (l.unit || 'pcs') + ' |\n'; });
-    md += '\n**Total:** ' + total + ' units\n';
-    if (t.notes) md += '\n## Notes\n\n' + t.notes + '\n';
-    downloadBlob(safeNum + '.md', 'text/markdown', md);
-    toast('Exported Markdown');
+  if (fmt === 'json'){
+    const enriched = (t.lines || []).map(l => enrichLine(l, t));
+    downloadBlob(`${base}.json`, 'application/json', JSON.stringify(Object.assign({}, t, { enrichedLines: enriched }), null, 2));
+    toast('Exported JSON');
     return;
   }
 
-  if (fmt === 'pdf'){
-    toast('Use Print → Save as PDF for a formatted PDF');
-    window.print();
+  if (fmt === 'txt' || fmt === 'md'){
+    const enriched = (t.lines || []).map(l => enrichLine(l, t));
+    if (fmt === 'txt'){
+      let out = 'TRANSFER ' + (t.number || '') + '\n';
+      out += 'From: ' + (t.fromName || '') + ' → To: ' + (t.toName || '') + '\n\n';
+      enriched.forEach(e => {
+        out += [e.sku, e.name, e.category, e.qty + ' ' + e.unit, 'cost ' + e.lineCost].join('\t') + '\n';
+      });
+      downloadBlob(`${base}.txt`, 'text/plain;charset=utf-8', out);
+    } else {
+      let md = '# Transfer ' + (t.number || '') + '\n\n';
+      md += '| SKU | Product | Category | Qty | Unit | Line cost |\n|---|---|---|---|---|---|\n';
+      enriched.forEach(e => {
+        md += '| ' + [e.sku, e.name, e.category, e.qty, e.unit, e.lineCost].map(v => String(v).replace(/\|/g, '\\|')).join(' | ') + ' |\n';
+      });
+      downloadBlob(`${base}.md`, 'text/markdown', md);
+    }
+    toast('Exported ' + fmt.toUpperCase());
     return;
   }
 
   toast('Unsupported format');
 }
 
-async function exportXlsxOverview(t, safeNum){
-  try {
-    if (!window.XLSX){
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-        s.onload = resolve; s.onerror = reject;
-        document.head.appendChild(s);
-      });
-    }
-    const lines = t.lines || [];
-    const rows = [
-      ['Number', t.number || ''],
-      ['Status', t.status || ''],
-      ['From', t.fromName || t.from || ''],
-      ['To', t.toName || t.to || ''],
-      ['Priority', t.priority || ''],
-      ['Reference', t.reference || ''],
-      ['Total Qty', totalQty(t)],
-      [],
-      ['SKU','Product','Qty','Unit']
-    ];
-    lines.forEach(l => rows.push([l.sku, l.name, l.qty, l.unit]));
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Transfer');
-    XLSX.writeFile(wb, safeNum + '.xlsx');
-    toast('Exported XLSX');
-  } catch(e){
-    console.warn('[exportXlsxOverview]', e);
-    toast('XLSX export failed — falling back to CSV');
-    doOverviewExport('csv');
-  }
-}
-
 /* ============ CUSTOMIZE PANEL ============ */
 function openCustomPanel(){
-  const panel = document.getElementById('ovCustomPanel');
   renderCustomPanel();
-  panel.classList.add('open');
-  panel.setAttribute('aria-hidden', 'false');
+  const cp = document.getElementById('ovCustomPanel');
+  cp.classList.add('open');
+  cp.setAttribute('aria-hidden', 'false');
 }
 function closeCustomPanel(){
-  const panel = document.getElementById('ovCustomPanel');
-  panel.classList.remove('open');
-  panel.setAttribute('aria-hidden', 'true');
+  const cp = document.getElementById('ovCustomPanel');
+  cp.classList.remove('open');
+  cp.setAttribute('aria-hidden', 'true');
 }
 function renderCustomPanel(){
   const body = document.getElementById('ovCustomBody');
   if (!body) return;
   const s = exportPrefs.sections;
   const c = exportPrefs.columns;
-  const sectionsMeta = [
-    ['letterhead', 'Letterhead', 'Brand mark & document number'],
-    ['meta', 'Details', 'Status, priority, reference, dates'],
-    ['route', 'Route', 'From → To visual'],
-    ['lines', 'Lines', 'The product table'],
-    ['totals', 'Totals', 'Counts and status summary'],
-    ['notes', 'Notes', 'Free-text notes block'],
-    ['timeline', 'Flow & activity', 'Status flow rail + audit trail'],
-    ['signature', 'Signatures', 'Prepared / received by lines'],
-    ['footer', 'Footer', 'Brand footer + timestamp']
-  ];
-  const columnsMeta = [
-    ['sku', 'SKU', 'Show the SKU column'],
-    ['name', 'Product', 'Show the product name column'],
-    ['qty', 'Qty', 'Show the quantity column'],
-    ['unit', 'Unit', 'Show the unit column']
-  ];
+  function check(group, key, label, hint){
+    const checked = exportPrefs[group][key] ? ' checked' : '';
+    return '<label class="ov-check"><input type="checkbox" data-group="' + group + '" data-key="' + key + '"' + checked + '>' +
+      '<span class="ov-check-label">' + escapeHtml(label) + (hint ? '<span class="ov-check-hint">' + escapeHtml(hint) + '</span>' : '') + '</span></label>';
+  }
   body.innerHTML =
     '<div class="ov-custom-group"><h5>Sections</h5>' +
-    sectionsMeta.map(([k, label, hint]) =>
-      '<label class="ov-check"><input type="checkbox" data-section="' + k + '"' + (s[k] ? ' checked' : '') + '>' +
-      '<span class="ov-check-label">' + escapeHtml(label) + '<span class="ov-check-hint">' + escapeHtml(hint) + '</span></span></label>'
-    ).join('') + '</div>' +
+      check('sections','letterhead','Letterhead') +
+      check('sections','meta','Order details') +
+      check('sections','route','Route') +
+      check('sections','lines','Line items') +
+      check('sections','totals','Totals row') +
+      check('sections','notes','Notes') +
+      check('sections','timeline','Activity timeline') +
+      check('sections','signature','Signature block') +
+      check('sections','footer','Footer') +
+    '</div>' +
     '<div class="ov-custom-group"><h5>Line columns</h5>' +
-    columnsMeta.map(([k, label, hint]) =>
-      '<label class="ov-check"><input type="checkbox" data-column="' + k + '"' + (c[k] ? ' checked' : '') + '>' +
-      '<span class="ov-check-label">' + escapeHtml(label) + '<span class="ov-check-hint">' + escapeHtml(hint) + '</span></span></label>'
-    ).join('') + '</div>';
-}
-addListener(document.getElementById('ovCustomBody'), 'change', e => {
-  const t = e.target;
-  if (t.dataset.section){
-    exportPrefs.sections[t.dataset.section] = !!t.checked;
-  } else if (t.dataset.column){
-    exportPrefs.columns[t.dataset.column] = !!t.checked;
-  }
-  saveExportPrefs();
-  if (overviewKey){
-    const tr = transfers.find(x => x._key === overviewKey);
-    if (tr) renderOverview(tr);
-  }
-});
+      check('columns','sku','SKU') +
+      check('columns','name','Product name') +
+      check('columns','qty','Quantity') +
+      check('columns','unit','Unit') +
+    '</div>';
 
-/* ============ OVERVIEW TOAST ============ */
-let overviewToastTimer = null;
-function overviewToast(msg){
-  const el = document.getElementById('overviewToast');
-  if (!el){ toast(msg); return; }
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(overviewToastTimer);
-  overviewToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  addListener(body, 'change', e => {
+    const cb = e.target.closest('input[type="checkbox"]');
+    if (!cb) return;
+    const g = cb.dataset.group, k = cb.dataset.key;
+    if (exportPrefs[g]) exportPrefs[g][k] = !!cb.checked;
+    saveExportPrefs();
+    if (overviewKey){
+      const t = transfers.find(x => x._key === overviewKey);
+      if (t) renderOverview(t);
+    }
+  });
 }
+
+/* ============ INIT ============ */
+rebuildLocationList();
+refreshLocationSelects();
+renderTable();
 </script>
 </body>
 </html>
