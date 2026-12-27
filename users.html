@@ -12,7 +12,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>
-  /* ===== VERCEL-STYLE THEME SYSTEM ===== */
   :root{
     --bg-primary:#0a0a0a; --bg-secondary:#111111; --bg-tertiary:#1a1a1a; --bg-elevated:#222222;
     --border-subtle:#2a2a2a; --border-strong:#3a3a3a;
@@ -38,10 +37,8 @@
   input,button,textarea,select{user-select:text;font-family:inherit}
   button,a{font-family:inherit}
 
-  /* ===== SHELL ===== */
   .shell{display:flex;height:100vh;width:100vw;overflow:hidden}
 
-  /* ===== SIDEBAR ===== */
   .sidebar{width:var(--sidebar-width);min-width:var(--sidebar-width);background:var(--bg-secondary);border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;transition:width .2s ease,min-width .2s ease;z-index:30;position:relative}
   .sidebar.collapsed{width:64px;min-width:64px}
   .sidebar.collapsed .nav-label,.sidebar.collapsed .sidebar-brand-text,.sidebar.collapsed .nav-group-title,.sidebar.collapsed .sidebar-footer-text{display:none}
@@ -75,7 +72,6 @@
   .sidebar-footer{padding:12px 16px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;gap:10px}
   .sidebar-footer-text{font-size:10px;color:var(--text-tertiary)}
 
-  /* ===== MAIN ===== */
   .main-area{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
   .topbar{height:var(--topbar-height);min-height:var(--topbar-height);background:var(--bg-secondary);border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;padding:0 16px;z-index:20}
   .tb-search{flex:1;max-width:400px;display:flex;align-items:center;gap:8px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:0 10px;transition:all .15s}
@@ -99,7 +95,6 @@
   .theme-toggle:hover{background:var(--bg-tertiary);border-color:var(--border-strong);color:var(--text-primary)}
   .mobile-menu-btn{display:none;width:32px;height:32px;border-radius:var(--radius-md);background:transparent;border:1px solid var(--border-subtle);color:var(--text-secondary);font-size:14px;cursor:pointer;place-items:center}
 
-  /* ===== CONTENT ===== */
   .content{flex:1;overflow-y:auto;padding:20px 24px 40px;background:var(--bg-primary)}
   .content::-webkit-scrollbar{width:6px}
   .content::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:3px}
@@ -113,7 +108,6 @@
   .btn-ghost{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--border-subtle);background:var(--bg-secondary);color:var(--text-secondary);font-size:11.5px;font-weight:600;cursor:pointer;transition:all .2s}
   .btn-ghost:hover{background:var(--bg-tertiary);border-color:var(--border-strong);color:var(--text-primary)}
 
-  /* Stats */
   .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
   .stat{padding:12px 14px;border-radius:var(--radius-lg);background:var(--bg-secondary);border:1px solid var(--border-subtle);cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
   .stat:hover{border-color:var(--border-strong);box-shadow:var(--shadow-md)}
@@ -126,7 +120,6 @@
   .stat-val{font-size:22px;font-weight:800;color:var(--text-primary);line-height:1.1;font-variant-numeric:tabular-nums}
   .stat-lbl{font-size:9px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.4px;font-weight:600;margin-top:.2rem}
 
-  /* Toolbar */
   .toolbar{display:flex;justify-content:space-between;align-items:center;gap:.7rem;margin-bottom:.9rem;flex-wrap:wrap}
   .toolbar-l{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
   .search-box{position:relative}
@@ -183,7 +176,6 @@
   .pager-btns button:disabled{opacity:.4;cursor:not-allowed}
   .pager-btns button:not(:disabled):hover{border-color:var(--accent-primary);color:var(--accent-primary)}
 
-  /* Modals */
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2000;display:none}
   .overlay.open{display:block}
   .modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--bg-secondary);border:1px solid var(--border-subtle);border-radius:14px;padding:20px;max-width:600px;width:calc(100% - 32px);max-height:85vh;overflow-y:auto;z-index:2001;box-shadow:var(--shadow-lg);display:none}
@@ -220,7 +212,6 @@
   .user-info-box{background:var(--bg-tertiary);padding:10px 12px;border-radius:9px;margin-bottom:12px;font-size:11.5px;border-left:3px solid #c3a3ff}
   .user-info-box strong{font-size:13px;color:var(--text-primary)}
 
-  /* Toast */
   .toasts{position:fixed;top:70px;right:16px;z-index:4000;display:flex;flex-direction:column;gap:6px}
   .toast{background:var(--bg-elevated);border:1px solid var(--border-strong);border-radius:10px;padding:10px 14px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:.55rem;font-size:11.5px;color:var(--text-primary);max-width:340px}
   .toast.success{border-left:3px solid var(--success)}
@@ -228,7 +219,6 @@
   .toast.info{border-left:3px solid #8ec0ff}
   .toast.warning{border-left:3px solid var(--warning)}
 
-  /* Command Palette */
   .palette{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:3000;display:none;align-items:flex-start;justify-content:center;padding-top:10vh}
   .palette.open{display:flex}
   .palette-box{background:var(--bg-secondary);border:1px solid var(--border-subtle);border-radius:14px;width:min(600px,92%);box-shadow:var(--shadow-lg);overflow:hidden}
@@ -240,17 +230,14 @@
   .palette-item .pi-meta{margin-left:auto;font-size:9.5px;color:var(--text-tertiary)}
   .palette-empty{padding:1.5rem;text-align:center;color:var(--text-tertiary);font-size:11.5px}
 
-  /* Debug pill */
   .debug{display:inline-flex;align-items:center;gap:.4rem;padding:4px 10px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);color:var(--text-secondary);border-radius:20px;font-size:9.5px;font-family:var(--font-mono)}
   .debug .dot{width:6px;height:6px;border-radius:50%;background:var(--warning)}
   .debug.ok .dot{background:var(--success)}
   .debug.err .dot{background:var(--error)}
 
-  /* Key display */
   .key-display{font-family:var(--font-mono);font-size:20px;font-weight:800;letter-spacing:.35rem;text-align:center;text-transform:uppercase;padding:10px;background:var(--bg-tertiary)}
   .key-status-line{font-size:11px;color:var(--text-secondary);margin-bottom:10px;padding:8px 10px;background:var(--bg-tertiary);border-radius:7px;border-left:3px solid #8ec0ff;min-height:2.2rem;display:flex;align-items:center;gap:.4rem}
 
-  /* Responsive */
   @media(max-width:1240px){.stats{grid-template-columns:repeat(3,1fr)}}
   @media(max-width:900px){
     .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .25s ease;width:var(--sidebar-width);min-width:var(--sidebar-width)}
@@ -282,7 +269,6 @@
 <body>
 
 <div class="shell" id="shell">
-  <!-- SIDEBAR -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
       <img src="https://i.postimg.cc/LX21Q4jw/j(1).webp" alt="Jasiri Portal logo">
@@ -300,7 +286,6 @@
     </div>
   </aside>
 
-  <!-- MAIN -->
   <div class="main-area">
     <header class="topbar" id="topbar">
       <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open menu">
@@ -397,10 +382,8 @@
   </div>
 </div>
 
-<!-- Toasts -->
 <div class="toasts" id="toasts"></div>
 
-<!-- Command Palette -->
 <div class="palette" id="palette">
   <div class="palette-box">
     <input class="palette-input" id="paletteInput" placeholder="Search users, tabs, or type a command…" autocomplete="off">
@@ -408,7 +391,6 @@
   </div>
 </div>
 
-<!-- Workspace Modal -->
 <div class="overlay" id="wsOverlay"></div>
 <div class="modal" id="wsModal" role="dialog" aria-modal="true">
   <button class="modal-close" onclick="closeWs()"><i class="fas fa-times"></i></button>
@@ -429,7 +411,6 @@
   </div>
 </div>
 
-<!-- Add Staff Modal -->
 <div class="overlay" id="addOverlay"></div>
 <div class="modal" id="addModal" role="dialog" aria-modal="true">
   <button class="modal-close" onclick="closeAdd()"><i class="fas fa-times"></i></button>
@@ -470,7 +451,6 @@
   </form>
 </div>
 
-<!-- Verify Modal -->
 <div class="overlay" id="vfOverlay"></div>
 <div class="modal" id="vfModal" role="dialog" aria-modal="true">
   <button class="modal-close" onclick="closeVf()"><i class="fas fa-times"></i></button>
@@ -493,7 +473,6 @@
   </div>
 </div>
 
-<!-- Login Key Modal -->
 <div class="overlay" id="keyOverlay"></div>
 <div class="modal" id="keyModal" role="dialog" aria-modal="true">
   <button class="modal-close" onclick="closeKey()"><i class="fas fa-times"></i></button>
@@ -525,7 +504,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script>
 /* ================================================================
-   Config & Init
+   Config & Init — named app to avoid collision with modular SDK
 ================================================================ */
 const firebaseConfig = {
   apiKey: "AIzaSyC7kppUyHUaPzeLBV62NEZWuHiuz1Kz0mA",
@@ -533,13 +512,13 @@ const firebaseConfig = {
   databaseURL: "https://mugera-e51cc-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "mugera-e51cc"
 };
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-const auth = firebase.auth();
+const compatApp = firebase.initializeApp(firebaseConfig, 'usersPage');
+const db = compatApp.database();
+const auth = compatApp.auth();
 
 let secondaryApp = null;
 function getSecondaryAuth(){
-  if (!secondaryApp) secondaryApp = firebase.initializeApp(firebaseConfig, 'creator');
+  if (!secondaryApp) secondaryApp = firebase.initializeApp(firebaseConfig, 'usersPage-creator');
   return secondaryApp.auth();
 }
 
@@ -577,9 +556,6 @@ const TAB_META = {
 };
 const KEY_LIFETIME_MS = 8 * 60 * 60 * 1000;
 
-/* ================================================================
-   State
-================================================================ */
 let ALL_WORKSPACES = [...DEFAULT_WORKSPACES];
 let allStaff = [];
 let workspacePermissions = {};
@@ -622,7 +598,7 @@ function setDebug(state, text){
 }
 
 /* ================================================================
-   Theme + Shell (Jasiri style)
+   Theme + Shell
 ================================================================ */
 (function initTheme(){
   const html = document.documentElement;
@@ -682,7 +658,6 @@ function setDebug(state, text){
   });
 })();
 
-/* Sidebar nav render (Jasiri shell groups) */
 (function renderSidebarNav(){
   const nav = document.getElementById('sidebarNav');
   if (!nav) return;
@@ -745,7 +720,6 @@ function setDebug(state, text){
   nav.innerHTML = html;
 })();
 
-/* Topbar: avatar + name + sign-out */
 (function initUserChrome(){
   const av = document.getElementById('userAvatar');
   const nm = document.getElementById('userName');
@@ -765,31 +739,39 @@ function setDebug(state, text){
 })();
 
 /* ================================================================
-   Auth Check — SAME paths (admins/{uid})
+   Auth Check — tolerant admin gate (same path: admins/{uid})
 ================================================================ */
 auth.onAuthStateChanged(async user => {
-  if (!user){ location.href='index.html'; return; }
+  if (!user){
+    // Not signed in at all -> go to login
+    location.href = 'index.html';
+    return;
+  }
   try {
     const snap = await db.ref(`admins/${user.uid}`).once('value');
     const v = snap.val();
-    const ok = v === true || (v && typeof v === 'object');
-    if (!ok){
-      toast('Access denied. Admin required.','error');
-      setTimeout(()=>location.href='index.html', 1500);
+    const isAdmin =
+      v === true ||
+      (v && typeof v === 'object') ||
+      (typeof v === 'string' && v.length > 0);
+
+    if (!isAdmin){
+      toast('Access denied. Admin required.', 'error');
+      setTimeout(() => location.href = 'index.html', 1500);
       return;
     }
     if (window.__setTopUser) window.__setTopUser(user);
-    setDebug('ok', `Admin · ${user.email||''}`);
+    setDebug('ok', `Admin · ${user.email || ''}`);
     await loadWorkspaces();
     await loadAll();
   } catch(e){
     setDebug('err', e.message);
-    toast('Auth error: '+e.message,'error');
+    toast('Auth error: ' + e.message, 'error');
   }
 });
 
 /* ================================================================
-   Workspaces Loader (same path: resources/workspaces)
+   Workspaces Loader
 ================================================================ */
 async function loadWorkspaces(){
   try {
@@ -811,7 +793,7 @@ async function loadWorkspaces(){
 }
 
 /* ================================================================
-   Data Loader (same paths: delivery_assistants, drivers, taskers, admins, users, workspacePermissions, loginKeys)
+   Data Loader (same paths)
 ================================================================ */
 async function loadAll(){
   if (loading) return;
@@ -878,9 +860,6 @@ async function loadAll(){
   }
 }
 
-/* ================================================================
-   Derived Status Helpers
-================================================================ */
 function deriveRoles(u){
   const r = [];
   if (u.nodes.includes('admins')) r.push('admins');
@@ -902,9 +881,6 @@ function effectiveStatus(u){
   return 'pending';
 }
 
-/* ================================================================
-   Key status helpers
-================================================================ */
 function keyStatus(rec){
   if (!rec) return {cls:'none', label:'No key'};
   if (rec.used === true) return {cls:'used', label:'Used'};
@@ -916,13 +892,7 @@ function keyStatusHtml(rec){
   return `<span class="key-badge ${s.cls}">${s.label}</span>`;
 }
 
-/* ================================================================
-   Rendering
-================================================================ */
-function renderAll(){
-  updateCounts();
-  render();
-}
+function renderAll(){ updateCounts(); render(); }
 
 function updateCounts(){
   const total = allStaff.length;
@@ -930,7 +900,6 @@ function updateCounts(){
   const verified = allStaff.filter(u => u.effStatus === 'verified').length;
   const rejected = allStaff.filter(u => u.effStatus === 'rejected').length;
   const admins = allStaff.filter(u => u.roles.includes('admins')).length;
-
   $('stTotal').textContent = total;
   $('stPending').textContent = pending;
   $('stVerified').textContent = verified;
@@ -942,7 +911,6 @@ function getFiltered(){
   const q = trim($('searchInput').value).toLowerCase();
   const status = $('statusFilter').value;
   const role = $('roleFilter').value;
-
   let list = allStaff;
   if (currentTab !== 'all'){
     const roleNode = {delivery:'delivery_assistants',drivers:'drivers',taskers:'taskers',admins:'admins'}[currentTab];
@@ -959,15 +927,12 @@ function getFiltered(){
 function render(){
   const meta = TAB_META[currentTab] || TAB_META.all;
   $('pageSub').textContent = meta.sub;
-
   const list = getFiltered();
   const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   if (currentPage >= totalPages) currentPage = totalPages - 1;
   const start = currentPage * PAGE_SIZE;
   const page = list.slice(start, start + PAGE_SIZE);
-
   $('resultCount').textContent = `${list.length} result${list.length===1?'':'s'}`;
-
   renderHead();
   renderBody(page);
   renderPager(list.length, totalPages, start, page.length);
@@ -985,7 +950,6 @@ function renderHead(){
 function renderBody(rows){
   const tbody = $('tbody');
   const cols = {all:7, admins:5, delivery:6, drivers:6, taskers:6}[currentTab] || 7;
-
   if (!rows.length){
     tbody.innerHTML = `<tr><td colspan="${cols}"><div class="empty"><i class="fas fa-inbox"></i>No users match your filters.</div></td></tr>`;
     return;
@@ -1052,7 +1016,6 @@ function renderPager(total, totalPages, start, count){
   $('prevBtn').disabled = currentPage === 0;
   $('nextBtn').disabled = currentPage >= totalPages - 1;
 }
-
 function changePage(d){
   const list = getFiltered();
   const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
@@ -1060,9 +1023,6 @@ function changePage(d){
   render();
 }
 
-/* ================================================================
-   Interactions
-================================================================ */
 function onSearch(){
   clearTimeout(searchTimeout);
   searchTimeout = setTimeout(() => { currentPage = 0; render(); }, 180);
@@ -1084,9 +1044,6 @@ function switchTab(tab){
 function refreshAll(){ toast('Refreshing…','info'); loadAll(); }
 document.getElementById('refreshBtn').addEventListener('click', refreshAll);
 
-/* ================================================================
-   Workspace Helpers
-================================================================ */
 function getUserWorkspaces(uid){
   const p = workspacePermissions[uid] || {};
   if (p.isAdmin === true) return ALL_WORKSPACES.map(w => w.id);
@@ -1100,13 +1057,11 @@ function openWs(uid){
   $('wsName').textContent = u.name || 'Unknown user';
   $('wsEmail').textContent = u.email || u.phone || '—';
   $('wsRole').textContent = u.roles.map(roleLabel).join(' · ');
-
   const perms = workspacePermissions[uid] || {};
   $('wsChecks').innerHTML = ALL_WORKSPACES.map(w => {
     const checked = perms[w.id] === true ? 'checked' : '';
     return `<label class="ws-check"><input type="checkbox" value="${esc(w.id)}" ${checked}><i class="fas ${esc(w.icon)}" style="color:var(--text-tertiary)"></i>${esc(w.label)}</label>`;
   }).join('');
-
   $('wsModal').classList.add('open');
   $('wsOverlay').classList.add('open');
 }
@@ -1117,29 +1072,21 @@ async function saveWs(){
   const boxes = $('wsChecks').querySelectorAll('input[type=checkbox]');
   const updates = {};
   const current = workspacePermissions[uid] || {};
-
   const newSet = new Set();
   boxes.forEach(cb => { if (cb.checked) newSet.add(cb.value); });
   ALL_WORKSPACES.forEach(w => {
     if (newSet.has(w.id)) updates[w.id] = true;
     else if (current[w.id] === true) updates[w.id] = null;
   });
-
   if (!Object.keys(updates).length){ toast('No changes','info'); closeWs(); return; }
-
   try {
     await db.ref(`workspacePermissions/${uid}`).update(updates);
     toast('Permissions saved','success');
     closeWs();
     await loadAll();
-  } catch(e){
-    toast('Save failed: '+e.message,'error');
-  }
+  } catch(e){ toast('Save failed: '+e.message,'error'); }
 }
 
-/* ================================================================
-   Verify / Reject
-================================================================ */
 function openVf(uid){
   const u = allStaff.find(x => x.id === uid);
   if (!u){ toast('User not found','error'); return; }
@@ -1183,7 +1130,6 @@ async function rejectUser(){
   const notes = trim($('vfNotes').value);
   if (!notes){ toast('Please add a rejection reason','warning'); return; }
   if (!confirm('Reject this user?')) return;
-
   const nodes = u.nodes.filter(n => n !== 'users' && n !== 'permissions');
   try {
     await Promise.all(nodes.map(n =>
@@ -1200,9 +1146,6 @@ async function rejectUser(){
   } catch(e){ toast('Error: '+e.message,'error'); }
 }
 
-/* ================================================================
-   Add Staff
-================================================================ */
 function openAdd(){
   $('addForm').reset();
   $('addChecks').innerHTML = '';
@@ -1215,7 +1158,6 @@ function togglePwd(){
   const i = $('aPwd');
   i.type = i.type === 'password' ? 'text' : 'password';
 }
-
 function renderAddChecks(){
   const role = $('aRole').value;
   const defaults = ROLE_WORKSPACE_DEFAULTS[role] || [];
@@ -1233,24 +1175,19 @@ async function addStaff(e){
   const role = $('aRole').value;
   const vehicle = trim($('aVehicle').value);
   const zone = trim($('aZone').value);
-
   if (!name || !email || !pwd || !role){ toast('Fill required fields','warning'); return; }
   if (pwd.length < 6){ toast('Password must be 6+ chars','warning'); return; }
   if (!['delivery_assistants','drivers','taskers','admins'].includes(role)){ toast('Invalid role','error'); return; }
-
   const btn = $('addSubmit');
   btn.disabled = true;
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating…';
-
   try {
     const secAuth = getSecondaryAuth();
     const cred = await secAuth.createUserWithEmailAndPassword(email, pwd);
     const uid = cred.user.uid;
     await secAuth.signOut();
-
     const perms = {};
     $('addChecks').querySelectorAll('input[type=checkbox]:checked').forEach(cb => { perms[cb.value] = true; });
-
     const payload = {
       name, email, phone: phone || '', vehicle: vehicle || '', zone: zone || '',
       createdAt: new Date().toISOString(),
@@ -1259,7 +1196,6 @@ async function addStaff(e){
     await db.ref(`${role}/${uid}`).update(payload);
     if (role === 'admins') await db.ref(`admins/${uid}`).update({ name, email, addedAt: payload.createdAt });
     if (Object.keys(perms).length) await db.ref(`workspacePermissions/${uid}`).update(perms);
-
     toast(`User ${name} created`,'success');
     closeAdd();
     await loadAll();
@@ -1271,9 +1207,6 @@ async function addStaff(e){
   }
 }
 
-/* ================================================================
-   Login Key Generator
-================================================================ */
 function randomKey(len = 6){
   const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let out = '';
@@ -1282,16 +1215,13 @@ function randomKey(len = 6){
   for (let i = 0; i < len; i++) out += alphabet[arr[i] % alphabet.length];
   return out;
 }
-
 function genKey(uid){
   const u = allStaff.find(x => x.id === uid);
   if (!u){ toast('User not found','error'); return; }
-
   $('keyUserId').value = uid;
   $('keyName').textContent = u.name || 'Unknown';
   $('keyEmail').textContent = u.email || u.phone || '—';
   $('keyValue').value = randomKey(6);
-
   const statusLine = $('keyCurrent');
   const rec = loginKeys[uid];
   if (!rec){
@@ -1306,14 +1236,11 @@ function genKey(uid){
     const exp = new Date(rec.expiresAt).toLocaleString();
     statusLine.innerHTML = `<i class="fas fa-clock" style="color:var(--success)"></i> <span>Active key: <strong>${esc(rec.code)}</strong> · expires ${esc(exp)}</span>`;
   }
-
   $('keyModal').classList.add('open');
   $('keyOverlay').classList.add('open');
 }
 function closeKey(){ $('keyModal').classList.remove('open'); $('keyOverlay').classList.remove('open'); }
-
 function regenKey(){ $('keyValue').value = randomKey(6); }
-
 function copyKey(){
   const v = $('keyValue').value;
   if (!v) return;
@@ -1321,13 +1248,11 @@ function copyKey(){
     .then(() => toast('Key copied','success'))
     .catch(() => toast('Copy failed — select manually','warning'));
 }
-
 async function saveKey(){
   const uid = $('keyUserId').value;
   const code = trim($('keyValue').value).toUpperCase();
   if (!uid || !code){ toast('Missing key data','error'); return; }
   if (code.length < 6){ toast('Key must be 6 characters','warning'); return; }
-
   try {
     const now = Date.now();
     await db.ref(`loginKeys/${uid}`).set({
@@ -1341,14 +1266,9 @@ async function saveKey(){
     toast(`Key ${code} issued`,'success');
     closeKey();
     renderAll();
-  } catch(e){
-    toast('Issue failed: '+e.message,'error');
-  }
+  } catch(e){ toast('Issue failed: '+e.message,'error'); }
 }
 
-/* ================================================================
-   Command Palette
-================================================================ */
 function openPalette(){
   $('palette').classList.add('open');
   $('paletteInput').value = '';
@@ -1360,7 +1280,6 @@ function closePalette(){ $('palette').classList.remove('open'); }
 function buildPaletteItems(q){
   q = q.toLowerCase().trim();
   const items = [];
-
   const actions = [
     {label:'Create new user', icon:'fa-user-plus', action:()=>{ closePalette(); openAdd(); }},
     {label:'Refresh data', icon:'fa-sync-alt', action:()=>{ closePalette(); refreshAll(); }},
@@ -1373,7 +1292,6 @@ function buildPaletteItems(q){
   ];
   actions.filter(a => !q || a.label.toLowerCase().includes(q))
     .forEach(a => items.push({...a, meta:'Action'}));
-
   if (q) {
     allStaff.filter(u =>
       u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.id.toLowerCase().includes(q)
@@ -1386,7 +1304,6 @@ function buildPaletteItems(q){
       });
     });
   }
-
   paletteItems = items;
   paletteSel = 0;
   renderPalette();
@@ -1417,16 +1334,12 @@ $('paletteInput')?.addEventListener('keydown', e => {
 });
 $('palette').addEventListener('click', e => { if (e.target.id === 'palette') closePalette(); });
 
-/* Topbar search syncs to main search */
 document.getElementById('topSearch')?.addEventListener('input', e => {
   const v = e.target.value;
   const main = document.getElementById('searchInput');
   if (main){ main.value = v; onSearch(); }
 });
 
-/* ================================================================
-   Global Keyboard
-================================================================ */
 document.addEventListener('keydown', e => {
   if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase() === 'k'){
     e.preventDefault(); openPalette(); return;
@@ -1448,9 +1361,6 @@ $('addOverlay').addEventListener('click', closeAdd);
 $('vfOverlay').addEventListener('click', closeVf);
 $('keyOverlay').addEventListener('click', closeKey);
 
-/* ================================================================
-   Boot
-================================================================ */
 setDebug('', 'Connecting…');
 </script>
 </body>
