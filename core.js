@@ -16,7 +16,7 @@ export const MODULES = {
   esh: { code: 'ESH', name: 'Sales Hub',       icon: 'fa-chart-line',     href: 'esh.html', tone: 'green'  },
   emh: { code: 'EMH', name: 'Management Hub',  icon: 'fa-user-tie',       href: 'emh.html', tone: 'purple' },
   eph: { code: 'EPH', name: 'Procurement Hub', icon: 'fa-cart-shopping',  href: 'eph.html', tone: 'orange' },
-  dashborard: { code: 'Dashboard', name: 'Dashboard', icon: 'fa-dashboard',  href: 'dashboard.html', tone: 'orange' },
+  dashboard: { code: 'Dashboard', name: 'Dashboard', icon: 'fa-gauge-high', href: 'dashboard.html', tone: 'orange' },
   prh: { code: 'PRH', name: 'Production Hub',  icon: 'fa-industry',       href: 'prh.html', tone: 'red'    }
 };
 
@@ -40,7 +40,7 @@ export const PATHS = {
   bom:                'jasiri_portal/shared/bom',
   stockMovements:     'jasiri_portal/shared/stockMovements',
   workOrders:         'jasiri_portal/shared/workOrders',
-  transfers: 'jasiri_portal/shared/transfers',
+  transfers:          'jasiri_portal/shared/transfers',
   productionRequests: 'jasiri_portal/shared/productionRequests'
 };
 
@@ -86,6 +86,89 @@ export function initLifecycle(){
 }
 export function isAlive(){ return _alive; }
 
+/* ---------- THEME SYSTEM (Vercel-style) ---------- */
+let _themeInitialized = false;
+export function initTheme(){
+  if (_themeInitialized) return;
+  _themeInitialized = true;
+  const html = document.documentElement;
+  let saved = null;
+  try { saved = localStorage.getItem('jasiri-theme'); } catch(e){}
+  if (saved === 'light' || saved === 'dark'){
+    html.setAttribute('data-theme', saved);
+  } else {
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    html.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+  }
+}
+export function toggleTheme(){
+  const html = document.documentElement;
+  const current = html.getAttribute('data-theme') || 'dark';
+  const next = current === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  try { localStorage.setItem('jasiri-theme', next); } catch(e){}
+  // Update any theme toggle icons
+  document.querySelectorAll('[data-theme-icon]').forEach(el => {
+    el.className = next === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+  });
+  return next;
+}
+export function getTheme(){
+  return document.documentElement.getAttribute('data-theme') || 'dark';
+}
+export function mountThemeToggle(buttonId){
+  const btn = document.getElementById(buttonId || 'themeToggle');
+  if (!btn) return;
+  const icon = btn.querySelector('i') || btn;
+  const updateIcon = () => {
+    const theme = getTheme();
+    if (icon && icon !== btn) {
+      icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+    }
+  };
+  updateIcon();
+  addListener(btn, 'click', () => { toggleTheme(); updateIcon(); });
+}
+
+/* ---------- SIDEBAR HELPERS ---------- */
+export function initSidebar(sidebarId, toggleId, mobileBtnId){
+  const sidebar = document.getElementById(sidebarId || 'sidebar');
+  const toggle = document.getElementById(toggleId || 'sidebarToggle');
+  const mobileBtn = document.getElementById(mobileBtnId || 'mobileMenuBtn');
+  if (!sidebar) return;
+
+  const isMobile = () => window.innerWidth <= 900;
+
+  if (toggle){
+    addListener(toggle, 'click', () => {
+      if (isMobile()) sidebar.classList.toggle('mobile-open');
+      else sidebar.classList.toggle('collapsed');
+    });
+  }
+  if (mobileBtn){
+    addListener(mobileBtn, 'click', () => sidebar.classList.toggle('mobile-open'));
+  }
+  addListener(window, 'resize', () => {
+    if (!isMobile()) sidebar.classList.remove('mobile-open');
+  });
+  // Close on nav click (mobile)
+  sidebar.querySelectorAll('.nav-item').forEach(item => {
+    addListener(item, 'click', () => {
+      if (isMobile()) sidebar.classList.remove('mobile-open');
+    });
+  });
+  // Mark active nav item based on current page
+  const currentPage = window.location.pathname.split('/').pop() || 'dashboard.html';
+  sidebar.querySelectorAll('.nav-item').forEach(item => {
+    const href = item.getAttribute('href');
+    if (href && (href === currentPage || currentPage === '' && href === 'dashboard.html')) {
+      item.classList.add('active');
+    } else {
+      item.classList.remove('active');
+    }
+  });
+}
+
 /* ---------- toast + global error net ---------- */
 let _toastEl = null, _toastTimer = null;
 export function toast(msg, ms){
@@ -94,26 +177,14 @@ export function toast(msg, ms){
       _toastEl = document.createElement('div');
       _toastEl.setAttribute('role', 'status');
       _toastEl.setAttribute('aria-live', 'polite');
-      Object.assign(_toastEl.style, {
-        position:'fixed', bottom:'26px', left:'50%', transform:'translate3d(-50%,20px,0)',
-        background:'rgba(20,20,22,.96)', border:'1px solid rgba(245,196,81,.4)',
-        color:'#F4F1EA', padding:'11px 20px', borderRadius:'12px',
-        fontSize:'12px', fontWeight:'500', letterSpacing:'.3px',
-        boxShadow:'0 14px 40px rgba(0,0,0,.6)', opacity:'0', pointerEvents:'none',
-        zIndex:'9999', transition:'opacity .3s, transform .3s',
-        maxWidth:'calc(100vw - 32px)', textAlign:'center'
-      });
+      _toastEl.className = 'toast';
       document.body.appendChild(_toastEl);
     }
     _toastEl.textContent = msg;
-    _toastEl.style.opacity = '1';
-    _toastEl.style.transform = 'translate3d(-50%,0,0)';
+    _toastEl.classList.add('show');
     if (_toastTimer) clearTimer(_toastTimer);
     _toastTimer = setTimer(() => {
-      if (_toastEl){
-        _toastEl.style.opacity = '0';
-        _toastEl.style.transform = 'translate3d(-50%,20px,0)';
-      }
+      if (_toastEl) _toastEl.classList.remove('show');
     }, ms || 2600);
   } catch(e){}
 }
@@ -179,6 +250,7 @@ export function currentUser(){ return _currentUser; }
 
 export function requireAuth(onReady){
   initLifecycle();
+  initTheme();
   try {
     const unsub = onAuthStateChanged(auth, async user => {
       _currentUser = user || null;
@@ -342,12 +414,7 @@ export async function adjustStock(id, delta){
   return next;
 }
 
-/* ---------- NEW: location-aware inventory lookup helper ----------
-   Additive only. Returns { key, item } for the row matching
-   (sku, location), or null. Normalizes SKU + location to lowercase
-   and treats a missing location as 'unassigned', matching how the
-   Transfer page and Sales Hub read inventory.
------------------------------------------------------------------ */
+/* ---------- location-aware inventory lookup ---------- */
 export function findInventoryRow(items, sku, location){
   const s = String(sku || '').trim().toLowerCase();
   const l = String(location || 'unassigned').trim().toLowerCase();
@@ -363,10 +430,6 @@ export function findInventoryRow(items, sku, location){
   return null;
 }
 
-/* ---------- NEW: location-aware stock decrement helper ----------
-   Additive only. Decrements the row matching (sku, location).
-   Returns the new quantity, or null if no matching row exists.
------------------------------------------------------------------ */
 export async function decrementStockAtLocation(sku, location, qty){
   const s = String(sku || '').trim().toLowerCase();
   const l = String(location || 'unassigned').trim().toLowerCase();
@@ -534,32 +597,36 @@ export function loadViewConfig(module, fallback){
   });
 }
 
-/* ---------- topbar builder ---------- */
+/* ---------- topbar builder (shell-aware) ---------- */
 export function renderTopbar(activeModule, user, role){
   const bar = document.getElementById('topbar');
   if (!bar) return;
   const mod = MODULES[activeModule] || null;
-  const navLinks = Object.values(MODULES).map(m =>
-    `<a class="tb-nav-link ${m.code === (mod && mod.code) ? 'active' : ''}" href="${m.href}" title="${m.name}">
-       <i class="fas ${m.icon}"></i><span>${m.code}</span>
-     </a>`
-  ).join('');
+  const displayName = user.displayName || (user.email || '').split('@')[0] || 'User';
+  const isAdmin = role === 'admin';
+
   bar.innerHTML = `
-    <div class="tb-brand">
-      <div class="tb-mark" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
-      <div class="tb-title">
-        <h1>JASIRI</h1>
-        <span>${mod ? mod.name.toUpperCase() : 'PORTAL'}</span>
-      </div>
+    <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open menu">
+      <i class="fas fa-bars"></i>
+    </button>
+    <div class="tb-search">
+      <i class="fas fa-magnifying-glass"></i>
+      <input type="search" placeholder="Search orders, modules, locations…" aria-label="Search">
     </div>
-    <nav class="tb-nav" aria-label="Modules">${navLinks}</nav>
     <div class="tb-right">
       <div class="tb-clock" id="tb-clock">—</div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <i class="fas fa-moon" id="themeIcon"></i>
+      </button>
+      <button class="tb-icon-btn" type="button" aria-label="Notifications">
+        <i class="fas fa-bell"></i>
+        <span class="badge" id="notifBadge">0</span>
+      </button>
       <div class="tb-user">
         <div class="tb-avatar">${escapeHtml(initialsFrom(user.displayName, user.email))}</div>
         <div class="tb-user-meta">
-          <b>${escapeHtml((user.displayName || (user.email || '').split('@')[0]))}</b>
-          <span>${role === 'admin' ? 'Administrator' : 'Operations Manager'}</span>
+          <b>${escapeHtml(displayName)}</b>
+          <span>${isAdmin ? 'Administrator' : 'Operations Manager'}</span>
         </div>
       </div>
       <button class="tb-signout" id="tb-signout" type="button" aria-label="Sign out" title="Sign out">
@@ -567,18 +634,35 @@ export function renderTopbar(activeModule, user, role){
       </button>
     </div>
   `;
+
+  // Clock
   const clock = document.getElementById('tb-clock');
   if (clock){
     const tick = () => {
       const d = new Date();
-      clock.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2,'0')).join(':');
+      clock.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(n => String(n).padStart(2,'0')).join(':');
     };
     tick();
     const id = setInterval(tick, 1000);
     _timers.add(id);
   }
+
+  // Theme toggle
+  mountThemeToggle('themeToggle');
+
+  // Sign out
   const out = document.getElementById('tb-signout');
   if (out) addListener(out, 'click', doSignOut);
+
+  // Mobile menu
+  const mobileBtn = document.getElementById('mobileMenuBtn');
+  if (mobileBtn) {
+    addListener(mobileBtn, 'click', () => {
+      const sb = document.getElementById('sidebar');
+      if (sb) sb.classList.toggle('mobile-open');
+    });
+  }
 }
 
 /* ---------- constellation ---------- */
@@ -712,14 +796,7 @@ export async function addProductionRequest(req){
   return id;
 }
 
-/* ---------- ESH fulfill helper (store-aware, backward compatible) ----------
-   - If the order carries a store/location (3rd arg or order.store/order.location),
-     decrements the matching (sku, location) row.
-   - Otherwise (no store on the order) falls back to the ORIGINAL SKU-only
-     behavior — first matching SKU wins — so existing orders and other hubs
-     keep working exactly as before.
-   - Also mirrors the store onto the fulfilled order record.
---------------------------------------------------------------------------- */
+/* ---------- ESH fulfill helper (store-aware, backward compatible) ---------- */
 export async function fulfillOrderAndDecrementStock(orderId, order, storeKey){
   const lines = Object.values(order.lines || {});
   const store = String(
@@ -730,7 +807,6 @@ export async function fulfillOrderAndDecrementStock(orderId, order, storeKey){
     const all = await get(ref(db, PATHS.inventory));
     const items = all && all.exists() ? all.val() : {};
 
-    // SKU-only index (legacy fallback)
     const skuToKey = {};
     for (const k in items){
       const it = items[k];
@@ -742,12 +818,10 @@ export async function fulfillOrderAndDecrementStock(orderId, order, storeKey){
       let key = null;
 
       if (store){
-        // Store-aware: exact (sku, location) match
         const hit = findInventoryRow(items, sku, store);
         if (hit) key = hit.key;
         else console.warn('[fulfill] no inventory row for', sku, 'at store', store);
       } else {
-        // Legacy: first SKU match, same as before
         key = skuToKey[sku];
       }
 
@@ -767,4 +841,80 @@ export async function fulfillOrderAndDecrementStock(orderId, order, storeKey){
   };
   if (store) patch.store = store;
   await update(ref(db, PATHS.orders + '/' + orderId), patch);
+}
+
+/* ---------- Shell helper: render sidebar nav ---------- */
+export function renderSidebarNav(activeModule){
+  const nav = document.getElementById('sidebarNav');
+  if (!nav) return;
+
+  const groups = [
+    {
+      title: 'Operations',
+      items: [
+        { module: 'dashboard', label: 'Dashboard', icon: 'fa-gauge-high' },
+        { module: 'efh', label: 'Finance Hub', icon: 'fa-coins' },
+        { module: 'esh', label: 'Sales Hub', icon: 'fa-chart-line' },
+        { module: 'eph', label: 'Procurement Hub', icon: 'fa-cart-shopping' },
+        { module: 'erh', label: 'Resource Hub', icon: 'fa-warehouse' },
+        { module: 'prh', label: 'Production Hub', icon: 'fa-industry' },
+        { module: 'elh', label: 'Logistics Hub', icon: 'fa-truck-fast' },
+        { module: 'emh', label: 'Management Hub', icon: 'fa-user-tie' }
+      ]
+    },
+    {
+      title: 'Administration',
+      items: [
+        { href: 'users.html', label: 'User Management', icon: 'fa-users-gear' },
+        { href: 'roles.html', label: 'Roles & Permissions', icon: 'fa-shield-halved' },
+        { href: 'audit.html', label: 'Audit Logs', icon: 'fa-clipboard-list' },
+        { href: 'settings.html', label: 'System Settings', icon: 'fa-gear' }
+      ]
+    },
+    {
+      title: 'Workspaces',
+      items: [
+        { href: 'project-management.html', label: 'Project Management', icon: 'fa-diagram-project' },
+        { href: 'intranet.html', label: 'Intranet', icon: 'fa-building-user' },
+        { href: 'operations-analytics.html', label: 'Analytics', icon: 'fa-chart-column' },
+        { href: 'downloads-uploads.html', label: 'Downloads & Uploads', icon: 'fa-cloud-arrow-down' }
+      ]
+    },
+    {
+      title: 'Resources',
+      items: [
+        { href: 'transfer-orders.html', label: 'Transfer Orders', icon: 'fa-right-left' },
+        { href: 'invoice-management.html', label: 'Invoice Management', icon: 'fa-file-invoice-dollar' },
+        { href: 'shipment-overview.html', label: 'Shipment Overview', icon: 'fa-truck-ramp-box' },
+        { href: 'product-information-management.html', label: 'Product Info Mgmt', icon: 'fa-barcode' },
+        { href: 'purchase-orders.html', label: 'Purchase Orders', icon: 'fa-file-signature' },
+        { href: 'warehouse-management.html', label: 'Warehouse Mgmt', icon: 'fa-warehouse' },
+        { href: 'stores.html', label: 'Stores', icon: 'fa-store' }
+      ]
+    }
+  ];
+
+  let html = '';
+  groups.forEach(group => {
+    html += `<div class="nav-group"><div class="nav-group-title">${group.title}</div>`;
+    group.items.forEach(item => {
+      if (item.module){
+        const mod = MODULES[item.module];
+        if (!mod) return;
+        const active = item.module === activeModule ? 'active' : '';
+        html += `<a class="nav-item ${active}" href="${mod.href}">
+          <i class="fas ${item.icon}"></i>
+          <span class="nav-label">${item.label}</span>
+        </a>`;
+      } else {
+        html += `<a class="nav-item" href="${item.href}">
+          <i class="fas ${item.icon}"></i>
+          <span class="nav-label">${item.label}</span>
+        </a>`;
+      }
+    });
+    html += '</div>';
+  });
+
+  nav.innerHTML = html;
 }
