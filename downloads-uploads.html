@@ -144,12 +144,14 @@
   .dl-card .dl-stats span{display:inline-flex;align-items:center;gap:4px}
   .dl-card .dl-stats b{color:var(--accent-primary);font-weight:700;font-variant-numeric:tabular-nums}
   .dl-card .dl-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px solid var(--border-subtle)}
-  .dl-btn{flex:1;min-width:70px;padding:7px 10px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-secondary);color:var(--text-secondary);font-size:10.5px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .dl-btn{flex:1;min-width:62px;padding:7px 10px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-secondary);color:var(--text-secondary);font-size:10.5px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
   .dl-btn:hover{background:var(--bg-elevated);border-color:var(--accent-primary);color:var(--text-primary)}
   .dl-btn.csv{border-color:rgba(61,220,132,.4);color:var(--success)}
   .dl-btn.csv:hover{background:rgba(61,220,132,.12);border-color:var(--success)}
   .dl-btn.pdf{border-color:rgba(255,107,107,.4);color:var(--error)}
   .dl-btn.pdf:hover{background:rgba(255,107,107,.12);border-color:var(--error)}
+  .dl-btn.customize{border-color:rgba(168,200,58,.4);color:var(--accent-primary)}
+  .dl-btn.customize:hover{background:rgba(168,200,58,.12);border-color:var(--accent-primary)}
   .dl-btn:disabled{opacity:.5;cursor:not-allowed}
 
   /* Recent downloads */
@@ -174,8 +176,70 @@
   .upload-box .ub-sub{font-size:10px;color:var(--text-tertiary);line-height:1.4}
   .upload-box input[type="file"]{display:none}
 
+  /* Uploaded staff table */
+  .uploads-table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-secondary)}
+  .uploads-table-wrap::-webkit-scrollbar{height:7px}
+  .uploads-table-wrap::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:4px}
+  table.uploads-table{width:100%;border-collapse:collapse;font-size:11.5px;color:var(--text-primary)}
+  table.uploads-table thead th{text-align:left;padding:9px 11px;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-tertiary);font-weight:700;border-bottom:1px solid var(--border-subtle);background:var(--bg-tertiary);white-space:nowrap}
+  table.uploads-table tbody tr{border-bottom:1px solid var(--border-subtle);transition:background .15s}
+  table.uploads-table tbody tr:hover{background:var(--bg-tertiary)}
+  table.uploads-table tbody tr:last-child{border-bottom:none}
+  table.uploads-table tbody td{padding:8px 11px;white-space:nowrap;vertical-align:middle}
+  table.uploads-table tbody td.wrap{white-space:normal;max-width:260px;line-height:1.4}
+  table.uploads-table .row-actions{display:flex;gap:5px;justify-content:flex-end}
+  table.uploads-table .row-btn{width:26px;height:26px;border-radius:7px;border:1px solid var(--border-subtle);background:var(--bg-tertiary);color:var(--text-tertiary);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
+  table.uploads-table .row-btn:hover{background:var(--bg-elevated);border-color:var(--border-strong);color:var(--text-primary)}
+  table.uploads-table .row-btn.preview:hover{background:rgba(168,200,58,.15);border-color:var(--accent-primary);color:var(--accent-primary)}
+  table.uploads-table .row-btn.del:hover{background:rgba(255,107,107,.15);border-color:var(--error);color:var(--error)}
+
   .empty{padding:26px 14px;text-align:center;color:var(--text-tertiary);font-size:11px;line-height:1.6}
   .empty i{display:block;font-size:20px;color:var(--border-strong);margin-bottom:6px}
+
+  /* MODAL (customize download) */
+  .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
+  .modal-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+  .modal{width:min(640px,100%);border-radius:16px;background:var(--bg-secondary);border:1px solid var(--border-subtle);box-shadow:var(--shadow-lg);padding:20px 20px 18px;transform:translateY(16px) scale(.97);transition:transform .25s cubic-bezier(.2,.7,.2,1);max-height:calc(100vh - 40px);overflow-y:auto}
+  .modal-backdrop.open .modal{transform:translateY(0) scale(1)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
+  .modal-head h3{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--text-primary)}
+  .modal-head h3 span{background:linear-gradient(120deg,var(--text-primary) 20%,var(--accent-primary) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .modal-close{width:28px;height:28px;border-radius:50%;background:var(--bg-tertiary);border:1px solid var(--border-subtle);color:var(--text-secondary);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
+  .modal-close:hover{background:var(--bg-elevated);color:var(--text-primary)}
+  .modal-body{padding:0}
+  .m-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .m-field{margin-bottom:12px}
+  .m-field label{display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600;margin-bottom:5px}
+  .m-input{width:100%;background:var(--bg-tertiary);border:1px solid var(--border-subtle);border-radius:9px;padding:10px 12px;font-size:12.5px;color:var(--text-primary);outline:none;transition:border-color .2s}
+  .m-input:focus{border-color:var(--accent-primary)}
+  .m-input::placeholder{color:var(--text-tertiary)}
+  select.m-input option{background:var(--bg-secondary);color:var(--text-primary)}
+  .m-hint{font-size:10px;color:var(--text-tertiary);margin-top:5px;line-height:1.4}
+  .m-check-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .m-check{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);cursor:pointer;font-size:11.5px;color:var(--text-primary)}
+  .m-check:hover{background:var(--bg-elevated);border-color:var(--border-strong)}
+  .m-check input[type="checkbox"]{accent-color:var(--accent-primary);width:15px;height:15px;cursor:pointer;flex-shrink:0}
+  .m-preview-line{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:9px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);margin-bottom:12px;font-size:11.5px;color:var(--text-secondary)}
+  .m-preview-line b{color:var(--accent-primary);font-weight:700}
+  .m-foot{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .m-btn{flex:1;min-width:110px;padding:10px;border-radius:9px;border:1px solid var(--border-subtle);background:var(--bg-tertiary);color:var(--text-primary);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .m-btn:hover{background:var(--bg-elevated)}
+  .m-btn.primary{background:var(--accent-primary);color:#081206;border-color:transparent}
+  .m-btn.primary:hover{filter:brightness(1.08)}
+  .m-btn.csv{background:rgba(61,220,132,.15);border-color:rgba(61,220,132,.4);color:var(--success)}
+  .m-btn.csv:hover{background:rgba(61,220,132,.25);border-color:var(--success)}
+  .m-btn.pdf{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.4);color:var(--error)}
+  .m-btn.pdf:hover{background:rgba(255,107,107,.25);border-color:var(--error)}
+  .m-btn:disabled{opacity:.5;cursor:not-allowed}
+
+  /* PREVIEW MODAL */
+  .preview-modal{width:min(820px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column}
+  .preview-body{flex:1;overflow-y:auto;padding:0}
+  .preview-body iframe{width:100%;height:70vh;border:none;border-radius:9px;background:var(--bg-tertiary)}
+  .preview-body pre{background:var(--bg-tertiary);border:1px solid var(--border-subtle);border-radius:9px;padding:14px;font-size:11.5px;line-height:1.5;color:var(--text-primary);overflow-x:auto;max-height:70vh;font-family:var(--font-mono)}
+  .preview-body img{max-width:100%;border-radius:9px;border:1px solid var(--border-subtle)}
+  .preview-meta{display:flex;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:9px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);margin-bottom:12px;font-size:11px;color:var(--text-secondary)}
+  .preview-meta b{color:var(--accent-primary);font-weight:700}
 
   .toast{position:fixed;bottom:26px;left:50%;transform:translate3d(-50%,20px,0);background:var(--bg-elevated);border:1px solid var(--border-strong);color:var(--text-primary);padding:11px 20px;border-radius:10px;font-size:12px;font-weight:500;box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;z-index:9999;transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center}
   .toast.show{opacity:1;transform:translate3d(-50%,0,0)}
@@ -205,6 +269,8 @@
     .kpi .k-val{font-size:19px}
     .panel{padding:12px 12px 10px}
     .upload-area{grid-template-columns:1fr}
+    .m-grid{grid-template-columns:1fr}
+    .m-check-grid{grid-template-columns:1fr}
   }
   @media (max-width:480px){.kpis{grid-template-columns:1fr}}
   @media (prefers-reduced-motion:reduce){
@@ -240,7 +306,7 @@
       </button>
       <div class="tb-search">
         <i class="fas fa-magnifying-glass"></i>
-        <input type="search" placeholder="Search exports…" aria-label="Search" id="topSearch">
+        <input type="search" placeholder="Search exports, uploads…" aria-label="Search" id="topSearch">
       </div>
       <div class="tb-right">
         <div class="tb-clock" id="clock">—</div>
@@ -264,7 +330,7 @@
       <div class="page-head">
         <div>
           <h2>Downloads &amp; <span>Uploads</span></h2>
-          <p>Export any dataset from the Jasiri systems as CSV or PDF · upload files back to the portal</p>
+          <p>Export any dataset from the Jasiri systems as CSV or PDF · customize by date, status and columns · upload files and preview them</p>
         </div>
         <div class="head-meta">
           <span class="live-pill"><span class="dot"></span> LIVE</span>
@@ -351,7 +417,86 @@
           </div>
         </div>
       </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h4><i class="fas fa-user-group"></i> Uploaded staff &amp; their files</h4>
+          <span class="count" id="staffFilesCount">0 files</span>
+        </div>
+        <div class="uploads-table-wrap" id="staffFilesWrap">
+          <table class="uploads-table" id="staffFilesTable">
+            <thead>
+              <tr><th>File</th><th>Type</th><th>Size</th><th>Uploaded</th><th>By</th><th style="text-align:right">Actions</th></tr>
+            </thead>
+            <tbody id="staffFilesBody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="staffFilesEmpty" style="display:none"><i class="fas fa-user-group"></i>No uploads yet. Files uploaded above will appear here with the staff who uploaded them.</div>
+      </section>
     </main>
+  </div>
+</div>
+
+<!-- CUSTOMIZE DOWNLOAD MODAL -->
+<div class="modal-backdrop" id="customizeBackdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="customizeTitle">
+    <div class="modal-head">
+      <h3 id="customizeTitle">Customize <span>export</span></h3>
+      <button class="modal-close" id="customizeClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="m-preview-line">
+        <span id="customizeDatasetName">—</span>
+        <span><b id="customizeMatched">0</b> records match</span>
+      </div>
+
+      <div class="m-grid">
+        <div class="m-field">
+          <label for="cfDateFrom">Date from</label>
+          <input class="m-input" id="cfDateFrom" type="date">
+        </div>
+        <div class="m-field">
+          <label for="cfDateTo">Date to</label>
+          <input class="m-input" id="cfDateTo" type="date">
+        </div>
+      </div>
+      <div class="m-hint" style="margin-bottom:14px">Leave both empty to include every record. Filtering is applied to the record's <b>createdAt</b> (or <b>at</b> for audit) timestamp.</div>
+
+      <div class="m-grid">
+        <div class="m-field">
+          <label for="cfStatus">Status</label>
+          <select class="m-input" id="cfStatus">
+            <option value="">All statuses</option>
+          </select>
+        </div>
+        <div class="m-field">
+          <label for="cfSearch">Search</label>
+          <input class="m-input" id="cfSearch" type="search" placeholder="search across all columns">
+        </div>
+      </div>
+
+      <div class="m-field">
+        <label>Columns to include</label>
+        <div class="m-check-grid" id="cfColumns"></div>
+      </div>
+
+      <div class="m-foot">
+        <button type="button" class="m-btn" id="customizeCancel">Cancel</button>
+        <button type="button" class="m-btn csv" id="customizeCsv"><i class="fas fa-file-csv"></i> Download CSV</button>
+        <button type="button" class="m-btn pdf" id="customizePdf"><i class="fas fa-file-pdf"></i> Download PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PREVIEW FILE MODAL -->
+<div class="modal-backdrop" id="previewBackdrop" aria-hidden="true">
+  <div class="modal preview-modal" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="modal-head">
+      <h3 id="previewTitle">File <span>preview</span></h3>
+      <button class="modal-close" id="previewClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body preview-body" id="previewBody"></div>
   </div>
 </div>
 
@@ -373,26 +518,26 @@ let currentUserObj = null;
 let currentRole = 'operations';
 let datasets = [];
 let recentDownloads = [];
-let uploads = [];
+let uploads = [];              // uploaded files, session-only
 let filters = { category: '', q: '' };
+let customizeDs = null;        // dataset being customized
+let customizePrefs = { dateFrom:'', dateTo:'', status:'', q:'', columns:[] };
+let previewObjectUrl = null;
 
-/* ===== DATASET DEFINITIONS =====
-   Each dataset defines:
-   - id, category, icon, name, desc
-   - path: the Firebase path it reads (existing PATHS only)
-   - columns: what columns to include in the CSV
-   - rowFn: how to flatten a single record into a row array
-   - pdfFn: optional custom PDF renderer (falls back to a generic table)
-*/
+/* ===== DATASET DEFINITIONS ===== */
 const DATASET_DEFS = [
   {
     id: 'invoices', category: 'finance', icon: 'fa-file-invoice-dollar',
     name: 'Invoices', desc: 'All invoices from EFH with client, amount, due date and status',
     path: PATHS.invoices,
     columns: ['Number','Client','Amount (KES)','Due date','Status','Source','Created'],
+    dateField: 'createdAt',
+    statusField: 'paid',
+    statusValues: [{value:'paid',label:'Paid'},{value:'unpaid',label:'Unpaid'},{value:'overdue',label:'Overdue'}],
     rowFn: (i) => [
       i.number || '', i.client || i.customer || '', Number(i.amount) || 0,
-      i.dueDate ? fmtDate(i.dueDate) : '', i.paid ? 'Paid' : (i.dueDate && i.dueDate < Date.now() ? 'Overdue' : 'Unpaid'),
+      i.dueDate ? fmtDate(i.dueDate) : '',
+      i.paid ? 'Paid' : (i.dueDate && i.dueDate < Date.now() ? 'Overdue' : 'Unpaid'),
       (i.source || 'efh').toUpperCase(), i.createdAt ? fmtDateTime(i.createdAt) : ''
     ]
   },
@@ -401,6 +546,9 @@ const DATASET_DEFS = [
     name: 'Purchase orders', desc: 'All POs with supplier, amount, status, paid flag and delivery location',
     path: PATHS.purchases,
     columns: ['PO #','Supplier','Amount (KES)','Status','Paid','Location','Due date','Created'],
+    dateField: 'createdAt',
+    statusField: 'status',
+    statusValues: [{value:'draft',label:'Draft'},{value:'ordered',label:'Ordered'},{value:'received',label:'Received'},{value:'cancelled',label:'Cancelled'}],
     rowFn: (p) => [
       p.number || '', p.supplier || '', Number(p.amount) || 0,
       (p.status || 'draft').toUpperCase(), p.paid ? 'Paid' : 'Unpaid',
@@ -413,6 +561,9 @@ const DATASET_DEFS = [
     name: 'Shipments', desc: 'All shipments with tracking, customer, route, carrier and cost',
     path: PATHS.shipments,
     columns: ['Tracking','Customer','Origin','Destination','Carrier','Status','Cost (KES)','Created'],
+    dateField: 'createdAt',
+    statusField: 'status',
+    statusValues: [{value:'pending',label:'Pending'},{value:'picked-up',label:'Picked up'},{value:'in-transit',label:'In transit'},{value:'delivered',label:'Delivered'},{value:'cancelled',label:'Cancelled'}],
     rowFn: (s) => [
       s.trackingId || s.reference || '', s.customer || '', s.origin || '', s.destination || '',
       s.carrier || '', (s.status || 'pending').toUpperCase(), Number(s.cost) || 0,
@@ -424,6 +575,9 @@ const DATASET_DEFS = [
     name: 'Transfer orders', desc: 'Stock transfers with from/to locations, line count and status',
     path: PATHS.transfers,
     columns: ['Number','From','To','Lines','Units','Status','Priority','Created'],
+    dateField: 'createdAt',
+    statusField: 'status',
+    statusValues: [{value:'draft',label:'Draft'},{value:'requested',label:'Requested'},{value:'approved',label:'Approved'},{value:'in-transit',label:'In transit'},{value:'received',label:'Received'},{value:'rejected',label:'Rejected'},{value:'cancelled',label:'Cancelled'}],
     rowFn: (t) => {
       const lines = t.lines ? (Array.isArray(t.lines) ? t.lines : Object.values(t.lines)) : [];
       const units = lines.reduce((s, l) => s + (Number(l.qty) || 0), 0);
@@ -439,6 +593,9 @@ const DATASET_DEFS = [
     name: 'Inventory catalog', desc: 'Products with SKU, name, category, stock, reorder level, cost and price',
     path: PATHS.inventory,
     columns: ['SKU','Name','Category','Stock','Reorder','Unit cost','Price','Location','Source'],
+    dateField: 'updatedAt',
+    statusField: null,
+    statusValues: [],
     rowFn: (i) => [
       i.sku || '', i.name || '', i.category || '', Number(i.quantity) || 0,
       Number(i.reorderLevel) || 0, Number(i.unitCost) || 0, Number(i.price) || 0,
@@ -450,6 +607,9 @@ const DATASET_DEFS = [
     name: 'Sales orders', desc: 'All customer orders with status, total, customer and reference',
     path: PATHS.orders,
     columns: ['Reference','Customer','Total (KES)','Status','Created'],
+    dateField: 'createdAt',
+    statusField: 'status',
+    statusValues: [{value:'open',label:'Open'},{value:'fulfilled',label:'Fulfilled'},{value:'cancelled',label:'Cancelled'}],
     rowFn: (o) => [
       o.reference || o.number || '', o.customer || '', Number(o.total) || 0,
       (o.status || 'open').toUpperCase(), o.createdAt ? fmtDateTime(o.createdAt) : ''
@@ -460,6 +620,9 @@ const DATASET_DEFS = [
     name: 'Approvals', desc: 'Approval requests with module, reference, amount and status',
     path: PATHS.approvals,
     columns: ['Title','Module','Reference','Amount (KES)','Status','Requested','Decided'],
+    dateField: 'createdAt',
+    statusField: 'status',
+    statusValues: [{value:'pending',label:'Pending'},{value:'approved',label:'Approved'},{value:'rejected',label:'Rejected'}],
     rowFn: (a) => [
       a.title || a.description || '', (a.module || '').toUpperCase(), a.reference || '',
       Number(a.amount) || 0, (a.status || 'pending').toUpperCase(),
@@ -471,6 +634,9 @@ const DATASET_DEFS = [
     name: 'Suppliers', desc: 'All suppliers with contact, category and status',
     path: PATHS.suppliers,
     columns: ['Name','Contact','Email','Phone','Category','Status','Created'],
+    dateField: 'createdAt',
+    statusField: 'status',
+    statusValues: [{value:'active',label:'Active'},{value:'inactive',label:'Inactive'}],
     rowFn: (s) => [
       s.name || '', s.contactName || '', s.email || '', s.phone || '',
       s.category || '', (s.status || 'active').toUpperCase(), s.createdAt ? fmtDateTime(s.createdAt) : ''
@@ -481,6 +647,9 @@ const DATASET_DEFS = [
     name: 'Work orders', desc: 'Production work orders with product, qty, status and production cost',
     path: PATHS.workOrders,
     columns: ['WO ref','Product','Qty','Produced','Status','Cost (KES)','Created'],
+    dateField: 'createdAt',
+    statusField: 'status',
+    statusValues: [{value:'planned',label:'Planned'},{value:'in-progress',label:'In progress'},{value:'completed',label:'Completed'},{value:'paused',label:'Paused'},{value:'cancelled',label:'Cancelled'}],
     rowFn: (w) => [
       w.woRef || '', w.productName || w.productSku || '', Number(w.qty) || 0,
       Number(w.producedQty) || 0, (w.status || 'planned').toUpperCase(),
@@ -492,6 +661,9 @@ const DATASET_DEFS = [
     name: 'Audit log', desc: 'All platform actions with module, detail, reference and who',
     path: PATHS.audit,
     columns: ['When','Module','Action','Detail','Reference','By'],
+    dateField: 'at',
+    statusField: null,
+    statusValues: [],
     rowFn: (a) => [
       a.at ? fmtDateTime(a.at) : '', (a.module || '').toUpperCase(),
       a.action || '', a.detail || '', a.reference || '', a.byEmail || a.by || ''
@@ -621,6 +793,7 @@ const DATASET_DEFS = [
 mountConstellation('constellation');
 buildDatasets();
 renderGrid();
+renderStaffFiles();
 attachStaticListeners();
 
 /* ===== AUTH ===== */
@@ -664,7 +837,11 @@ function buildDatasets(){
     desc: def.desc,
     path: def.path,
     columns: def.columns,
+    dateField: def.dateField,
+    statusField: def.statusField,
+    statusValues: def.statusValues,
     rowFn: def.rowFn,
+    records: [],
     count: 0,
     status: 'loading'
   }));
@@ -713,14 +890,12 @@ function renderGrid(){
   if (!grid) return;
   const filtered = applyFilters(datasets);
   if (countEl) countEl.textContent = filtered.length + ' dataset' + (filtered.length === 1 ? '' : 's');
-
   if (!filtered.length){
     grid.innerHTML = '<div class="empty"><i class="fas fa-filter"></i>No datasets match your filters.</div>';
     return;
   }
   grid.innerHTML = filtered.map(ds => {
     const statusMap = { loading:'Loading…', ready:'Ready', empty:'No records', error:'Unavailable' };
-    const statusCls = ds.status === 'ready' ? 'ok' : ds.status === 'error' ? 'low' : 'neutral';
     return '<div class="dl-card" data-id="' + escapeHtml(ds.id) + '">' +
       '<div class="dl-head">' +
         '<div class="dl-ic"><i class="fas ' + escapeHtml(ds.icon) + '"></i></div>' +
@@ -737,9 +912,67 @@ function renderGrid(){
       '<div class="dl-actions">' +
         '<button class="dl-btn csv" data-dl-csv="' + escapeHtml(ds.id) + '"' + (ds.status === 'empty' ? ' disabled' : '') + '><i class="fas fa-file-csv"></i> CSV</button>' +
         '<button class="dl-btn pdf" data-dl-pdf="' + escapeHtml(ds.id) + '"' + (ds.status === 'empty' ? ' disabled' : '') + '><i class="fas fa-file-pdf"></i> PDF</button>' +
+        '<button class="dl-btn customize" data-dl-customize="' + escapeHtml(ds.id) + '"' + (ds.status === 'empty' ? ' disabled' : '') + '><i class="fas fa-sliders"></i> Customize</button>' +
       '</div>' +
     '</div>';
   }).join('');
+}
+
+/* ===== FILTERING HELPERS (for customization) ===== */
+function recordTimestamp(r, dateField){
+  if (!r) return 0;
+  const v = r[dateField] || r.createdAt || r.at || r.updatedAt;
+  if (!v) return 0;
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string' && v.length === 10 && /^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(v + 'T00:00:00').getTime();
+  const t = new Date(v).getTime();
+  return isFinite(t) ? t : 0;
+}
+function recordStatus(r, statusField){
+  if (!r || !statusField) return '';
+  return String(r[statusField] || '').toLowerCase();
+}
+function recordMatchesSearch(r, ds, q){
+  if (!q) return true;
+  const ql = q.toLowerCase();
+  const row = ds.rowFn(r);
+  return row.some(v => String(v == null ? '' : v).toLowerCase().includes(ql));
+}
+
+/* Apply current customize prefs to a dataset's records and return { rows, ds } */
+function applyCustomizePrefs(ds, prefs){
+  const from = prefs.dateFrom ? new Date(prefs.dateFrom + 'T00:00:00').getTime() : 0;
+  const to = prefs.dateTo ? new Date(prefs.dateTo + 'T23:59:59').getTime() : Infinity;
+  const status = (prefs.status || '').toLowerCase();
+  const q = (prefs.q || '').trim();
+  const include = prefs.columns.length ? new Set(prefs.columns) : null;
+
+  const filtered = ds.records.filter(r => {
+    const ts = recordTimestamp(r, ds.dateField);
+    if (from && ts < from) return false;
+    if (to && ts > to) return false;
+    if (status){
+      if (ds.statusField === 'paid'){
+        const paid = !!r.paid;
+        const overdue = !paid && r.dueDate && r.dueDate < Date.now();
+        if (status === 'paid' && !paid) return false;
+        if (status === 'unpaid' && paid) return false;
+        if (status === 'overdue' && !overdue) return false;
+      } else {
+        if (recordStatus(r, ds.statusField) !== status) return false;
+      }
+    }
+    if (!recordMatchesSearch(r, ds, q)) return false;
+    return true;
+  });
+
+  const columns = include ? ds.columns.filter(c => include.has(c)) : ds.columns;
+  const colIndices = columns.map(c => ds.columns.indexOf(c));
+  const rows = filtered.map(r => {
+    const full = ds.rowFn(r);
+    return colIndices.map(idx => idx >= 0 ? full[idx] : '');
+  });
+  return { rows, columns, count: filtered.length };
 }
 
 /* ===== CSV EXPORT ===== */
@@ -765,17 +998,28 @@ function dateStamp(d){
   const day = String(d.getDate()).padStart(2, '0');
   return '' + y + m + day;
 }
+function stampSuffix(){
+  return dateStamp(new Date());
+}
 
-function exportCSV(ds){
-  if (!ds || !ds.records || !ds.records.length){ toast('No records to export'); return; }
-  const rows = [ds.columns];
-  ds.records.forEach(r => { rows.push(ds.rowFn(r)); });
-  const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-  const stamp = dateStamp(new Date());
-  const filename = ds.id + '-' + stamp + '.csv';
-  downloadBlob(filename, 'text/csv;charset=utf-8', '\uFEFF' + csv);
-  recordDownload(ds, 'csv', filename, ds.records.length);
-  toast(ds.name + ' exported to CSV');
+function exportCSV(ds, prefs){
+  prefs = prefs || null;
+  let columns, rows, count;
+  if (prefs){
+    const res = applyCustomizePrefs(ds, prefs);
+    columns = res.columns; rows = res.rows; count = res.count;
+  } else {
+    columns = ds.columns;
+    rows = ds.records.map(r => ds.rowFn(r));
+    count = ds.records.length;
+  }
+  if (!count){ toast('No records match — nothing to export'); return; }
+  const out = [columns].concat(rows).map(r => r.map(csvEscape).join(',')).join('\r\n');
+  const suffix = prefs ? (prefs.dateFrom || prefs.dateTo ? '-filtered' : '') : '';
+  const filename = ds.id + '-' + stampSuffix() + suffix + '.csv';
+  downloadBlob(filename, 'text/csv;charset=utf-8', '\uFEFF' + out);
+  recordDownload(ds, 'csv', filename, count);
+  toast(ds.name + ' → CSV (' + count + ' records)');
 }
 
 /* ===== PDF EXPORT ===== */
@@ -789,9 +1033,18 @@ async function loadJsPDF(){
   });
   return window.jspdf.jsPDF;
 }
-
-async function exportPDF(ds){
-  if (!ds || !ds.records || !ds.records.length){ toast('No records to export'); return; }
+async function exportPDF(ds, prefs){
+  prefs = prefs || null;
+  let columns, rows, count;
+  if (prefs){
+    const res = applyCustomizePrefs(ds, prefs);
+    columns = res.columns; rows = res.rows; count = res.count;
+  } else {
+    columns = ds.columns;
+    rows = ds.records.map(r => ds.rowFn(r));
+    count = ds.records.length;
+  }
+  if (!count){ toast('No records match — nothing to export'); return; }
   try {
     const JsPDF = await loadJsPDF();
     const doc = new JsPDF({ orientation:'landscape', unit:'pt', format:'a4' });
@@ -800,56 +1053,35 @@ async function exportPDF(ds){
     const margin = 36;
     let y = margin;
 
-    /* Letterhead */
-    doc.setFontSize(18);
-    doc.setTextColor(31, 107, 46);
-    doc.setFont(undefined, 'bold');
+    doc.setFontSize(18); doc.setTextColor(31, 107, 46); doc.setFont(undefined, 'bold');
     doc.text('JASIRI PORTAL', margin, y);
-    doc.setFontSize(10);
-    doc.setTextColor(120, 120, 120);
-    doc.setFont(undefined, 'normal');
+    doc.setFontSize(10); doc.setTextColor(120, 120, 120); doc.setFont(undefined, 'normal');
     doc.text(ds.name, margin, y + 16);
     doc.setFontSize(8);
     doc.text('Generated: ' + fmtDateTime(Date.now()), pageWidth - margin, y, { align:'right' });
-    doc.text('Records: ' + ds.records.length, pageWidth - margin, y + 12, { align:'right' });
+    doc.text('Records: ' + count, pageWidth - margin, y + 12, { align:'right' });
     y += 32;
-
-    doc.setDrawColor(200, 200, 200);
-    doc.line(margin, y, pageWidth - margin, y);
+    doc.setDrawColor(200, 200, 200); doc.line(margin, y, pageWidth - margin, y);
     y += 12;
 
-    /* Columns */
-    const colCount = ds.columns.length;
+    const colCount = columns.length;
     const usableWidth = pageWidth - margin * 2;
     const colWidth = usableWidth / colCount;
     const rowHeight = 16;
 
-    doc.setFontSize(7.5);
-    doc.setTextColor(80, 80, 80);
-    doc.setFont(undefined, 'bold');
-    ds.columns.forEach((c, i) => {
-      doc.text(String(c), margin + i * colWidth + 2, y);
-    });
-    y += 6;
-    doc.line(margin, y, pageWidth - margin, y);
-    y += 10;
+    doc.setFontSize(7.5); doc.setTextColor(80, 80, 80); doc.setFont(undefined, 'bold');
+    columns.forEach((c, i) => doc.text(String(c), margin + i * colWidth + 2, y));
+    y += 6; doc.line(margin, y, pageWidth - margin, y); y += 10;
 
-    /* Rows */
-    doc.setFont(undefined, 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(40, 40, 40);
-    ds.records.forEach((r, idx) => {
+    doc.setFont(undefined, 'normal'); doc.setFontSize(7.5); doc.setTextColor(40, 40, 40);
+    rows.forEach(r => {
       if (y > pageHeight - margin - 20){
-        doc.addPage();
-        y = margin;
+        doc.addPage(); y = margin;
         doc.setFont(undefined, 'bold');
-        ds.columns.forEach((c, i) => { doc.text(String(c), margin + i * colWidth + 2, y); });
-        y += 6;
-        doc.setFont(undefined, 'normal');
-        y += 10;
+        columns.forEach((c, i) => doc.text(String(c), margin + i * colWidth + 2, y));
+        y += 6; doc.setFont(undefined, 'normal'); y += 10;
       }
-      const row = ds.rowFn(r);
-      row.forEach((val, i) => {
+      r.forEach((val, i) => {
         let txt = String(val == null ? '' : val);
         if (txt.length > 40) txt = txt.slice(0, 37) + '…';
         doc.text(txt, margin + i * colWidth + 2, y);
@@ -857,20 +1089,17 @@ async function exportPDF(ds){
       y += rowHeight;
     });
 
-    /* Footer on each page */
     const totalPages = doc.internal.getNumberOfPages();
     for (let p = 1; p <= totalPages; p++){
-      doc.setPage(p);
-      doc.setFontSize(7);
-      doc.setTextColor(150, 150, 150);
+      doc.setPage(p); doc.setFontSize(7); doc.setTextColor(150, 150, 150);
       doc.text('Jasiri Portal · ' + ds.name + ' · Page ' + p + ' of ' + totalPages, margin, pageHeight - 18);
     }
 
-    const stamp = dateStamp(new Date());
-    const filename = ds.id + '-' + stamp + '.pdf';
+    const suffix = prefs ? (prefs.dateFrom || prefs.dateTo ? '-filtered' : '') : '';
+    const filename = ds.id + '-' + stampSuffix() + suffix + '.pdf';
     doc.save(filename);
-    recordDownload(ds, 'pdf', filename, ds.records.length);
-    toast(ds.name + ' exported to PDF');
+    recordDownload(ds, 'pdf', filename, count);
+    toast(ds.name + ' → PDF (' + count + ' records)');
   } catch(err){
     console.error('[PDF]', err);
     toast('PDF export failed');
@@ -884,6 +1113,10 @@ function recordDownload(ds, format, filename, records){
   if (recentDownloads.length > 40) recentDownloads.pop();
   renderRecent();
   updateDownloadCount();
+  /* Write an audit entry via the shared helper — uses existing PATHS.audit */
+  try {
+    addAudit({ module: 'portal', action: 'download', detail: ds.name + ' → ' + format.toUpperCase() + ' (' + records + ' records)', reference: filename });
+  } catch(e){}
 }
 function renderRecent(){
   const list = document.getElementById('recentList');
@@ -903,13 +1136,195 @@ function renderRecent(){
     '</div>'
   ).join('');
 }
-
 function updateDownloadCount(){
   const today = new Date();
   const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const todayCount = recentDownloads.filter(r => r.at >= dayStart).length;
   setText('kpiDownloads', todayCount);
   setText('kpiDownloadsSub', todayCount ? 'files exported today' : 'no downloads yet');
+}
+
+/* ===== CUSTOMIZE MODAL ===== */
+function openCustomize(ds){
+  customizeDs = ds;
+  customizePrefs = { dateFrom:'', dateTo:'', status:'', q:'', columns: ds.columns.slice() };
+  document.getElementById('customizeDatasetName').textContent = ds.name;
+
+  const statusSel = document.getElementById('cfStatus');
+  statusSel.innerHTML = '<option value="">All statuses</option>' +
+    ds.statusValues.map(sv => '<option value="' + escapeHtml(sv.value) + '">' + escapeHtml(sv.label) + '</option>').join('');
+  statusSel.disabled = !ds.statusValues.length;
+
+  document.getElementById('cfDateFrom').value = '';
+  document.getElementById('cfDateTo').value = '';
+  document.getElementById('cfSearch').value = '';
+
+  renderCustomizeColumns();
+  updateCustomizeMatched();
+  document.getElementById('customizeBackdrop').classList.add('open');
+  document.getElementById('customizeBackdrop').setAttribute('aria-hidden', 'false');
+}
+function closeCustomize(){
+  customizeDs = null;
+  document.getElementById('customizeBackdrop').classList.remove('open');
+  document.getElementById('customizeBackdrop').setAttribute('aria-hidden', 'true');
+}
+function renderCustomizeColumns(){
+  const wrap = document.getElementById('cfColumns');
+  if (!wrap || !customizeDs) return;
+  wrap.innerHTML = customizeDs.columns.map(col => {
+    const checked = customizePrefs.columns.includes(col) ? ' checked' : '';
+    return '<label class="m-check"><input type="checkbox" data-col="' + escapeHtml(col) + '"' + checked + '><span>' + escapeHtml(col) + '</span></label>';
+  }).join('');
+}
+function readCustomizeInputs(){
+  if (!customizeDs) return;
+  customizePrefs.dateFrom = document.getElementById('cfDateFrom').value || '';
+  customizePrefs.dateTo = document.getElementById('cfDateTo').value || '';
+  customizePrefs.status = document.getElementById('cfStatus').value || '';
+  customizePrefs.q = document.getElementById('cfSearch').value || '';
+  customizePrefs.columns = [];
+  document.querySelectorAll('#cfColumns input[type="checkbox"]:checked').forEach(cb => {
+    customizePrefs.columns.push(cb.dataset.col);
+  });
+}
+function updateCustomizeMatched(){
+  if (!customizeDs) return;
+  readCustomizeInputs();
+  const res = applyCustomizePrefs(customizeDs, customizePrefs);
+  const el = document.getElementById('customizeMatched');
+  if (el) el.textContent = res.count;
+}
+
+/* ===== UPLOADS ===== */
+function fileIcon(name){
+  const lower = (name || '').toLowerCase();
+  if (lower.endsWith('.pdf')) return 'fa-file-pdf';
+  if (lower.endsWith('.csv')) return 'fa-file-csv';
+  if (lower.endsWith('.json')) return 'fa-file-code';
+  if (lower.endsWith('.txt')) return 'fa-file-lines';
+  if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) return 'fa-file-excel';
+  if (/\.(png|jpg|jpeg|gif|webp)$/.test(lower)) return 'fa-file-image';
+  return 'fa-file';
+}
+function fileKind(name){
+  const lower = (name || '').toLowerCase();
+  if (lower.endsWith('.pdf')) return 'pdf';
+  if (lower.endsWith('.csv')) return 'csv';
+  if (lower.endsWith('.json')) return 'json';
+  if (lower.endsWith('.txt')) return 'txt';
+  if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) return 'xlsx';
+  if (/\.(png|jpg|jpeg|gif|webp)$/.test(lower)) return 'image';
+  return 'file';
+}
+function formatBytes(b){
+  if (b == null) return '—';
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+  return (b / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function handleFile(file, kind){
+  if (!file) return;
+  /* Store the File object so we can read it for preview later */
+  const upload = {
+    id: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+    name: file.name,
+    size: file.size,
+    type: file.type || kind,
+    kind: kind || fileKind(file.name),
+    at: Date.now(),
+    uploadedBy: currentUserObj ? (currentUserObj.displayName || currentUserObj.email || 'Unknown') : 'Unknown',
+    uploadedByEmail: currentUserObj ? currentUserObj.email : null,
+    fileObj: file
+  };
+  uploads.unshift(upload);
+  if (uploads.length > 60) uploads.pop();
+  renderStaffFiles();
+  updateUploadCount();
+  toast(file.name + ' received');
+}
+
+function renderStaffFiles(){
+  const body = document.getElementById('staffFilesBody');
+  const wrap = document.getElementById('staffFilesWrap');
+  const empty = document.getElementById('staffFilesEmpty');
+  const countEl = document.getElementById('staffFilesCount');
+  if (!body) return;
+  if (countEl) countEl.textContent = uploads.length + ' file' + (uploads.length === 1 ? '' : 's');
+  if (!uploads.length){
+    if (wrap) wrap.style.display = 'none';
+    if (empty) empty.style.display = '';
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (empty) empty.style.display = 'none';
+  body.innerHTML = uploads.map(u =>
+    '<tr data-uid="' + escapeHtml(u.id) + '">' +
+      '<td><div style="display:flex;align-items:center;gap:8px"><i class="fas ' + fileIcon(u.name) + '" style="color:var(--accent-primary);font-size:13px"></i><span class="wrap">' + escapeHtml(u.name) + '</span></div></td>' +
+      '<td><span class="status-badge neutral">' + escapeHtml(u.kind.toUpperCase()) + '</span></td>' +
+      '<td class="num">' + formatBytes(u.size) + '</td>' +
+      '<td>' + escapeHtml(relTime(u.at)) + '</td>' +
+      '<td class="wrap">' + escapeHtml(u.uploadedBy || 'Unknown') + '</td>' +
+      '<td><div class="row-actions">' +
+        '<button class="row-btn preview" data-preview="' + escapeHtml(u.id) + '" title="Preview"><i class="fas fa-eye"></i></button>' +
+        '<button class="row-btn del" data-del="' + escapeHtml(u.id) + '" title="Remove"><i class="fas fa-trash"></i></button>' +
+      '</div></td>' +
+    '</tr>'
+  ).join('');
+}
+
+/* ===== PREVIEW MODAL ===== */
+function openPreview(upload){
+  if (!upload || !upload.fileObj){ toast('File not available for preview'); return; }
+  const body = document.getElementById('previewBody');
+  const kind = upload.kind;
+  const file = upload.fileObj;
+
+  /* Revoke any previous URL */
+  if (previewObjectUrl){ try { URL.revokeObjectURL(previewObjectUrl); } catch(e){} previewObjectUrl = null; }
+
+  let html = '<div class="preview-meta">' +
+    '<span><b>File:</b> ' + escapeHtml(upload.name) + '</span>' +
+    '<span><b>Size:</b> ' + formatBytes(upload.size) + '</span>' +
+    '<span><b>Type:</b> ' + escapeHtml(upload.type || kind) + '</span>' +
+    '<span><b>Uploaded:</b> ' + escapeHtml(relTime(upload.at)) + '</span>' +
+    '<span><b>By:</b> ' + escapeHtml(upload.uploadedBy || 'Unknown') + '</span>' +
+  '</div>';
+
+  if (kind === 'pdf' || kind === 'image'){
+    previewObjectUrl = URL.createObjectURL(file);
+    if (kind === 'pdf'){
+      html += '<iframe src="' + previewObjectUrl + '" title="PDF preview"></iframe>';
+    } else {
+      html += '<img src="' + previewObjectUrl + '" alt="Preview">';
+    }
+    body.innerHTML = html;
+    document.getElementById('previewBackdrop').classList.add('open');
+    document.getElementById('previewBackdrop').setAttribute('aria-hidden', 'false');
+    return;
+  }
+
+  /* Text-based preview: CSV, JSON, TXT, XLSX-fallback */
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = String(reader.result || '');
+    const preview = text.length > 20000 ? text.slice(0, 20000) + '\n\n… (truncated, ' + text.length + ' total chars)' : text;
+    body.innerHTML = html + '<pre>' + escapeHtml(preview) + '</pre>';
+    document.getElementById('previewBackdrop').classList.add('open');
+    document.getElementById('previewBackdrop').setAttribute('aria-hidden', 'false');
+  };
+  reader.onerror = () => {
+    body.innerHTML = html + '<div class="empty"><i class="fas fa-triangle-exclamation"></i>Could not read file contents.</div>';
+    document.getElementById('previewBackdrop').classList.add('open');
+    document.getElementById('previewBackdrop').setAttribute('aria-hidden', 'false');
+  };
+  reader.readAsText(file);
+}
+function closePreview(){
+  document.getElementById('previewBackdrop').classList.remove('open');
+  document.getElementById('previewBackdrop').setAttribute('aria-hidden', 'true');
+  if (previewObjectUrl){ try { URL.revokeObjectURL(previewObjectUrl); } catch(e){} previewObjectUrl = null; }
 }
 
 /* ===== STATIC LISTENERS ===== */
@@ -922,8 +1337,10 @@ function attachStaticListeners(){
     addListener(grid, 'click', e => {
       const csvBtn = e.target.closest('[data-dl-csv]');
       const pdfBtn = e.target.closest('[data-dl-pdf]');
+      const custBtn = e.target.closest('[data-dl-customize]');
       if (csvBtn){ e.stopPropagation(); const ds = datasets.find(d => d.id === csvBtn.dataset.dlCsv); if (ds) exportCSV(ds); return; }
       if (pdfBtn){ e.stopPropagation(); const ds = datasets.find(d => d.id === pdfBtn.dataset.dlPdf); if (ds) exportPDF(ds); return; }
+      if (custBtn){ e.stopPropagation(); const ds = datasets.find(d => d.id === custBtn.dataset.dlCustomize); if (ds) openCustomize(ds); return; }
     });
   }
 
@@ -939,44 +1356,99 @@ function attachStaticListeners(){
     renderGrid();
   });
 
-  /* Uploads — client-side only; nothing touches the database */
+  /* customize modal */
+  addListener(document.getElementById('customizeClose'), 'click', closeCustomize);
+  addListener(document.getElementById('customizeCancel'), 'click', closeCustomize);
+  addListener(document.getElementById('customizeBackdrop'), 'click', e => {
+    if (e.target.id === 'customizeBackdrop') closeCustomize();
+  });
+  addListener(document.getElementById('cfDateFrom'), 'change', updateCustomizeMatched);
+  addListener(document.getElementById('cfDateTo'), 'change', updateCustomizeMatched);
+  addListener(document.getElementById('cfStatus'), 'change', updateCustomizeMatched);
+  addListener(document.getElementById('cfSearch'), 'input', updateCustomizeMatched);
+  addListener(document.getElementById('cfColumns'), 'change', updateCustomizeMatched);
+  addListener(document.getElementById('customizeCsv'), 'click', () => {
+    if (!customizeDs) return;
+    readCustomizeInputs();
+    exportCSV(customizeDs, customizePrefs);
+    closeCustomize();
+  });
+  addListener(document.getElementById('customizePdf'), 'click', async () => {
+    if (!customizeDs) return;
+    readCustomizeInputs();
+    await exportPDF(customizeDs, customizePrefs);
+    closeCustomize();
+  });
+
+  /* preview modal */
+  addListener(document.getElementById('previewClose'), 'click', closePreview);
+  addListener(document.getElementById('previewBackdrop'), 'click', e => {
+    if (e.target.id === 'previewBackdrop') closePreview();
+  });
+
+  /* uploaded staff files table */
+  const staffBody = document.getElementById('staffFilesBody');
+  if (staffBody){
+    addListener(staffBody, 'click', e => {
+      const prevBtn = e.target.closest('[data-preview]');
+      const delBtn = e.target.closest('[data-del]');
+      if (prevBtn){
+        e.stopPropagation();
+        const u = uploads.find(x => x.id === prevBtn.dataset.preview);
+        if (u) openPreview(u);
+        return;
+      }
+      if (delBtn){
+        e.stopPropagation();
+        const id = delBtn.dataset.del;
+        const idx = uploads.findIndex(x => x.id === id);
+        if (idx >= 0){ uploads.splice(idx, 1); renderStaffFiles(); updateUploadCount(); toast('File removed'); }
+        return;
+      }
+    });
+  }
+
+  /* upload drop zones */
   const uploadCsv = document.getElementById('uploadCsv');
   const uploadPdf = document.getElementById('uploadPdf');
   const fileCsv = document.getElementById('fileCsv');
   const filePdf = document.getElementById('filePdf');
 
-  function handleFile(file, kind){
-    if (!file) return;
-    uploads.unshift({ name: file.name, size: file.size, type: file.type || kind, at: Date.now() });
-    if (uploads.length > 40) uploads.pop();
-    renderUploads();
-    updateUploadCount();
-    toast(file.name + ' received (' + kind + ')');
-  }
-
   function wireDrop(box, input, kind){
     if (!box || !input) return;
     addListener(box, 'click', () => input.click());
-    addListener(input, 'change', e => { if (e.target.files[0]) handleFile(e.target.files[0], kind); e.target.value = ''; });
+    addListener(input, 'change', e => {
+      if (e.target.files[0]) handleFile(e.target.files[0], kind);
+      e.target.value = '';
+    });
     addListener(box, 'dragover', e => { e.preventDefault(); box.classList.add('dragover'); });
     addListener(box, 'dragleave', () => box.classList.remove('dragover'));
-    addListener(box, 'drop', e => { e.preventDefault(); box.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0], kind); });
+    addListener(box, 'drop', e => {
+      e.preventDefault(); box.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0], kind);
+    });
   }
   wireDrop(uploadCsv, fileCsv, 'csv');
   wireDrop(uploadPdf, filePdf, 'pdf');
 
-  /* Topbar search syncs to dataset filter */
+  /* topbar search syncs to dataset filter */
   const topSearch = document.getElementById('topSearch');
   if (topSearch) addListener(topSearch, 'input', e => {
     const fq2 = document.getElementById('filterSearch');
     if (fq2){ fq2.value = e.target.value; filters.q = e.target.value || ''; renderGrid(); }
   });
+
+  /* Escape key closes any open modal */
+  addListener(document, 'keydown', e => {
+    if (e.key === 'Escape'){
+      if (document.getElementById('previewBackdrop').classList.contains('open')) closePreview();
+      else if (document.getElementById('customizeBackdrop').classList.contains('open')) closeCustomize();
+    }
+  });
 }
 
-function renderUploads(){
-  const countEl = document.getElementById('uploadCount');
-  if (countEl) countEl.textContent = uploads.length + ' uploaded';
-}
+/* ===== HELPERS ===== */
+function setText(id, v){ const el = document.getElementById(id); if (el) el.textContent = String(v); }
 function updateUploadCount(){
   const today = new Date();
   const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
@@ -984,9 +1456,6 @@ function updateUploadCount(){
   setText('kpiUploads', todayCount);
   setText('kpiUploadsSub', todayCount ? 'files uploaded today' : 'no uploads yet');
 }
-
-/* ===== HELPERS ===== */
-function setText(id, v){ const el = document.getElementById(id); if (el) el.textContent = String(v); }
 
 console.log('[Downloads] boot', {
   hasRequireAuth: typeof requireAuth,
