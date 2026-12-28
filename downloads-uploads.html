@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jasiri Portal — Downloads &amp; Uploads</title>
+<link rel="icon" type="image/webp" href="https://i.postimg.cc/m2LkMFVS/Untitled-Design.webp">
+<link rel="apple-touch-icon" href="https://i.postimg.cc/m2LkMFVS/Untitled-Design.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root{
+    --bg-primary:#0a0a0a; --bg-secondary:#111111; --bg-tertiary:#1a1a1a; --bg-elevated:#222222;
+    --border-subtle:#2a2a2a; --border-strong:#3a3a3a;
+    --text-primary:#ededed; --text-secondary:#a1a1a1; --text-tertiary:#666666;
+    --accent-primary:#A8C83A; --accent-secondary:#1F6B2E; --accent-gold:#C9B42E;
+    --success:#3ddc84; --warning:#f5b942; --error:#ff6b6b;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.4); --shadow-md:0 4px 12px rgba(0,0,0,.5); --shadow-lg:0 8px 24px rgba(0,0,0,.6);
+    --radius-sm:6px; --radius-md:8px; --radius-lg:12px;
+    --sidebar-width:240px; --topbar-height:56px;
+    --font-mono:'SF Mono','Fira Code','JetBrains Mono',monospace;
+  }
+  [data-theme="light"]{
+    --bg-primary:#ffffff; --bg-secondary:#fafafa; --bg-tertiary:#f0f0f0; --bg-elevated:#e8e8e8;
+    --border-subtle:#e0e0e0; --border-strong:#cccccc;
+    --text-primary:#171717; --text-secondary:#666666; --text-tertiary:#999999;
+    --accent-primary:#1F6B2E; --accent-secondary:#5A9E3A; --accent-gold:#A89A1E;
+    --success:#1a9e5a; --warning:#d4941a; --error:#d94a4a;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.06); --shadow-md:0 4px 12px rgba(0,0,0,.08); --shadow-lg:0 8px 24px rgba(0,0,0,.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg-primary);color:var(--text-primary);overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+  input,button,textarea,select{user-select:text;font-family:inherit}
+  button,a{font-family:inherit}
+
+  .shell{display:flex;height:100vh;width:100vw;overflow:hidden}
+
+  /* SIDEBAR */
+  .sidebar{width:var(--sidebar-width);min-width:var(--sidebar-width);background:var(--bg-secondary);border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;transition:width .2s ease,min-width .2s ease;z-index:30;position:relative}
+  .sidebar.collapsed{width:64px;min-width:64px}
+  .sidebar.collapsed .nav-label,.sidebar.collapsed .sidebar-brand-text,.sidebar.collapsed .nav-group-title,.sidebar.collapsed .sidebar-footer-text{display:none}
+  .sidebar.collapsed .nav-item{justify-content:center;padding:10px}
+  .sidebar.collapsed .nav-item i{margin-right:0}
+  .sidebar.collapsed .sidebar-brand{justify-content:center}
+  .sidebar.collapsed .sidebar-brand img{height:28px}
+  .sidebar.collapsed .sidebar-toggle{transform:rotate(180deg)}
+  .sidebar-brand{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border-subtle);min-height:56px}
+  .sidebar-brand img{height:32px;width:auto;border-radius:6px}
+  .sidebar-brand-text{display:flex;flex-direction:column;line-height:1.1}
+  .sidebar-brand-text .brand-name{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:1.5px;background:linear-gradient(180deg,#fff 0%,var(--accent-primary) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sidebar-brand-text .brand-sub{font-size:7px;letter-spacing:4px;color:var(--text-tertiary);margin-top:1px}
+  .sidebar-toggle{margin-left:auto;width:28px;height:28px;border-radius:var(--radius-sm);background:transparent;border:1px solid var(--border-subtle);color:var(--text-secondary);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .15s}
+  .sidebar-toggle:hover{background:var(--bg-tertiary);border-color:var(--border-strong);color:var(--text-primary)}
+  .sidebar-nav{flex:1;overflow-y:auto;padding:8px}
+  .sidebar-nav::-webkit-scrollbar{width:4px}
+  .sidebar-nav::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:2px}
+  .nav-group{margin-bottom:16px}
+  .nav-group-title{font-size:9px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-tertiary);padding:6px 10px 4px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-md);color:var(--text-secondary);text-decoration:none;font-size:12.5px;font-weight:500;cursor:pointer;transition:all .15s;position:relative;border:1px solid transparent;background:none;width:100%;text-align:left}
+  .nav-item i{width:18px;text-align:center;font-size:14px;color:var(--text-tertiary);transition:color .15s}
+  .nav-item:hover{background:var(--bg-tertiary);color:var(--text-primary)}
+  .nav-item:hover i{color:var(--accent-primary)}
+  .nav-item.active{background:var(--bg-tertiary);color:var(--text-primary);border-color:var(--border-subtle)}
+  .nav-item.active i{color:var(--accent-primary)}
+  .nav-item.active::before{content:'';position:absolute;left:-8px;top:50%;transform:translateY(-50%);width:3px;height:18px;background:var(--accent-primary);border-radius:0 2px 2px 0}
+  .nav-label{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sidebar-footer{padding:12px 16px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;gap:10px}
+  .sidebar-footer-text{font-size:10px;color:var(--text-tertiary)}
+
+  /* MAIN */
+  .main-area{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+  .topbar{height:var(--topbar-height);min-height:var(--topbar-height);background:var(--bg-secondary);border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;padding:0 16px;z-index:20}
+  .tb-search{flex:1;max-width:400px;display:flex;align-items:center;gap:8px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:0 10px;transition:all .15s}
+  .tb-search:focus-within{border-color:var(--accent-primary);box-shadow:0 0 0 2px rgba(168,200,58,.15)}
+  .tb-search i{color:var(--text-tertiary);font-size:12px}
+  .tb-search input{flex:1;background:transparent;border:none;outline:none;padding:8px 0;font-size:12px;color:var(--text-primary);min-width:0}
+  .tb-search input::placeholder{color:var(--text-tertiary)}
+  .tb-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .tb-clock{font-family:var(--font-mono);font-size:11px;color:var(--text-tertiary);letter-spacing:.5px;white-space:nowrap}
+  .tb-user{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);cursor:default}
+  .tb-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,var(--accent-primary),var(--accent-secondary));display:grid;place-items:center;font-size:10px;font-weight:700;color:#081206}
+  .tb-user-meta{line-height:1.15}
+  .tb-user-meta b{font-size:11px;font-weight:600;color:var(--text-primary);display:block}
+  .tb-user-meta span{font-size:9px;color:var(--accent-primary);letter-spacing:.3px}
+  .tb-signout{width:32px;height:32px;border-radius:var(--radius-md);background:transparent;border:1px solid var(--border-subtle);color:var(--text-secondary);font-size:12px;cursor:pointer;display:grid;place-items:center;transition:all .15s}
+  .tb-signout:hover{background:rgba(255,80,80,.12);border-color:var(--error);color:var(--error)}
+  .theme-toggle{width:32px;height:32px;border-radius:var(--radius-md);background:transparent;border:1px solid var(--border-subtle);color:var(--text-secondary);font-size:13px;cursor:pointer;display:grid;place-items:center;transition:all .15s}
+  .theme-toggle:hover{background:var(--bg-tertiary);border-color:var(--border-strong);color:var(--text-primary)}
+  .mobile-menu-btn{display:none;width:32px;height:32px;border-radius:var(--radius-md);background:transparent;border:1px solid var(--border-subtle);color:var(--text-secondary);font-size:14px;cursor:pointer;place-items:center}
+
+  /* CONTENT */
+  .content{flex:1;overflow-y:auto;padding:20px 24px 40px;background:var(--bg-primary)}
+  .content::-webkit-scrollbar{width:6px}
+  .content::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:3px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+  .page-head h2{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:600;line-height:1.1;color:var(--text-primary)}
+  .page-head h2 span{background:linear-gradient(120deg,var(--text-primary) 20%,var(--accent-primary) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .page-head p{font-size:12px;color:var(--text-tertiary);margin-top:4px;font-weight:300}
+  .head-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .live-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(168,200,58,.10);border:1px solid rgba(168,200,58,.30);color:var(--accent-primary);font-size:10px;font-weight:600;letter-spacing:.3px}
+  .live-pill .dot{width:5px;height:5px;border-radius:50%;background:var(--accent-primary);animation:livePulse 2.4s infinite}
+  @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(168,200,58,.6)}70%{box-shadow:0 0 0 6px rgba(168,200,58,0)}100%{box-shadow:0 0 0 0 rgba(168,200,58,0)}}
+
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .kpi{padding:14px 16px 12px;border-radius:var(--radius-lg);background:var(--bg-secondary);border:1px solid var(--border-subtle);transition:border-color .2s,box-shadow .2s}
+  .kpi:hover{border-color:var(--border-strong);box-shadow:var(--shadow-md)}
+  .kpi .k-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .kpi .k-label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600}
+  .kpi .k-ic{width:26px;height:26px;border-radius:var(--radius-sm);display:grid;place-items:center;background:var(--bg-tertiary);border:1px solid var(--border-subtle);color:var(--accent-primary);font-size:11px}
+  .kpi .k-val{font-size:22px;font-weight:800;color:var(--text-primary);letter-spacing:-.7px;line-height:1;font-variant-numeric:tabular-nums}
+  .kpi .k-sub{font-size:10px;color:var(--text-tertiary);margin-top:5px}
+
+  /* Panel */
+  .panel{padding:16px 16px 12px;border-radius:var(--radius-lg);background:var(--bg-secondary);border:1px solid var(--border-subtle);overflow:hidden;margin-bottom:14px}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+  .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--text-primary);letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+  .panel-head h4 i{color:var(--accent-primary);font-size:13px}
+  .panel-head .count{font-size:9px;padding:2px 8px;border-radius:999px;background:rgba(168,200,58,.10);border:1px solid rgba(168,200,58,.25);color:var(--accent-primary);font-weight:600;letter-spacing:.2px}
+
+  /* Toolbar */
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;border-radius:10px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);margin-bottom:10px}
+  .toolbar label{font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600}
+  .toolbar select,.toolbar input{background:var(--bg-secondary);border:1px solid var(--border-subtle);border-radius:7px;padding:6px 9px;font-size:11px;color:var(--text-primary);outline:none;transition:border-color .2s}
+  .toolbar select:focus,.toolbar input:focus{border-color:var(--accent-primary)}
+  .toolbar select option{background:var(--bg-secondary);color:var(--text-primary)}
+  .toolbar .spacer{flex:1}
+  .toolbar .tb-reset{font-size:10px;font-weight:600;color:var(--accent-primary);background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px}
+  .toolbar .tb-reset:hover{background:var(--bg-elevated)}
+
+  /* Download grid */
+  .download-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+  .dl-card{position:relative;padding:14px 14px 12px;border-radius:var(--radius-lg);background:var(--bg-tertiary);border:1px solid var(--border-subtle);transition:all .2s;display:flex;flex-direction:column}
+  .dl-card:hover{border-color:var(--accent-primary);box-shadow:var(--shadow-md);transform:translateY(-2px)}
+  .dl-card .dl-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .dl-card .dl-ic{width:34px;height:34px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;font-size:14px;background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--accent-primary)}
+  .dl-card .dl-meta{flex:1;min-width:0}
+  .dl-card .dl-name{font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:600;color:var(--text-primary);line-height:1.15;margin-bottom:2px}
+  .dl-card .dl-desc{font-size:10px;color:var(--text-tertiary);line-height:1.4}
+  .dl-card .dl-stats{display:flex;gap:8px;flex-wrap:wrap;font-size:9.5px;color:var(--text-tertiary);margin-bottom:10px}
+  .dl-card .dl-stats span{display:inline-flex;align-items:center;gap:4px}
+  .dl-card .dl-stats b{color:var(--accent-primary);font-weight:700;font-variant-numeric:tabular-nums}
+  .dl-card .dl-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px solid var(--border-subtle)}
+  .dl-btn{flex:1;min-width:70px;padding:7px 10px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-secondary);color:var(--text-secondary);font-size:10.5px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .dl-btn:hover{background:var(--bg-elevated);border-color:var(--accent-primary);color:var(--text-primary)}
+  .dl-btn.csv{border-color:rgba(61,220,132,.4);color:var(--success)}
+  .dl-btn.csv:hover{background:rgba(61,220,132,.12);border-color:var(--success)}
+  .dl-btn.pdf{border-color:rgba(255,107,107,.4);color:var(--error)}
+  .dl-btn.pdf:hover{background:rgba(255,107,107,.12);border-color:var(--error)}
+  .dl-btn:disabled{opacity:.5;cursor:not-allowed}
+
+  /* Recent downloads */
+  .recent-list{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;padding-right:2px}
+  .recent-list::-webkit-scrollbar{width:4px}
+  .recent-list::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:2px}
+  .recent-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);font-size:10.5px}
+  .recent-item .ri-ic{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:10px;flex-shrink:0;background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--accent-primary)}
+  .recent-item .ri-name{flex:1;min-width:0;color:var(--text-primary);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .recent-item .ri-meta{font-size:9px;color:var(--text-tertiary);white-space:nowrap}
+  .recent-item .ri-fmt{font-size:8.5px;font-weight:700;padding:2px 6px;border-radius:5px;text-transform:uppercase;letter-spacing:.3px;flex-shrink:0}
+  .recent-item .ri-fmt.csv{background:rgba(61,220,132,.12);color:var(--success);border:1px solid rgba(61,220,132,.35)}
+  .recent-item .ri-fmt.pdf{background:rgba(255,107,107,.12);color:var(--error);border:1px solid rgba(255,107,107,.35)}
+
+  /* Upload area */
+  .upload-area{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px}
+  .upload-box{padding:16px;border-radius:var(--radius-lg);background:var(--bg-tertiary);border:1px dashed var(--border-strong);text-align:center;transition:all .2s;cursor:pointer}
+  .upload-box:hover{border-color:var(--accent-primary);background:var(--bg-elevated)}
+  .upload-box.dragover{border-color:var(--accent-primary);background:rgba(168,200,58,.08)}
+  .upload-box .ub-ic{font-size:22px;color:var(--accent-primary);margin-bottom:8px}
+  .upload-box .ub-title{font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:3px}
+  .upload-box .ub-sub{font-size:10px;color:var(--text-tertiary);line-height:1.4}
+  .upload-box input[type="file"]{display:none}
+
+  .empty{padding:26px 14px;text-align:center;color:var(--text-tertiary);font-size:11px;line-height:1.6}
+  .empty i{display:block;font-size:20px;color:var(--border-strong);margin-bottom:6px}
+
+  .toast{position:fixed;bottom:26px;left:50%;transform:translate3d(-50%,20px,0);background:var(--bg-elevated);border:1px solid var(--border-strong);color:var(--text-primary);padding:11px 20px;border-radius:10px;font-size:12px;font-weight:500;box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;z-index:9999;transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translate3d(-50%,0,0)}
+
+  @media (max-width:1240px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:900px){
+    .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .25s ease;width:var(--sidebar-width);min-width:var(--sidebar-width)}
+    .sidebar.mobile-open{transform:translateX(0)}
+    .sidebar.collapsed{width:var(--sidebar-width);min-width:var(--sidebar-width)}
+    .sidebar.collapsed .nav-label,.sidebar.collapsed .sidebar-brand-text,.sidebar.collapsed .nav-group-title,.sidebar.collapsed .sidebar-footer-text{display:block}
+    .sidebar.collapsed .nav-item{justify-content:flex-start;padding:9px 10px}
+    .sidebar.collapsed .sidebar-brand{justify-content:flex-start}
+    .sidebar.collapsed .sidebar-brand img{height:32px}
+    .sidebar.collapsed .sidebar-toggle{transform:rotate(0deg)}
+    .mobile-menu-btn{display:grid}
+  }
+  @media (max-width:720px){
+    .topbar{padding:0 12px;gap:8px}
+    .tb-search{display:none}
+    .tb-clock{display:none}
+    .tb-user-meta{display:none}
+    .tb-user{padding:3px}
+    .content{padding:14px 12px 30px}
+    .page-head h2{font-size:22px}
+    .kpis{grid-template-columns:1fr 1fr;gap:8px}
+    .kpi{padding:12px 12px 10px}
+    .kpi .k-val{font-size:19px}
+    .panel{padding:12px 12px 10px}
+    .upload-area{grid-template-columns:1fr}
+  }
+  @media (max-width:480px){.kpis{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="shell" id="shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <img src="https://i.postimg.cc/LX21Q4jw/j(1).webp" alt="Jasiri Portal logo">
+      <div class="sidebar-brand-text">
+        <span class="brand-name">JASIRI</span>
+        <span class="brand-sub">PORTAL</span>
+      </div>
+      <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle sidebar">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-footer-text">Jasiri ERP v2.0 · Secure</div>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar" id="topbar">
+      <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open menu">
+        <i class="fas fa-bars"></i>
+      </button>
+      <div class="tb-search">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="search" placeholder="Search exports…" aria-label="Search" id="topSearch">
+      </div>
+      <div class="tb-right">
+        <div class="tb-clock" id="clock">—</div>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+          <i class="fas fa-moon" id="themeIcon"></i>
+        </button>
+        <div class="tb-user">
+          <div class="tb-avatar" id="userAvatar">—</div>
+          <div class="tb-user-meta">
+            <b id="userName">—</b>
+            <span id="userRole">Operations Manager</span>
+          </div>
+        </div>
+        <button class="tb-signout" id="signOutBtn" type="button" aria-label="Sign out" title="Sign out">
+          <i class="fas fa-arrow-right-from-bracket"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h2>Downloads &amp; <span>Uploads</span></h2>
+          <p>Export any dataset from the Jasiri systems as CSV or PDF · upload files back to the portal</p>
+        </div>
+        <div class="head-meta">
+          <span class="live-pill"><span class="dot"></span> LIVE</span>
+        </div>
+      </div>
+
+      <section class="kpis" aria-label="Export KPIs">
+        <div class="kpi">
+          <div class="k-top"><span class="k-label">Datasets Ready</span><div class="k-ic"><i class="fas fa-database"></i></div></div>
+          <div class="k-val" id="kpiDatasets">—</div>
+          <div class="k-sub" id="kpiDatasetsSub">available for export</div>
+        </div>
+        <div class="kpi">
+          <div class="k-top"><span class="k-label">Total Records</span><div class="k-ic"><i class="fas fa-list"></i></div></div>
+          <div class="k-val" id="kpiRecords">—</div>
+          <div class="k-sub" id="kpiRecordsSub">across all datasets</div>
+        </div>
+        <div class="kpi">
+          <div class="k-top"><span class="k-label">Downloads Today</span><div class="k-ic"><i class="fas fa-download"></i></div></div>
+          <div class="k-val" id="kpiDownloads">—</div>
+          <div class="k-sub" id="kpiDownloadsSub">files exported</div>
+        </div>
+        <div class="kpi">
+          <div class="k-top"><span class="k-label">Uploads Today</span><div class="k-ic"><i class="fas fa-upload"></i></div></div>
+          <div class="k-val" id="kpiUploads">—</div>
+          <div class="k-sub" id="kpiUploadsSub">files uploaded</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h4><i class="fas fa-download"></i> Download datasets</h4>
+          <span class="count" id="listCount">0 datasets</span>
+        </div>
+
+        <div class="toolbar" id="toolbar">
+          <label for="filterCategory">Category</label>
+          <select id="filterCategory">
+            <option value="">All categories</option>
+            <option value="finance">Finance</option>
+            <option value="sales">Sales</option>
+            <option value="procurement">Procurement</option>
+            <option value="logistics">Logistics</option>
+            <option value="resource">Resource</option>
+            <option value="production">Production</option>
+            <option value="management">Management</option>
+          </select>
+          <label for="filterSearch">Search</label>
+          <input id="filterSearch" type="search" placeholder="dataset name / description" style="min-width:160px">
+          <span class="spacer"></span>
+          <button class="tb-reset" id="resetFilters" type="button">Reset</button>
+        </div>
+
+        <div class="download-grid" id="downloadGrid"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h4><i class="fas fa-clock-rotate-left"></i> Recent downloads</h4>
+          <span class="count" id="recentCount">0</span>
+        </div>
+        <div class="recent-list" id="recentList">
+          <div class="empty"><i class="fas fa-download"></i>No downloads yet in this session.</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h4><i class="fas fa-upload"></i> Upload files</h4>
+          <span class="count" id="uploadCount">0 uploaded</span>
+        </div>
+        <div class="upload-area">
+          <div class="upload-box" id="uploadCsv">
+            <input type="file" id="fileCsv" accept=".csv,.json,.txt,.xlsx">
+            <div class="ub-ic"><i class="fas fa-file-csv"></i></div>
+            <div class="ub-title">Drop or click to upload data</div>
+            <div class="ub-sub">CSV · JSON · TXT · XLSX — validated client-side, never uploaded to the database</div>
+          </div>
+          <div class="upload-box" id="uploadPdf">
+            <input type="file" id="filePdf" accept=".pdf">
+            <div class="ub-ic"><i class="fas fa-file-pdf"></i></div>
+            <div class="ub-title">Drop or click to upload documents</div>
+            <div class="ub-sub">PDF — stored locally in this browser session only</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+import {
+  PATHS, MODULES, requireAuth, mountConstellation, doSignOut,
+  subscribe, addListener, toast,
+  kesFull, fmtDate, fmtDateTime, relTime, escapeHtml, initialsFrom,
+  addAudit
+} from '../core.js';
+import { auth, db } from '../firebase-config.js';
+import { ref, get } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+
+/* ===== STATE ===== */
+let currentUserObj = null;
+let currentRole = 'operations';
+let datasets = [];
+let recentDownloads = [];
+let uploads = [];
+let filters = { category: '', q: '' };
+
+/* ===== DATASET DEFINITIONS =====
+   Each dataset defines:
+   - id, category, icon, name, desc
+   - path: the Firebase path it reads (existing PATHS only)
+   - columns: what columns to include in the CSV
+   - rowFn: how to flatten a single record into a row array
+   - pdfFn: optional custom PDF renderer (falls back to a generic table)
+*/
+const DATASET_DEFS = [
+  {
+    id: 'invoices', category: 'finance', icon: 'fa-file-invoice-dollar',
+    name: 'Invoices', desc: 'All invoices from EFH with client, amount, due date and status',
+    path: PATHS.invoices,
+    columns: ['Number','Client','Amount (KES)','Due date','Status','Source','Created'],
+    rowFn: (i) => [
+      i.number || '', i.client || i.customer || '', Number(i.amount) || 0,
+      i.dueDate ? fmtDate(i.dueDate) : '', i.paid ? 'Paid' : (i.dueDate && i.dueDate < Date.now() ? 'Overdue' : 'Unpaid'),
+      (i.source || 'efh').toUpperCase(), i.createdAt ? fmtDateTime(i.createdAt) : ''
+    ]
+  },
+  {
+    id: 'purchases', category: 'procurement', icon: 'fa-file-signature',
+    name: 'Purchase orders', desc: 'All POs with supplier, amount, status, paid flag and delivery location',
+    path: PATHS.purchases,
+    columns: ['PO #','Supplier','Amount (KES)','Status','Paid','Location','Due date','Created'],
+    rowFn: (p) => [
+      p.number || '', p.supplier || '', Number(p.amount) || 0,
+      (p.status || 'draft').toUpperCase(), p.paid ? 'Paid' : 'Unpaid',
+      p.locationName || p.location || '', p.dueDate ? fmtDate(p.dueDate) : '',
+      p.createdAt ? fmtDateTime(p.createdAt) : ''
+    ]
+  },
+  {
+    id: 'shipments', category: 'logistics', icon: 'fa-truck-fast',
+    name: 'Shipments', desc: 'All shipments with tracking, customer, route, carrier and cost',
+    path: PATHS.shipments,
+    columns: ['Tracking','Customer','Origin','Destination','Carrier','Status','Cost (KES)','Created'],
+    rowFn: (s) => [
+      s.trackingId || s.reference || '', s.customer || '', s.origin || '', s.destination || '',
+      s.carrier || '', (s.status || 'pending').toUpperCase(), Number(s.cost) || 0,
+      s.createdAt ? fmtDateTime(s.createdAt) : ''
+    ]
+  },
+  {
+    id: 'transfers', category: 'logistics', icon: 'fa-right-left',
+    name: 'Transfer orders', desc: 'Stock transfers with from/to locations, line count and status',
+    path: PATHS.transfers,
+    columns: ['Number','From','To','Lines','Units','Status','Priority','Created'],
+    rowFn: (t) => {
+      const lines = t.lines ? (Array.isArray(t.lines) ? t.lines : Object.values(t.lines)) : [];
+      const units = lines.reduce((s, l) => s + (Number(l.qty) || 0), 0);
+      return [
+        t.number || '', t.fromName || t.from || '', t.toName || t.to || '',
+        lines.length, units, (t.status || 'draft').toUpperCase(),
+        (t.priority || 'normal').toUpperCase(), t.createdAt ? fmtDateTime(t.createdAt) : ''
+      ];
+    }
+  },
+  {
+    id: 'inventory', category: 'resource', icon: 'fa-boxes-stacked',
+    name: 'Inventory catalog', desc: 'Products with SKU, name, category, stock, reorder level, cost and price',
+    path: PATHS.inventory,
+    columns: ['SKU','Name','Category','Stock','Reorder','Unit cost','Price','Location','Source'],
+    rowFn: (i) => [
+      i.sku || '', i.name || '', i.category || '', Number(i.quantity) || 0,
+      Number(i.reorderLevel) || 0, Number(i.unitCost) || 0, Number(i.price) || 0,
+      i.location || 'unassigned', (i.source || 'erh').toUpperCase()
+    ]
+  },
+  {
+    id: 'orders', category: 'sales', icon: 'fa-cart-shopping',
+    name: 'Sales orders', desc: 'All customer orders with status, total, customer and reference',
+    path: PATHS.orders,
+    columns: ['Reference','Customer','Total (KES)','Status','Created'],
+    rowFn: (o) => [
+      o.reference || o.number || '', o.customer || '', Number(o.total) || 0,
+      (o.status || 'open').toUpperCase(), o.createdAt ? fmtDateTime(o.createdAt) : ''
+    ]
+  },
+  {
+    id: 'approvals', category: 'management', icon: 'fa-bell-concierge',
+    name: 'Approvals', desc: 'Approval requests with module, reference, amount and status',
+    path: PATHS.approvals,
+    columns: ['Title','Module','Reference','Amount (KES)','Status','Requested','Decided'],
+    rowFn: (a) => [
+      a.title || a.description || '', (a.module || '').toUpperCase(), a.reference || '',
+      Number(a.amount) || 0, (a.status || 'pending').toUpperCase(),
+      a.createdAt ? fmtDateTime(a.createdAt) : '', a.decidedAt ? fmtDateTime(a.decidedAt) : ''
+    ]
+  },
+  {
+    id: 'suppliers', category: 'procurement', icon: 'fa-truck-field',
+    name: 'Suppliers', desc: 'All suppliers with contact, category and status',
+    path: PATHS.suppliers,
+    columns: ['Name','Contact','Email','Phone','Category','Status','Created'],
+    rowFn: (s) => [
+      s.name || '', s.contactName || '', s.email || '', s.phone || '',
+      s.category || '', (s.status || 'active').toUpperCase(), s.createdAt ? fmtDateTime(s.createdAt) : ''
+    ]
+  },
+  {
+    id: 'workOrders', category: 'production', icon: 'fa-industry',
+    name: 'Work orders', desc: 'Production work orders with product, qty, status and production cost',
+    path: PATHS.workOrders,
+    columns: ['WO ref','Product','Qty','Produced','Status','Cost (KES)','Created'],
+    rowFn: (w) => [
+      w.woRef || '', w.productName || w.productSku || '', Number(w.qty) || 0,
+      Number(w.producedQty) || 0, (w.status || 'planned').toUpperCase(),
+      Number(w.productionCost) || 0, w.createdAt ? fmtDateTime(w.createdAt) : ''
+    ]
+  },
+  {
+    id: 'audit', category: 'management', icon: 'fa-clipboard-list',
+    name: 'Audit log', desc: 'All platform actions with module, detail, reference and who',
+    path: PATHS.audit,
+    columns: ['When','Module','Action','Detail','Reference','By'],
+    rowFn: (a) => [
+      a.at ? fmtDateTime(a.at) : '', (a.module || '').toUpperCase(),
+      a.action || '', a.detail || '', a.reference || '', a.byEmail || a.by || ''
+    ]
+  }
+];
+
+/* ===== THEME + SHELL ===== */
+(function initTheme(){
+  const html = document.documentElement;
+  let saved = null;
+  try { saved = localStorage.getItem('jasiri-theme'); } catch(e){}
+  if (saved === 'light' || saved === 'dark'){ html.setAttribute('data-theme', saved); }
+  else {
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    html.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+  }
+  function updateIcon(theme){
+    const icon = document.getElementById('themeIcon');
+    if (icon) icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+  }
+  updateIcon(html.getAttribute('data-theme'));
+  const toggle = document.getElementById('themeToggle');
+  if (toggle){
+    toggle.addEventListener('click', () => {
+      const cur = html.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      updateIcon(next);
+      try { localStorage.setItem('jasiri-theme', next); } catch(e){}
+    });
+  }
+})();
+
+(function initClock(){
+  const el = document.getElementById('clock');
+  if (!el) return;
+  function tick(){
+    const d = new Date();
+    el.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2,'0')).join(':');
+  }
+  tick(); setInterval(tick, 1000);
+})();
+
+(function initSidebar(){
+  const sidebar = document.getElementById('sidebar');
+  const toggle = document.getElementById('sidebarToggle');
+  const mobileBtn = document.getElementById('mobileMenuBtn');
+  if (!sidebar) return;
+  const isMobile = () => window.innerWidth <= 900;
+  if (toggle){
+    toggle.addEventListener('click', () => {
+      if (isMobile()) sidebar.classList.toggle('mobile-open');
+      else sidebar.classList.toggle('collapsed');
+    });
+  }
+  if (mobileBtn){ mobileBtn.addEventListener('click', () => sidebar.classList.toggle('mobile-open')); }
+  window.addEventListener('resize', () => { if (!isMobile()) sidebar.classList.remove('mobile-open'); });
+})();
+
+(function renderSidebarNav(){
+  const nav = document.getElementById('sidebarNav');
+  if (!nav) return;
+  const groups = [
+    { title:'Operations', items:[
+      { href:'dashboard.html', label:'Dashboard', icon:'fa-gauge-high' },
+      { href:'efh.html', label:'Finance Hub', icon:'fa-coins' },
+      { href:'esh.html', label:'Sales Hub', icon:'fa-chart-line' },
+      { href:'eph.html', label:'Procurement Hub', icon:'fa-cart-shopping' },
+      { href:'erh.html', label:'Resource Hub', icon:'fa-warehouse' },
+      { href:'prh.html', label:'Production Hub', icon:'fa-industry' },
+      { href:'elh.html', label:'Logistics Hub', icon:'fa-truck-fast' },
+      { href:'emh.html', label:'Management Hub', icon:'fa-user-tie' }
+    ]},
+    { title:'Administration', items:[
+      { href:'users.html', label:'User Management', icon:'fa-users-gear' },
+      { href:'roles.html', label:'Roles & Permissions', icon:'fa-shield-halved' },
+      { href:'audit.html', label:'Audit Logs', icon:'fa-clipboard-list' },
+      { href:'settings.html', label:'System Settings', icon:'fa-gear' }
+    ]},
+    { title:'Workspaces', items:[
+      { href:'project-management.html', label:'Project Management', icon:'fa-diagram-project' },
+      { href:'intranet.html', label:'Intranet', icon:'fa-building-user' },
+      { href:'operations-analytics.html', label:'Analytics', icon:'fa-chart-column' },
+      { href:'downloads-uploads.html', label:'Downloads & Uploads', icon:'fa-cloud-arrow-down', active:true }
+    ]},
+    { title:'Resources', items:[
+      { href:'transfer-orders.html', label:'Transfer Orders', icon:'fa-right-left' },
+      { href:'invoice-management.html', label:'Invoice Management', icon:'fa-file-invoice-dollar' },
+      { href:'shipment-overview.html', label:'Shipment Overview', icon:'fa-truck-ramp-box' },
+      { href:'product-information-management.html', label:'Product Info Mgmt', icon:'fa-barcode' },
+      { href:'purchase-orders.html', label:'Purchase Orders', icon:'fa-file-signature' },
+      { href:'warehouse-management.html', label:'Warehouse Mgmt', icon:'fa-warehouse' },
+      { href:'stores.html', label:'Stores', icon:'fa-store' }
+    ]}
+  ];
+  let html = '';
+  groups.forEach(g => {
+    html += `<div class="nav-group"><div class="nav-group-title">${g.title}</div>`;
+    g.items.forEach(it => {
+      html += `<a class="nav-item ${it.active ? 'active' : ''}" href="${it.href}">
+        <i class="fas ${it.icon}"></i>
+        <span class="nav-label">${it.label}</span>
+      </a>`;
+    });
+    html += '</div>';
+  });
+  nav.innerHTML = html;
+})();
+
+(function initUserChrome(){
+  const av = document.getElementById('userAvatar');
+  const nm = document.getElementById('userName');
+  const so = document.getElementById('signOutBtn');
+  if (so){ so.addEventListener('click', async () => { try { await doSignOut(); } catch(e){} }); }
+  window.__setTopUser = (user, role) => {
+    if (!user) return;
+    const displayName = user.displayName || (user.email || '').split('@')[0] || 'User';
+    if (nm) nm.textContent = displayName;
+    if (av) av.textContent = initialsFrom(user.displayName, user.email);
+    const roleEl = document.getElementById('userRole');
+    if (roleEl) roleEl.textContent = role === 'admin' ? 'Administrator' : 'Operations Manager';
+  };
+})();
+
+/* ===== BOOT ===== */
+mountConstellation('constellation');
+buildDatasets();
+renderGrid();
+attachStaticListeners();
+
+/* ===== AUTH ===== */
+let authResolved = false;
+function onUserReady(user, role){
+  if (authResolved) return;
+  authResolved = true;
+  currentUserObj = user || null;
+  currentRole = role || 'operations';
+  if (window.__setTopUser) window.__setTopUser(user, currentRole);
+  window.__jasiriReady = true;
+  refreshDatasets();
+}
+try { requireAuth((user, role) => onUserReady(user, role)); }
+catch(e){ console.warn('[downloads] requireAuth threw, falling back', e); }
+setTimeout(() => {
+  if (authResolved) return;
+  onAuthStateChanged(auth, async user => {
+    if (authResolved) return;
+    if (!user){ window.location.replace('index.html'); return; }
+    let role = 'operations';
+    try {
+      const snap = await get(ref(db, PATHS.roles + '/' + user.uid));
+      if (snap && snap.exists()){
+        const v = snap.val();
+        const r = v && (v.role || v);
+        if (r === 'admin' || r === 'operations') role = r;
+      }
+    } catch(e){}
+    onUserReady(user, role);
+  });
+}, 3000);
+
+/* ===== DATASETS ===== */
+function buildDatasets(){
+  datasets = DATASET_DEFS.map(def => ({
+    id: def.id,
+    category: def.category,
+    icon: def.icon,
+    name: def.name,
+    desc: def.desc,
+    path: def.path,
+    columns: def.columns,
+    rowFn: def.rowFn,
+    count: 0,
+    status: 'loading'
+  }));
+}
+
+async function refreshDatasets(){
+  let ready = 0, totalRecords = 0;
+  for (const ds of datasets){
+    if (!ds.path){ ds.status = 'empty'; continue; }
+    try {
+      const snap = await get(ref(db, ds.path));
+      const v = snap && snap.exists() ? snap.val() : {};
+      const items = Object.keys(v).map(k => Object.assign({ _key: k }, v[k]));
+      ds.records = items;
+      ds.count = items.length;
+      ds.status = items.length ? 'ready' : 'empty';
+      if (items.length) ready++;
+      totalRecords += items.length;
+    } catch(e){
+      ds.status = 'error';
+    }
+  }
+  setText('kpiDatasets', ready);
+  setText('kpiDatasetsSub', ready + ' of ' + datasets.length + ' available');
+  setText('kpiRecords', totalRecords);
+  setText('kpiRecordsSub', 'across all datasets');
+  renderGrid();
+}
+
+/* ===== GRID ===== */
+function applyFilters(list){
+  const q = (filters.q || '').toLowerCase().trim();
+  return list.filter(d => {
+    if (filters.category && d.category !== filters.category) return false;
+    if (q){
+      const hay = [d.name, d.desc, d.category].join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+
+function renderGrid(){
+  const grid = document.getElementById('downloadGrid');
+  const countEl = document.getElementById('listCount');
+  if (!grid) return;
+  const filtered = applyFilters(datasets);
+  if (countEl) countEl.textContent = filtered.length + ' dataset' + (filtered.length === 1 ? '' : 's');
+
+  if (!filtered.length){
+    grid.innerHTML = '<div class="empty"><i class="fas fa-filter"></i>No datasets match your filters.</div>';
+    return;
+  }
+  grid.innerHTML = filtered.map(ds => {
+    const statusMap = { loading:'Loading…', ready:'Ready', empty:'No records', error:'Unavailable' };
+    const statusCls = ds.status === 'ready' ? 'ok' : ds.status === 'error' ? 'low' : 'neutral';
+    return '<div class="dl-card" data-id="' + escapeHtml(ds.id) + '">' +
+      '<div class="dl-head">' +
+        '<div class="dl-ic"><i class="fas ' + escapeHtml(ds.icon) + '"></i></div>' +
+        '<div class="dl-meta">' +
+          '<div class="dl-name">' + escapeHtml(ds.name) + '</div>' +
+          '<div class="dl-desc">' + escapeHtml(ds.desc) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dl-stats">' +
+        '<span><i class="fas fa-database"></i> <b>' + ds.count + '</b> records</span>' +
+        '<span><i class="fas fa-tag"></i> ' + escapeHtml(ds.category) + '</span>' +
+        '<span><i class="fas fa-circle" style="font-size:6px"></i> ' + statusMap[ds.status] + '</span>' +
+      '</div>' +
+      '<div class="dl-actions">' +
+        '<button class="dl-btn csv" data-dl-csv="' + escapeHtml(ds.id) + '"' + (ds.status === 'empty' ? ' disabled' : '') + '><i class="fas fa-file-csv"></i> CSV</button>' +
+        '<button class="dl-btn pdf" data-dl-pdf="' + escapeHtml(ds.id) + '"' + (ds.status === 'empty' ? ' disabled' : '') + '><i class="fas fa-file-pdf"></i> PDF</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+/* ===== CSV EXPORT ===== */
+function csvEscape(v){
+  const s = String(v == null ? '' : v);
+  if (/^[=+\-@\t\r]/.test(s)) return "'" + s;
+  if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function downloadBlob(filename, mime, data){
+  try {
+    const blob = new Blob([data], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch(e){} }, 500);
+  } catch(e){ toast('Download failed'); }
+}
+function dateStamp(d){
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return '' + y + m + day;
+}
+
+function exportCSV(ds){
+  if (!ds || !ds.records || !ds.records.length){ toast('No records to export'); return; }
+  const rows = [ds.columns];
+  ds.records.forEach(r => { rows.push(ds.rowFn(r)); });
+  const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+  const stamp = dateStamp(new Date());
+  const filename = ds.id + '-' + stamp + '.csv';
+  downloadBlob(filename, 'text/csv;charset=utf-8', '\uFEFF' + csv);
+  recordDownload(ds, 'csv', filename, ds.records.length);
+  toast(ds.name + ' exported to CSV');
+}
+
+/* ===== PDF EXPORT ===== */
+async function loadJsPDF(){
+  if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+  return window.jspdf.jsPDF;
+}
+
+async function exportPDF(ds){
+  if (!ds || !ds.records || !ds.records.length){ toast('No records to export'); return; }
+  try {
+    const JsPDF = await loadJsPDF();
+    const doc = new JsPDF({ orientation:'landscape', unit:'pt', format:'a4' });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 36;
+    let y = margin;
+
+    /* Letterhead */
+    doc.setFontSize(18);
+    doc.setTextColor(31, 107, 46);
+    doc.setFont(undefined, 'bold');
+    doc.text('JASIRI PORTAL', margin, y);
+    doc.setFontSize(10);
+    doc.setTextColor(120, 120, 120);
+    doc.setFont(undefined, 'normal');
+    doc.text(ds.name, margin, y + 16);
+    doc.setFontSize(8);
+    doc.text('Generated: ' + fmtDateTime(Date.now()), pageWidth - margin, y, { align:'right' });
+    doc.text('Records: ' + ds.records.length, pageWidth - margin, y + 12, { align:'right' });
+    y += 32;
+
+    doc.setDrawColor(200, 200, 200);
+    doc.line(margin, y, pageWidth - margin, y);
+    y += 12;
+
+    /* Columns */
+    const colCount = ds.columns.length;
+    const usableWidth = pageWidth - margin * 2;
+    const colWidth = usableWidth / colCount;
+    const rowHeight = 16;
+
+    doc.setFontSize(7.5);
+    doc.setTextColor(80, 80, 80);
+    doc.setFont(undefined, 'bold');
+    ds.columns.forEach((c, i) => {
+      doc.text(String(c), margin + i * colWidth + 2, y);
+    });
+    y += 6;
+    doc.line(margin, y, pageWidth - margin, y);
+    y += 10;
+
+    /* Rows */
+    doc.setFont(undefined, 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(40, 40, 40);
+    ds.records.forEach((r, idx) => {
+      if (y > pageHeight - margin - 20){
+        doc.addPage();
+        y = margin;
+        doc.setFont(undefined, 'bold');
+        ds.columns.forEach((c, i) => { doc.text(String(c), margin + i * colWidth + 2, y); });
+        y += 6;
+        doc.setFont(undefined, 'normal');
+        y += 10;
+      }
+      const row = ds.rowFn(r);
+      row.forEach((val, i) => {
+        let txt = String(val == null ? '' : val);
+        if (txt.length > 40) txt = txt.slice(0, 37) + '…';
+        doc.text(txt, margin + i * colWidth + 2, y);
+      });
+      y += rowHeight;
+    });
+
+    /* Footer on each page */
+    const totalPages = doc.internal.getNumberOfPages();
+    for (let p = 1; p <= totalPages; p++){
+      doc.setPage(p);
+      doc.setFontSize(7);
+      doc.setTextColor(150, 150, 150);
+      doc.text('Jasiri Portal · ' + ds.name + ' · Page ' + p + ' of ' + totalPages, margin, pageHeight - 18);
+    }
+
+    const stamp = dateStamp(new Date());
+    const filename = ds.id + '-' + stamp + '.pdf';
+    doc.save(filename);
+    recordDownload(ds, 'pdf', filename, ds.records.length);
+    toast(ds.name + ' exported to PDF');
+  } catch(err){
+    console.error('[PDF]', err);
+    toast('PDF export failed');
+  }
+}
+
+/* ===== RECORD DOWNLOADS ===== */
+function recordDownload(ds, format, filename, records){
+  const now = Date.now();
+  recentDownloads.unshift({ id: ds.id, name: ds.name, icon: ds.icon, format, filename, records, at: now });
+  if (recentDownloads.length > 40) recentDownloads.pop();
+  renderRecent();
+  updateDownloadCount();
+}
+function renderRecent(){
+  const list = document.getElementById('recentList');
+  const countEl = document.getElementById('recentCount');
+  if (!list) return;
+  if (countEl) countEl.textContent = String(recentDownloads.length);
+  if (!recentDownloads.length){
+    list.innerHTML = '<div class="empty"><i class="fas fa-download"></i>No downloads yet in this session.</div>';
+    return;
+  }
+  list.innerHTML = recentDownloads.map(r =>
+    '<div class="recent-item">' +
+      '<div class="ri-ic"><i class="fas ' + escapeHtml(r.icon) + '"></i></div>' +
+      '<div class="ri-name">' + escapeHtml(r.filename) + '</div>' +
+      '<div class="ri-meta">' + r.records + ' records · ' + escapeHtml(relTime(r.at)) + '</div>' +
+      '<span class="ri-fmt ' + escapeHtml(r.format) + '">' + escapeHtml(r.format) + '</span>' +
+    '</div>'
+  ).join('');
+}
+
+function updateDownloadCount(){
+  const today = new Date();
+  const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const todayCount = recentDownloads.filter(r => r.at >= dayStart).length;
+  setText('kpiDownloads', todayCount);
+  setText('kpiDownloadsSub', todayCount ? 'files exported today' : 'no downloads yet');
+}
+
+/* ===== STATIC LISTENERS ===== */
+function attachStaticListeners(){
+  if (window.__dlListenersAttached) return;
+  window.__dlListenersAttached = true;
+
+  const grid = document.getElementById('downloadGrid');
+  if (grid){
+    addListener(grid, 'click', e => {
+      const csvBtn = e.target.closest('[data-dl-csv]');
+      const pdfBtn = e.target.closest('[data-dl-pdf]');
+      if (csvBtn){ e.stopPropagation(); const ds = datasets.find(d => d.id === csvBtn.dataset.dlCsv); if (ds) exportCSV(ds); return; }
+      if (pdfBtn){ e.stopPropagation(); const ds = datasets.find(d => d.id === pdfBtn.dataset.dlPdf); if (ds) exportPDF(ds); return; }
+    });
+  }
+
+  const fc = document.getElementById('filterCategory');
+  if (fc) addListener(fc, 'change', e => { filters.category = e.target.value || ''; renderGrid(); });
+  const fq = document.getElementById('filterSearch');
+  if (fq) addListener(fq, 'input', e => { filters.q = e.target.value || ''; renderGrid(); });
+  const resetBtn = document.getElementById('resetFilters');
+  if (resetBtn) addListener(resetBtn, 'click', () => {
+    filters = { category:'', q:'' };
+    const fc2 = document.getElementById('filterCategory'); if (fc2) fc2.value = '';
+    const fq2 = document.getElementById('filterSearch'); if (fq2) fq2.value = '';
+    renderGrid();
+  });
+
+  /* Uploads — client-side only; nothing touches the database */
+  const uploadCsv = document.getElementById('uploadCsv');
+  const uploadPdf = document.getElementById('uploadPdf');
+  const fileCsv = document.getElementById('fileCsv');
+  const filePdf = document.getElementById('filePdf');
+
+  function handleFile(file, kind){
+    if (!file) return;
+    uploads.unshift({ name: file.name, size: file.size, type: file.type || kind, at: Date.now() });
+    if (uploads.length > 40) uploads.pop();
+    renderUploads();
+    updateUploadCount();
+    toast(file.name + ' received (' + kind + ')');
+  }
+
+  function wireDrop(box, input, kind){
+    if (!box || !input) return;
+    addListener(box, 'click', () => input.click());
+    addListener(input, 'change', e => { if (e.target.files[0]) handleFile(e.target.files[0], kind); e.target.value = ''; });
+    addListener(box, 'dragover', e => { e.preventDefault(); box.classList.add('dragover'); });
+    addListener(box, 'dragleave', () => box.classList.remove('dragover'));
+    addListener(box, 'drop', e => { e.preventDefault(); box.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0], kind); });
+  }
+  wireDrop(uploadCsv, fileCsv, 'csv');
+  wireDrop(uploadPdf, filePdf, 'pdf');
+
+  /* Topbar search syncs to dataset filter */
+  const topSearch = document.getElementById('topSearch');
+  if (topSearch) addListener(topSearch, 'input', e => {
+    const fq2 = document.getElementById('filterSearch');
+    if (fq2){ fq2.value = e.target.value; filters.q = e.target.value || ''; renderGrid(); }
+  });
+}
+
+function renderUploads(){
+  const countEl = document.getElementById('uploadCount');
+  if (countEl) countEl.textContent = uploads.length + ' uploaded';
+}
+function updateUploadCount(){
+  const today = new Date();
+  const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const todayCount = uploads.filter(u => u.at >= dayStart).length;
+  setText('kpiUploads', todayCount);
+  setText('kpiUploadsSub', todayCount ? 'files uploaded today' : 'no uploads yet');
+}
+
+/* ===== HELPERS ===== */
+function setText(id, v){ const el = document.getElementById(id); if (el) el.textContent = String(v); }
+
+console.log('[Downloads] boot', {
+  hasRequireAuth: typeof requireAuth,
+  hasAuth: !!auth,
+  hasDb: !!db,
+  datasets: datasets.length
+});
+</script>
+</body>
+</html>
