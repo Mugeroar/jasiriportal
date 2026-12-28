@@ -108,7 +108,6 @@
   .btn-ghost{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--border-subtle);background:var(--bg-secondary);color:var(--text-secondary);font-size:11.5px;font-weight:600;cursor:pointer;transition:all .2s;text-decoration:none}
   .btn-ghost:hover{background:var(--bg-tertiary);border-color:var(--border-strong);color:var(--text-primary)}
 
-  /* Layout */
   .wm-grid{display:grid;grid-template-columns:280px 1fr;gap:16px}
 
   /* Left rail */
@@ -134,7 +133,6 @@
 
   /* Right pane */
   .wh-detail{min-width:0}
-
   .wh-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px 18px;border-radius:var(--radius-lg);background:var(--bg-secondary);border:1px solid var(--border-subtle);margin-bottom:14px;flex-wrap:wrap}
   .wh-header .wh-title{display:flex;align-items:center;gap:12px;min-width:0}
   .wh-header .wh-title-ic{width:44px;height:44px;border-radius:11px;flex-shrink:0;display:grid;place-items:center;font-size:17px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);color:var(--accent-primary)}
@@ -143,13 +141,11 @@
   .wh-header h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--text-primary);line-height:1.1;margin-bottom:4px}
   .wh-header .wh-sub{font-size:11px;color:var(--text-tertiary);line-height:1.4}
   .wh-header .wh-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
-
   .wh-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;text-transform:uppercase}
   .wh-badge.online{background:rgba(61,220,132,.12);color:var(--success);border:1px solid rgba(61,220,132,.35)}
   .wh-badge.degraded{background:rgba(245,185,66,.14);color:var(--warning);border:1px solid rgba(245,185,66,.4)}
   .wh-badge.offline{background:rgba(255,107,107,.12);color:var(--error);border:1px solid rgba(255,107,107,.35)}
 
-  /* Reconcile summary */
   .reconcile-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
   .rc-card{padding:14px 16px 12px;border-radius:var(--radius-lg);background:var(--bg-secondary);border:1px solid var(--border-subtle);transition:border-color .2s,box-shadow .2s}
   .rc-card:hover{border-color:var(--border-strong);box-shadow:var(--shadow-md)}
@@ -160,7 +156,6 @@
   .rc-card .rc-val.negative{color:var(--error)}
   .rc-card .rc-sub{font-size:10px;color:var(--text-tertiary);margin-top:5px}
 
-  /* Tabs */
   .wh-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
   .wh-tab{padding:7px 13px;border-radius:9px;border:1px solid var(--border-subtle);background:var(--bg-secondary);color:var(--text-secondary);font-size:11.5px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
   .wh-tab:hover{background:var(--bg-tertiary);color:var(--text-primary)}
@@ -168,15 +163,12 @@
   .wh-tab .cnt{font-size:9px;padding:1px 6px;border-radius:999px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);color:var(--text-tertiary);font-weight:700}
   .wh-tab.active .cnt{background:var(--bg-secondary);color:var(--accent-primary);border-color:rgba(168,200,58,.35)}
 
-  /* Panel */
   .panel{padding:16px 16px 12px;border-radius:var(--radius-lg);background:var(--bg-secondary);border:1px solid var(--border-subtle);overflow:hidden;margin-bottom:14px}
   .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;flex-wrap:wrap}
   .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--text-primary);letter-spacing:.3px;display:flex;align-items:center;gap:8px}
   .panel-head h4 i{color:var(--accent-primary);font-size:13px}
   .panel-head .count{font-size:9px;padding:2px 8px;border-radius:999px;background:rgba(168,200,58,.10);border:1px solid rgba(168,200,58,.25);color:var(--accent-primary);font-weight:600;letter-spacing:.2px}
-  .panel-head .panel-actions{display:flex;gap:6px;flex-wrap:wrap}
 
-  /* Table */
   .table-wrap{position:relative;overflow-x:auto;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-secondary)}
   .table-wrap::-webkit-scrollbar{height:7px}
   .table-wrap::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:4px}
@@ -192,11 +184,6 @@
 
   .sku-text{font-family:var(--font-mono);font-size:10.5px;color:var(--accent-primary);font-weight:600;letter-spacing:.3px}
   .ref-text{font-family:var(--font-mono);font-size:10.5px;color:var(--accent-primary);letter-spacing:.3px}
-  .type-chip{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.3px;padding:2px 7px;border-radius:5px;text-transform:uppercase;background:var(--bg-elevated);border:1px solid var(--border-strong);color:var(--text-secondary)}
-  .type-chip.receipt{background:rgba(61,220,132,.10);border-color:rgba(61,220,132,.35);color:var(--success)}
-  .type-chip.issue{background:rgba(255,107,107,.10);border-color:rgba(255,107,107,.35);color:var(--error)}
-  .type-chip.transfer{background:rgba(142,192,255,.12);border-color:rgba(142,192,255,.35);color:#8ec0ff}
-  .type-chip.adjust{background:rgba(245,185,66,.12);border-color:rgba(245,185,66,.35);color:var(--warning)}
 
   .status-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;text-transform:uppercase}
   .status-badge.draft{background:rgba(245,185,66,.12);color:var(--warning);border:1px solid rgba(245,185,66,.35)}
@@ -216,7 +203,6 @@
   .empty{padding:26px 14px;text-align:center;color:var(--text-tertiary);font-size:11px;line-height:1.6}
   .empty i{display:block;font-size:20px;color:var(--border-strong);margin-bottom:6px}
 
-  /* Timeline (movements) */
   .movements-list{display:flex;flex-direction:column;gap:6px;max-height:400px;overflow-y:auto;padding-right:2px}
   .movements-list::-webkit-scrollbar{width:4px}
   .movements-list::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:2px}
@@ -235,13 +221,13 @@
   .mv-item .mv-qty.neg{color:var(--error)}
   .mv-item .mv-when{font-size:9px;color:var(--text-tertiary);flex-shrink:0;white-space:nowrap}
 
-  /* Toast */
+  .loading-state{padding:30px;text-align:center;color:var(--text-tertiary);font-size:12px}
+  .loading-state i{display:block;font-size:18px;margin-bottom:8px;color:var(--accent-primary)}
+
   .toast{position:fixed;bottom:26px;left:50%;transform:translate3d(-50%,20px,0);background:var(--bg-elevated);border:1px solid var(--border-strong);color:var(--text-primary);padding:11px 20px;border-radius:10px;font-size:12px;font-weight:500;box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;z-index:9999;transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center}
   .toast.show{opacity:1;transform:translate3d(-50%,0,0)}
 
-  @media (max-width:1240px){
-    .reconcile-grid{grid-template-columns:repeat(2,1fr)}
-  }
+  @media (max-width:1240px){.reconcile-grid{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:1100px){
     .wm-grid{grid-template-columns:1fr}
     .wh-rail{position:static;max-height:300px}
@@ -272,9 +258,7 @@
     .wh-header{padding:12px 14px}
     .wh-header h3{font-size:18px}
   }
-  @media (max-width:480px){
-    .reconcile-grid{grid-template-columns:1fr}
-  }
+  @media (max-width:480px){.reconcile-grid{grid-template-columns:1fr}}
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
   }
@@ -342,16 +326,16 @@
       </div>
 
       <div class="wm-grid">
-        <!-- LEFT RAIL: warehouse list -->
         <aside class="wh-rail">
           <div class="wh-rail-head">
             <h4>Warehouses</h4>
             <span class="count" id="railCount">0</span>
           </div>
-          <div id="warehouseRail"></div>
+          <div id="warehouseRail">
+            <div class="loading-state"><i class="fas fa-spinner fa-spin"></i>Loading warehouses…</div>
+          </div>
         </aside>
 
-        <!-- RIGHT PANE: selected warehouse reconciliation -->
         <section class="wh-detail" id="whDetail">
           <div class="panel">
             <div class="empty"><i class="fas fa-warehouse"></i>Select a warehouse on the left to view its reconciliation.</div>
@@ -373,24 +357,25 @@ import {
 } from '../core.js';
 import { auth, db } from '../firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
-import { ref, get, update } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
 
 /* ===== STATE ===== */
 let currentUserObj = null;
 let currentRole = 'operations';
-let warehouses = [];
+let warehouses = [];        /* built ONLY from PATHS.locations */
 let inventory = [];
 let movements = [];
 let purchases = [];
 let transfers = [];
-let orders = [];
 let selectedKey = null;
 let activeTab = 'stock';
 let searchQuery = '';
 
-/* ===== CONSTANTS ===== */
-const CANONICAL_LOCATIONS = ['nairobi','mombasa','kisumu','eldoret','unassigned'];
-function titleCase(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+/* ===== CACHE ===== */
+let rollupCache = new Map();     /* key -> rollup (invalidated on data change) */
+let reconcileCache = new Map();  /* key -> reconcile (invalidated on data change) */
+let lastRenderKey = null;        /* tracks last rendered selection to avoid redundant renders */
+let renderQueued = false;
+let pendingRenderReason = null;
 
 /* ===== THEME + SHELL ===== */
 (function initTheme(){
@@ -514,10 +499,122 @@ function titleCase(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s
 mountConstellation('constellation');
 attachStaticListeners();
 
+/* ===== HELPERS ===== */
+function normalizeLines(lines){
+  if (!lines) return [];
+  const arr = Array.isArray(lines) ? lines : Object.values(lines);
+  return arr.filter(Boolean).map(l => ({
+    sku: String(l.sku || '').trim(),
+    name: String(l.name || '').trim(),
+    qty: Number(l.qty) || 0,
+    receivedQty: Number(l.receivedQty) || 0,
+    unitCost: Number(l.unitCost) || 0
+  }));
+}
+function totalQty(t){ return (t.lines || []).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
+function totalReceived(p){ return (p.lines || []).reduce((s, l) => s + (Number(l.receivedQty) || 0), 0); }
+function isLow(i){ return i.quantity <= i.reorderLevel && i.reorderLevel > 0; }
+function isOut(i){ return i.quantity <= 0; }
+function titleCase(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function locationLabel(key){
+  if (!key) return '—';
+  const found = warehouses.find(w => w._key === String(key).toLowerCase());
+  if (found) return found.name;
+  return titleCase(key);
+}
+
+/* ===== CACHE MANAGEMENT ===== */
+function invalidateCache(){
+  rollupCache.clear();
+  reconcileCache.clear();
+}
+function invalidateKey(key){
+  rollupCache.delete(key);
+  reconcileCache.delete(key);
+}
+
+/* ===== ROLLUP (cached) ===== */
+function rollupWarehouse(key){
+  const k = String(key || '').toLowerCase();
+  if (rollupCache.has(k)) return rollupCache.get(k);
+  const items = inventory.filter(i => (i.location || 'unassigned') === k);
+  const units = items.reduce((s, i) => s + i.quantity, 0);
+  const value = items.reduce((s, i) => s + i.quantity * i.unitCost, 0);
+  const low = items.filter(isLow).length;
+  const out = items.filter(isOut).length;
+  const result = { items, skus: items.length, units, value, low, out };
+  rollupCache.set(k, result);
+  return result;
+}
+
+/* ===== RECONCILE (cached) ===== */
+function reconcileWarehouse(key){
+  const k = String(key || '').toLowerCase();
+  if (reconcileCache.has(k)) return reconcileCache.get(k);
+
+  const inv = rollupWarehouse(k);
+  const onHandUnits = inv.units;
+  const onHandValue = inv.value;
+
+  const inboundPOs = purchases.filter(p =>
+    (p.location || 'unassigned') === k &&
+    (p.status === 'ordered' || p.status === 'draft')
+  );
+  const inboundPOUnits = inboundPOs.reduce((s, p) => {
+    return s + (p.lines || []).reduce((ls, l) => ls + Math.max(0, (Number(l.qty) || 0) - (Number(l.receivedQty) || 0)), 0);
+  }, 0);
+
+  const inboundTransfers = transfers.filter(t =>
+    (t.to || '') === k && ['requested','approved','in-transit'].includes(t.status)
+  );
+  const inboundTransferUnits = inboundTransfers.reduce((s, t) => s + totalQty(t), 0);
+
+  const outboundTransfers = transfers.filter(t =>
+    (t.from || '') === k && ['requested','approved'].includes(t.status)
+  );
+  const outboundTransferUnits = outboundTransfers.reduce((s, t) => s + totalQty(t), 0);
+
+  const mvts = movements.filter(m => m.location === k).sort((a, b) => b.at - a.at);
+  const lastMovement = mvts[0] || null;
+
+  const expectedOnHand = onHandUnits + inboundPOUnits + inboundTransferUnits - outboundTransferUnits;
+  const variance = expectedOnHand - onHandUnits;
+
+  const result = {
+    onHandUnits, onHandValue, skus: inv.skus, low: inv.low, out: inv.out,
+    inboundPOs, inboundPOUnits,
+    inboundTransfers, inboundTransferUnits,
+    outboundTransfers, outboundTransferUnits,
+    movements: mvts, lastMovement,
+    expectedOnHand, variance,
+    items: inv.items
+  };
+  reconcileCache.set(k, result);
+  return result;
+}
+
+/* ===== RENDER QUEUE (throttled) ===== */
+function queueRender(reason){
+  pendingRenderReason = reason;
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    const r = pendingRenderReason;
+    pendingRenderReason = null;
+    try {
+      if (r === 'rail') renderRail();
+      else if (r === 'detail') renderDetail();
+      else if (r === 'all'){ renderRail(); renderDetail(); }
+    } catch(e){ console.warn('[warehouse render]', e); }
+  });
+}
+
 /* ===== SUBSCRIPTIONS ===== */
 subscribe(PATHS.locations, items => {
-  const seen = new Set();
-  const raw = items
+  /* Only locations actually present in Firebase — no canonical fallback */
+  warehouses = items
     .filter(l => l && (l.name || l._key))
     .map(l => ({
       _key: String(l._key || l.name || '').toLowerCase(),
@@ -528,26 +625,11 @@ subscribe(PATHS.locations, items => {
     }))
     .filter(l => l._key);
 
-  const list = [];
-  raw.forEach(l => {
-    if (seen.has(l._key)) return;
-    seen.add(l._key);
-    list.push(l);
-  });
-  /* Ensure canonical locations are available even if the DB doesn't have them yet */
-  CANONICAL_LOCATIONS.forEach(k => {
-    if (seen.has(k)) return;
-    seen.add(k);
-    list.push({ _key: k, name: titleCase(k), status: 'online', headcount: 0, address: '' });
-  });
-  /* Add any location found on inventory that isn't in the list */
-  inventory.forEach(i => {
-    const k = (i.location || '').toLowerCase();
-    if (k && !seen.has(k)){ seen.add(k); list.push({ _key: k, name: titleCase(k), status: 'online', headcount: 0, address: '' }); }
-  });
-  warehouses = list;
-  renderRail();
-  if (selectedKey) renderDetail();
+  /* Sort by name for stable display */
+  warehouses.sort((a, b) => a.name.localeCompare(b.name));
+
+  invalidateCache();
+  queueRender('all');
 });
 
 subscribe(PATHS.inventory, items => {
@@ -561,8 +643,8 @@ subscribe(PATHS.inventory, items => {
     price: Number(i.price) || 0,
     location: (i.location || 'unassigned').toLowerCase()
   }));
-  renderRail();
-  if (selectedKey) renderDetail();
+  invalidateCache();
+  queueRender('all');
 });
 
 subscribe(PATHS.stockMovements, items => {
@@ -574,7 +656,8 @@ subscribe(PATHS.stockMovements, items => {
     location: String(m.location || '').toLowerCase(),
     at: Number(m.at || m.createdAt) || 0
   }));
-  if (selectedKey) renderDetail();
+  invalidateCache();
+  if (selectedKey) queueRender('detail');
 });
 
 subscribe(PATHS.purchases, items => {
@@ -586,7 +669,8 @@ subscribe(PATHS.purchases, items => {
     location: (p.location || 'unassigned').toLowerCase(),
     lines: normalizeLines(p.lines)
   }));
-  if (selectedKey) renderDetail();
+  invalidateCache();
+  if (selectedKey) queueRender('detail');
 });
 
 subscribe(PATHS.transfers, items => {
@@ -597,15 +681,8 @@ subscribe(PATHS.transfers, items => {
     to: (t.to || '').toLowerCase(),
     lines: normalizeLines(t.lines)
   }));
-  if (selectedKey) renderDetail();
-});
-
-subscribe(PATHS.orders, items => {
-  orders = items.map(o => Object.assign({}, o, {
-    createdAt: Number(o.createdAt) || 0,
-    total: Number(o.total) || 0,
-    status: (o.status || 'open').toLowerCase()
-  }));
+  invalidateCache();
+  if (selectedKey) queueRender('detail');
 });
 
 /* ===== AUTH ===== */
@@ -638,100 +715,24 @@ setTimeout(() => {
   });
 }, 3000);
 
-/* ===== HELPERS ===== */
-function normalizeLines(lines){
-  if (!lines) return [];
-  const arr = Array.isArray(lines) ? lines : Object.values(lines);
-  return arr.map(l => ({
-    sku: String(l.sku || '').trim(),
-    name: String(l.name || '').trim(),
-    qty: Number(l.qty) || 0,
-    receivedQty: Number(l.receivedQty) || 0,
-    unitCost: Number(l.unitCost) || 0
-  }));
-}
-function totalQty(t){ return (t.lines || []).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
-function totalReceived(p){ return (p.lines || []).reduce((s, l) => s + (Number(l.receivedQty) || 0), 0); }
-function isLow(i){ return i.quantity <= i.reorderLevel && i.reorderLevel > 0; }
-function isOut(i){ return i.quantity <= 0; }
-function locationLabel(key){
-  if (!key) return '—';
-  const found = warehouses.find(w => w._key === String(key).toLowerCase());
-  return found ? found.name : titleCase(key);
-}
-
-/* ===== ROLLUP FOR A WAREHOUSE ===== */
-function rollupWarehouse(key){
-  const k = String(key || '').toLowerCase();
-  const items = inventory.filter(i => (i.location || 'unassigned') === k);
-  const units = items.reduce((s, i) => s + i.quantity, 0);
-  const value = items.reduce((s, i) => s + i.quantity * i.unitCost, 0);
-  const low = items.filter(isLow).length;
-  const out = items.filter(isOut).length;
-  return { items, skus: items.length, units, value, low, out };
-}
-
-/* ===== RECONCILIATION ===== */
-function reconcileWarehouse(key){
-  const k = String(key || '').toLowerCase();
-  const inv = rollupWarehouse(k);
-  const onHandUnits = inv.units;
-  const onHandValue = inv.value;
-
-  /* Inbound POs (ordered, not yet fully received) */
-  const inboundPOs = purchases.filter(p =>
-    (p.location || 'unassigned') === k &&
-    (p.status === 'ordered' || p.status === 'draft')
-  );
-  const inboundPOUnits = inboundPOs.reduce((s, p) => {
-    return s + (p.lines || []).reduce((ls, l) => ls + Math.max(0, (Number(l.qty) || 0) - (Number(l.receivedQty) || 0)), 0);
-  }, 0);
-
-  /* Inbound transfers (requested, approved, in-transit to this warehouse) */
-  const inboundTransfers = transfers.filter(t =>
-    (t.to || '') === k && ['requested','approved','in-transit'].includes(t.status)
-  );
-  const inboundTransferUnits = inboundTransfers.reduce((s, t) => s + totalQty(t), 0);
-
-  /* Outbound transfers (requested, approved from this warehouse) */
-  const outboundTransfers = transfers.filter(t =>
-    (t.from || '') === k && ['requested','approved'].includes(t.status)
-  );
-  const outboundTransferUnits = outboundTransfers.reduce((s, t) => s + totalQty(t), 0);
-
-  /* Movement count for this warehouse */
-  const mvts = movements.filter(m => m.location === k).sort((a, b) => b.at - a.at);
-  const lastMovement = mvts[0] || null;
-
-  /* Expected on-hand if all inbound arrives and all outbound leaves */
-  const expectedOnHand = onHandUnits + inboundPOUnits + inboundTransferUnits - outboundTransferUnits;
-  const variance = expectedOnHand - onHandUnits;
-
-  return {
-    onHandUnits, onHandValue, skus: inv.skus, low: inv.low, out: inv.out,
-    inboundPOs, inboundPOUnits,
-    inboundTransfers, inboundTransferUnits,
-    outboundTransfers, outboundTransferUnits,
-    movements: mvts, lastMovement,
-    expectedOnHand, variance
-  };
-}
-
 /* ===== RENDER RAIL ===== */
 function renderRail(){
   const rail = document.getElementById('warehouseRail');
   const countEl = document.getElementById('railCount');
   if (!rail) return;
+
   const list = warehouses
-    .filter(w => !searchQuery || w.name.toLowerCase().includes(searchQuery) || w._key.includes(searchQuery))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .filter(w => !searchQuery || w.name.toLowerCase().includes(searchQuery) || w._key.includes(searchQuery));
 
   if (countEl) countEl.textContent = String(list.length);
 
   if (!list.length){
-    rail.innerHTML = '<div class="empty"><i class="fas fa-warehouse"></i>No warehouses match.</div>';
+    rail.innerHTML = '<div class="empty"><i class="fas fa-warehouse"></i>' +
+      (warehouses.length ? 'No warehouses match your search.' : 'No stores registered in Firebase yet.<br><span style="opacity:.6;font-size:10px">Add stores via the Stores page to see them here.</span>') +
+      '</div>';
     return;
   }
+
   rail.innerHTML = list.map(w => {
     const r = rollupWarehouse(w._key);
     const isActive = w._key === selectedKey;
@@ -762,7 +763,7 @@ function renderDetail(){
   }
   const w = warehouses.find(x => x._key === selectedKey);
   if (!w){
-    detail.innerHTML = '<div class="panel"><div class="empty"><i class="fas fa-warehouse"></i>Warehouse not found.</div></div>';
+    detail.innerHTML = '<div class="panel"><div class="empty"><i class="fas fa-warehouse"></i>Warehouse not found.<br><span style="opacity:.6;font-size:10px">It may have been removed from Firebase.</span></div></div>';
     return;
   }
 
@@ -778,7 +779,6 @@ function renderDetail(){
 
   let html = '';
 
-  /* Header */
   html += '<div class="wh-header">' +
     '<div class="wh-title">' +
       '<div class="wh-title-ic ' + statusCls + '"><i class="fas fa-warehouse"></i></div>' +
@@ -794,7 +794,6 @@ function renderDetail(){
     '</div>' +
   '</div>';
 
-  /* Reconcile cards */
   html += '<div class="reconcile-grid">' +
     '<div class="rc-card">' +
       '<div class="rc-label"><i class="fas fa-boxes-stacked"></i> On-hand</div>' +
@@ -818,7 +817,6 @@ function renderDetail(){
     '</div>' +
   '</div>';
 
-  /* Tabs */
   html += '<div class="wh-tabs">' + tabs.map(t =>
     '<button class="wh-tab' + (activeTab === t.key ? ' active' : '') + '" data-tab="' + t.key + '">' +
       '<i class="fas ' + t.icon + '"></i> ' + escapeHtml(t.label) +
@@ -826,14 +824,11 @@ function renderDetail(){
     '</button>'
   ).join('') + '</div>';
 
-  /* Tab content */
   html += renderTabContent(w, rec);
-
   detail.innerHTML = html;
 }
 
 function renderTabContent(w, rec){
-  const key = w._key;
   if (activeTab === 'stock') return renderStockTab(rec);
   if (activeTab === 'inbound') return renderInboundTab(rec);
   if (activeTab === 'outbound') return renderOutboundTab(rec);
@@ -973,7 +968,7 @@ function renderLowTab(rec){
   '</div>';
 }
 
-/* ===== ADJUST STOCK (uses existing adjustStock helper) ===== */
+/* ===== ADJUST STOCK ===== */
 async function handleAdjustStock(itemKey){
   if (!currentUserObj){ toast('Not signed in yet'); return; }
   const item = inventory.find(i => i._key === itemKey);
@@ -991,6 +986,7 @@ async function handleAdjustStock(itemKey){
       detail: (item.sku || item.name) + ' ' + (delta > 0 ? '+' : '') + delta + ' → ' + next + ' at ' + locationLabel(item.location),
       reference: item.sku || null
     });
+    invalidateKey(item.location);
     toast('Stock adjusted → ' + next);
   } catch(err){
     console.warn('[warehouse adjust]', err);
@@ -1003,35 +999,48 @@ function attachStaticListeners(){
   if (window.__warehouseListenersAttached) return;
   window.__warehouseListenersAttached = true;
 
-  /* Warehouse rail */
   const rail = document.getElementById('warehouseRail');
   if (rail){
     addListener(rail, 'click', e => {
       const item = e.target.closest('[data-key]');
       if (!item) return;
-      selectedKey = item.dataset.key;
-      renderRail();
-      renderDetail();
+      const key = item.dataset.key;
+      if (key === selectedKey) return;
+      selectedKey = key;
+      /* Render immediately — no waiting for a subscription tick */
+      try {
+        renderRail();
+        renderDetail();
+      } catch(err){
+        console.warn('[warehouse select]', err);
+        toast('Could not open warehouse');
+      }
     });
   }
 
-  /* Tabs */
   const detail = document.getElementById('whDetail');
   if (detail){
     addListener(detail, 'click', e => {
       const tab = e.target.closest('[data-tab]');
-      if (tab){ activeTab = tab.dataset.tab; renderDetail(); return; }
+      if (tab){
+        activeTab = tab.dataset.tab;
+        try { renderDetail(); } catch(err){ console.warn('[warehouse tab]', err); }
+        return;
+      }
       const adj = e.target.closest('[data-adjust]');
-      if (adj){ e.stopPropagation(); handleAdjustStock(adj.dataset.adjust); return; }
+      if (adj){
+        e.stopPropagation();
+        handleAdjustStock(adj.dataset.adjust);
+        return;
+      }
     });
   }
 
-  /* Topbar search */
   const topSearch = document.getElementById('topSearch');
   if (topSearch){
     addListener(topSearch, 'input', e => {
       searchQuery = (e.target.value || '').toLowerCase().trim();
-      renderRail();
+      queueRender('rail');
     });
   }
 }
