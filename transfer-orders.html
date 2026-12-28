@@ -1,741 +1,437 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Jasiri Portal — Transfer Orders</title>
+<link rel="icon" type="image/webp" href="https://i.postimg.cc/m2LkMFVS/Untitled-Design.webp">
+<link rel="apple-touch-icon" href="https://i.postimg.cc/m2LkMFVS/Untitled-Design.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>
+  /* ===== VERCEL-STYLE THEME SYSTEM ===== */
   :root{
-    --gold:#F5C451; --gold-2:#C9962E; --gold-3:#8A6A1E;
-    --ink:#060607; --text:#F4F1EA; --muted:rgba(244,241,234,0.55);
-    --ok:#3ddc84; --warn:#f5b942; --bad:#ff6b6b; --teal:#5fd9c2;
+    --bg-primary:#0a0a0a; --bg-secondary:#111111; --bg-tertiary:#1a1a1a; --bg-elevated:#222222;
+    --border-subtle:#2a2a2a; --border-strong:#3a3a3a;
+    --text-primary:#ededed; --text-secondary:#a1a1a1; --text-tertiary:#666666;
+    --accent-primary:#A8C83A; --accent-secondary:#1F6B2E; --accent-gold:#C9B42E;
+    --success:#3ddc84; --warning:#f5b942; --error:#ff6b6b;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.4); --shadow-md:0 4px 12px rgba(0,0,0,.5); --shadow-lg:0 8px 24px rgba(0,0,0,.6);
+    --radius-sm:6px; --radius-md:8px; --radius-lg:12px;
+    --sidebar-width:240px; --topbar-height:56px;
+    --font-mono:'SF Mono','Fira Code','JetBrains Mono',monospace;
+  }
+  [data-theme="light"]{
+    --bg-primary:#ffffff; --bg-secondary:#fafafa; --bg-tertiary:#f0f0f0; --bg-elevated:#e8e8e8;
+    --border-subtle:#e0e0e0; --border-strong:#cccccc;
+    --text-primary:#171717; --text-secondary:#666666; --text-tertiary:#999999;
+    --accent-primary:#1F6B2E; --accent-secondary:#5A9E3A; --accent-gold:#A89A1E;
+    --success:#1a9e5a; --warning:#d4941a; --error:#d94a4a;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.06); --shadow-md:0 4px 12px rgba(0,0,0,.08); --shadow-lg:0 8px 24px rgba(0,0,0,.12);
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%}
-  body{font-family:'Inter',system-ui,sans-serif;background:var(--ink);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg-primary);color:var(--text-primary);overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none}
   input,button,textarea,select{user-select:text;font-family:inherit}
-  button{font-family:inherit}
+  button,a{font-family:inherit}
 
-  .bg{position:fixed;inset:0;z-index:0;overflow:hidden;
-    background:radial-gradient(1200px 700px at 15% 10%, rgba(95,217,194,0.08), transparent 55%),
-               radial-gradient(1000px 800px at 88% 90%, rgba(201,150,46,0.07), transparent 55%),
-               radial-gradient(900px 900px at 50% 50%, #0e0e10, #040405 72%);
-    contain:strict}
-  .bg::after{content:"";position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(ellipse 85% 75% at 50% 50%, transparent 45%, rgba(0,0,0,.55) 100%)}
-  .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;mix-blend-mode:screen;animation:drift 30s ease-in-out infinite;will-change:transform}
-  .orb.o1{width:520px;height:520px;background:radial-gradient(circle,rgba(95,217,194,.22),transparent 70%);top:-10%;left:-8%}
-  .orb.o2{width:600px;height:600px;background:radial-gradient(circle,rgba(201,150,46,.22),transparent 70%);bottom:-16%;right:-10%;animation-delay:-10s}
-  .orb.o3{width:340px;height:340px;background:radial-gradient(circle,rgba(255,255,255,.07),transparent 70%);top:42%;left:50%;animation-duration:24s;animation-delay:-4s}
-  @keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}33%{transform:translate3d(40px,-30px,0) scale(1.06)}66%{transform:translate3d(-30px,24px,0) scale(.96)}}
-  #constellation{position:absolute;inset:0;width:100%;height:100%;opacity:.5;display:block}
-  .grid-floor{position:absolute;inset:0;pointer-events:none;
-    background-image:linear-gradient(rgba(245,196,81,.03) 1px,transparent 1px),
-                     linear-gradient(90deg,rgba(245,196,81,.03) 1px,transparent 1px);
-    background-size:72px 72px;
-    mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
-    -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 50%,#000 10%,transparent 80%);
-    animation:gridPan 55s linear infinite;contain:layout paint}
-  @keyframes gridPan{to{background-position:72px 72px,72px 72px}}
+  .shell{display:flex;height:100vh;width:100vw;overflow:hidden}
 
-  .topbar{
-    position:sticky;top:0;z-index:40;
-    display:flex;align-items:center;gap:14px;
-    padding:12px 22px;
-    background:rgba(10,10,12,.6);
-    border-bottom:1px solid rgba(95,217,194,.18);
-    backdrop-filter:blur(18px) saturate(150%);
-    -webkit-backdrop-filter:blur(18px) saturate(150%);
-    min-width:0;
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
-    .topbar{background:rgba(10,10,12,.94)}
-  }
-  .tb-brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
-  .tb-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;box-shadow:0 6px 18px rgba(245,196,81,.4), inset 0 1px 0 rgba(255,255,255,.6)}
-  .tb-mark i{font-size:15px;color:#0a0a0a}
-  .tb-title{line-height:1}
-  .tb-title h1{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:1.5px;line-height:1;background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .tb-title span{font-size:7px;letter-spacing:3.5px;color:var(--muted);display:block;margin-top:3px}
+  /* ===== SIDEBAR ===== */
+  .sidebar{width:var(--sidebar-width);min-width:var(--sidebar-width);background:var(--bg-secondary);border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;transition:width .2s ease,min-width .2s ease;z-index:30;position:relative}
+  .sidebar.collapsed{width:64px;min-width:64px}
+  .sidebar.collapsed .nav-label,.sidebar.collapsed .sidebar-brand-text,.sidebar.collapsed .nav-group-title,.sidebar.collapsed .sidebar-footer-text{display:none}
+  .sidebar.collapsed .nav-item{justify-content:center;padding:10px}
+  .sidebar.collapsed .nav-item i{margin-right:0}
+  .sidebar.collapsed .sidebar-brand{justify-content:center}
+  .sidebar.collapsed .sidebar-brand img{height:28px}
+  .sidebar.collapsed .sidebar-toggle{transform:rotate(180deg)}
+  .sidebar-brand{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border-subtle);min-height:56px}
+  .sidebar-brand img{height:32px;width:auto;border-radius:6px}
+  .sidebar-brand-text{display:flex;flex-direction:column;line-height:1.1}
+  .sidebar-brand-text .brand-name{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:1.5px;background:linear-gradient(180deg,#fff 0%,var(--accent-primary) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sidebar-brand-text .brand-sub{font-size:7px;letter-spacing:4px;color:var(--text-tertiary);margin-top:1px}
+  .sidebar-toggle{margin-left:auto;width:28px;height:28px;border-radius:var(--radius-sm);background:transparent;border:1px solid var(--border-subtle);color:var(--text-secondary);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .15s}
+  .sidebar-toggle:hover{background:var(--bg-tertiary);border-color:var(--border-strong);color:var(--text-primary)}
+  .sidebar-nav{flex:1;overflow-y:auto;padding:8px}
+  .sidebar-nav::-webkit-scrollbar{width:4px}
+  .sidebar-nav::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:2px}
+  .nav-group{margin-bottom:16px}
+  .nav-group-title{font-size:9px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-tertiary);padding:6px 10px 4px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-md);color:var(--text-secondary);text-decoration:none;font-size:12.5px;font-weight:500;cursor:pointer;transition:all .15s;position:relative;border:1px solid transparent;background:none;width:100%;text-align:left}
+  .nav-item i{width:18px;text-align:center;font-size:14px;color:var(--text-tertiary);transition:color .15s}
+  .nav-item:hover{background:var(--bg-tertiary);color:var(--text-primary)}
+  .nav-item:hover i{color:var(--accent-primary)}
+  .nav-item.active{background:var(--bg-tertiary);color:var(--text-primary);border-color:var(--border-subtle)}
+  .nav-item.active i{color:var(--accent-primary)}
+  .nav-item.active::before{content:'';position:absolute;left:-8px;top:50%;transform:translateY(-50%);width:3px;height:18px;background:var(--accent-primary);border-radius:0 2px 2px 0}
+  .nav-label{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sidebar-footer{padding:12px 16px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;gap:10px}
+  .sidebar-footer-text{font-size:10px;color:var(--text-tertiary)}
 
-  .tb-nav{
-    display:flex;align-items:center;gap:6px;
-    flex:1 1 auto;min-width:0;
-    overflow-x:auto;overflow-y:hidden;
-    scrollbar-width:none;
-    padding:2px 2px;
-    -webkit-overflow-scrolling:touch;
-  }
-  .tb-nav::-webkit-scrollbar{display:none}
-  .tb-nav-link{
-    display:inline-flex;align-items:center;gap:6px;flex-shrink:0;
-    padding:6px 10px;border-radius:9px;
-    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
-    color:rgba(244,241,234,.6);font-size:10.5px;font-weight:600;letter-spacing:.3px;
-    text-decoration:none;transition:all .25s;white-space:nowrap;
-  }
-  .tb-nav-link i{font-size:11px;color:rgba(245,196,81,.7)}
-  .tb-nav-link:hover{background:rgba(245,196,81,.08);border-color:rgba(245,196,81,.35);color:#fff}
-  .tb-nav-link.active{background:rgba(95,217,194,.14);border-color:rgba(95,217,194,.55);color:var(--teal)}
-  .tb-nav-link.active i{color:var(--teal)}
-
-  .tb-right{display:flex;align-items:center;gap:10px;flex-shrink:0;margin-left:auto}
-  .tb-clock{font-size:11px;color:rgba(244,241,234,.55);letter-spacing:.4px;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .tb-user{display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
-  .tb-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,var(--gold),var(--gold-3));display:grid;place-items:center;font-size:10px;font-weight:700;color:#0a0a0a}
+  /* ===== MAIN ===== */
+  .main-area{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+  .topbar{height:var(--topbar-height);min-height:var(--topbar-height);background:var(--bg-secondary);border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;padding:0 16px;z-index:20}
+  .tb-search{flex:1;max-width:400px;display:flex;align-items:center;gap:8px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:0 10px;transition:all .15s}
+  .tb-search:focus-within{border-color:var(--accent-primary);box-shadow:0 0 0 2px rgba(168,200,58,.15)}
+  .tb-search i{color:var(--text-tertiary);font-size:12px}
+  .tb-search input{flex:1;background:transparent;border:none;outline:none;padding:8px 0;font-size:12px;color:var(--text-primary);min-width:0}
+  .tb-search input::placeholder{color:var(--text-tertiary)}
+  .tb-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .tb-clock{font-family:var(--font-mono);font-size:11px;color:var(--text-tertiary);letter-spacing:.5px;white-space:nowrap}
+  .tb-user{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);cursor:default}
+  .tb-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,var(--accent-primary),var(--accent-secondary));display:grid;place-items:center;font-size:10px;font-weight:700;color:#081206}
   .tb-user-meta{line-height:1.15}
-  .tb-user-meta b{font-size:11px;font-weight:600;color:#fff;display:block}
-  .tb-user-meta span{font-size:9px;color:var(--gold);letter-spacing:.4px}
-  .tb-signout{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:rgba(244,241,234,.6);font-size:12px;cursor:pointer;display:grid;place-items:center;transition:all .25s}
-  .tb-signout:hover{background:rgba(255,80,80,.12);border-color:rgba(255,80,80,.4);color:#ff8c8c}
+  .tb-user-meta b{font-size:11px;font-weight:600;color:var(--text-primary);display:block}
+  .tb-user-meta span{font-size:9px;color:var(--accent-primary);letter-spacing:.3px}
+  .tb-signout{width:32px;height:32px;border-radius:var(--radius-md);background:transparent;border:1px solid var(--border-subtle);color:var(--text-secondary);font-size:12px;cursor:pointer;display:grid;place-items:center;transition:all .15s}
+  .tb-signout:hover{background:rgba(255,80,80,.12);border-color:var(--error);color:var(--error)}
+  .theme-toggle{width:32px;height:32px;border-radius:var(--radius-md);background:transparent;border:1px solid var(--border-subtle);color:var(--text-secondary);font-size:13px;cursor:pointer;display:grid;place-items:center;transition:all .15s}
+  .theme-toggle:hover{background:var(--bg-tertiary);border-color:var(--border-strong);color:var(--text-primary)}
+  .mobile-menu-btn{display:none;width:32px;height:32px;border-radius:var(--radius-md);background:transparent;border:1px solid var(--border-subtle);color:var(--text-secondary);font-size:14px;cursor:pointer;place-items:center}
 
-  .main{position:relative;z-index:5;max-width:1440px;margin:0 auto;padding:22px 22px 60px}
-  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;position:relative}
-  .page-head::before{content:"";position:absolute;left:-30px;top:-30px;width:340px;height:130px;background:radial-gradient(ellipse at 30% 40%, rgba(95,217,194,.10), transparent 70%);pointer-events:none;z-index:-1}
-  .page-head h2{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1.1;color:#fff}
-  .page-head h2 span{background:linear-gradient(120deg,#fff 20%,var(--teal) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .page-head p{font-size:12px;color:var(--muted);margin-top:4px;font-weight:300}
+  /* ===== CONTENT ===== */
+  .content{flex:1;overflow-y:auto;padding:20px 24px 40px;background:var(--bg-primary)}
+  .content::-webkit-scrollbar{width:6px}
+  .content::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:3px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+  .page-head h2{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:600;line-height:1.1;color:var(--text-primary)}
+  .page-head h2 span{background:linear-gradient(120deg,var(--text-primary) 20%,var(--accent-primary) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .page-head p{font-size:12px;color:var(--text-tertiary);margin-top:4px;font-weight:300}
   .head-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .live-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35);color:#b3ffcf;font-size:10.5px;font-weight:600;letter-spacing:.3px}
-  .live-pill .dot{width:6px;height:6px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:livePulse 2s infinite}
-  @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+  .live-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(168,200,58,.10);border:1px solid rgba(168,200,58,.30);color:var(--accent-primary);font-size:10px;font-weight:600;letter-spacing:.3px}
+  .live-pill .dot{width:5px;height:5px;border-radius:50%;background:var(--accent-primary);animation:livePulse 2.4s infinite}
+  @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(168,200,58,.6)}70%{box-shadow:0 0 0 6px rgba(168,200,58,0)}100%{box-shadow:0 0 0 0 rgba(168,200,58,0)}}
 
   .export-wrap{position:relative;display:inline-block}
-  .btn-export{
-    display:inline-flex;align-items:center;gap:8px;
-    padding:10px 16px;border-radius:11px;
-    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);
-    color:rgba(244,241,234,.85);font-size:12px;font-weight:600;letter-spacing:.3px;
-    cursor:pointer;transition:all .25s;
-  }
-  .btn-export:hover{background:rgba(95,217,194,.10);border-color:rgba(95,217,194,.45);color:#fff}
-  .btn-export:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+  .btn-export{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:9px;background:var(--bg-secondary);border:1px solid var(--border-subtle);color:var(--text-secondary);font-size:11.5px;font-weight:600;cursor:pointer;transition:all .2s}
+  .btn-export:hover{background:var(--bg-tertiary);border-color:var(--border-strong);color:var(--text-primary)}
   .btn-export .caret{font-size:8px;opacity:.7;transition:transform .25s}
   .export-wrap.open .btn-export .caret{transform:rotate(180deg)}
+  .export-menu{display:none !important;position:absolute;top:calc(100% + 8px);right:0;min-width:220px;background:var(--bg-secondary);border:1px solid var(--border-subtle);border-radius:12px;box-shadow:var(--shadow-lg);padding:6px;z-index:60}
+  .export-wrap.open .export-menu{display:block !important}
+  .export-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:8px;border:none;background:transparent;color:var(--text-primary);font-size:11.5px;font-weight:600;cursor:pointer;text-align:left;transition:background .2s}
+  .export-item:hover{background:var(--bg-tertiary)}
+  .export-item i{width:16px;color:var(--accent-primary);font-size:11px;text-align:center}
+  .export-item small{margin-left:auto;color:var(--text-tertiary);font-size:9px;font-weight:500}
 
-  .export-menu{
-    display:none !important;
-    position:absolute;top:calc(100% + 8px);right:0;min-width:220px;
-    background:linear-gradient(160deg,rgba(22,22,26,.99),rgba(12,12,14,.99));
-    border:1px solid rgba(95,217,194,.35);border-radius:14px;
-    box-shadow:0 20px 60px rgba(0,0,0,.75), 0 0 40px rgba(95,217,194,.10);
-    padding:6px;z-index:60;
-  }
-  .export-wrap.open .export-menu{display:block !important;animation:menuIn .18s ease}
-  @keyframes menuIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-  .export-item{
-    display:flex;align-items:center;gap:10px;width:100%;
-    padding:9px 11px;border-radius:9px;border:none;background:transparent;
-    color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.2px;
-    cursor:pointer;text-align:left;transition:background .2s,color .2s;
-  }
-  .export-item:hover{background:rgba(95,217,194,.12);color:#fff}
-  .export-item i{width:16px;color:var(--teal);font-size:11px;text-align:center}
-  .export-item small{margin-left:auto;color:rgba(244,241,234,.4);font-size:9px;font-weight:500}
+  .btn-add{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;border:1px solid var(--border-strong);background:var(--accent-primary);color:#081206;font-size:12px;font-weight:700;letter-spacing:.3px;cursor:pointer;transition:all .2s}
+  .btn-add:hover{filter:brightness(1.08);transform:translateY(-1px)}
 
-  .btn-add{
-    display:inline-flex;align-items:center;gap:8px;
-    padding:10px 18px;border-radius:11px;border:1px solid rgba(255,255,255,.4);
-    background:linear-gradient(135deg,#a7f0e3 0%,var(--teal) 45%,#3ba99a 100%);
-    color:#0a0a0a;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;
-    box-shadow:0 10px 28px rgba(95,217,194,.35), inset 0 1px 0 rgba(255,255,255,.7);
-    transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
-  }
-  .btn-add:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(95,217,194,.5)}
-  .btn-add:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .kpi{padding:14px 16px 12px;border-radius:var(--radius-lg);background:var(--bg-secondary);border:1px solid var(--border-subtle);transition:border-color .2s,box-shadow .2s}
+  .kpi:hover{border-color:var(--border-strong);box-shadow:var(--shadow-md)}
+  .kpi .k-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .kpi .k-label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600}
+  .kpi .k-ic{width:26px;height:26px;border-radius:var(--radius-sm);display:grid;place-items:center;background:var(--bg-tertiary);border:1px solid var(--border-subtle);color:var(--accent-primary);font-size:11px}
+  .kpi .k-val{font-size:22px;font-weight:800;color:var(--text-primary);letter-spacing:-.7px;line-height:1;font-variant-numeric:tabular-nums}
+  .kpi .k-sub{font-size:10px;color:var(--text-tertiary);margin-top:5px}
 
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
-  .kpi{position:relative;padding:16px 18px 14px;border-radius:16px;
-    background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 55%,rgba(95,217,194,.03));
-    border:1px solid rgba(95,217,194,.18);
-    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
-    box-shadow:0 16px 44px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
-    overflow:hidden;transition:transform .3s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .3s}
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .kpi{background:rgba(16,16,18,.94)} }
-  .kpi:hover{transform:translateY(-3px);border-color:rgba(95,217,194,.4);box-shadow:0 22px 54px rgba(0,0,0,.55), 0 0 30px rgba(95,217,194,.10)}
-  .kpi .k-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-  .kpi .k-label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(95,217,194,.85);font-weight:600}
-  .kpi .k-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(95,217,194,.10);border:1px solid rgba(95,217,194,.25);color:var(--teal);font-size:12px}
-  .kpi .k-val{font-size:24px;font-weight:800;color:#fff;letter-spacing:-.7px;line-height:1;font-variant-numeric:tabular-nums}
-  .kpi .k-sub{font-size:10px;color:rgba(244,241,234,.45);margin-top:6px}
+  /* Panel */
+  .panel{padding:16px 16px 12px;border-radius:var(--radius-lg);background:var(--bg-secondary);border:1px solid var(--border-subtle);overflow:hidden;margin-bottom:14px}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+  .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--text-primary);letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+  .panel-head h4 i{color:var(--accent-primary);font-size:13px}
+  .panel-head .count{font-size:9px;padding:2px 8px;border-radius:999px;background:rgba(168,200,58,.10);border:1px solid rgba(168,200,58,.25);color:var(--accent-primary);font-weight:600;letter-spacing:.2px}
 
-  .panel{position:relative;padding:18px 18px 14px;border-radius:20px;
-    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 55%,rgba(95,217,194,.03));
-    border:1px solid rgba(95,217,194,.18);
-    backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
-    box-shadow:0 22px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
-    overflow:hidden;margin-bottom:16px}
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .panel{background:rgba(16,16,18,.94)} }
-  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
-  .panel-head h4{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:#fff;letter-spacing:.3px;display:flex;align-items:center;gap:9px}
-  .panel-head h4 i{color:var(--teal);font-size:14px}
-  .panel-head .count{font-size:10px;padding:3px 9px;border-radius:999px;background:rgba(95,217,194,.12);border:1px solid rgba(95,217,194,.35);color:var(--teal);font-weight:600;letter-spacing:.3px}
-
-  .toolbar{
-    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-    padding:10px 12px;border-radius:12px;
-    background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);
-    margin-bottom:12px;
-  }
-  .toolbar label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600}
-  .toolbar select, .toolbar input{
-    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
-    border-radius:8px;padding:7px 10px;font-size:11px;color:#fff;outline:none;
-    transition:border-color .25s, background .25s;
-  }
-  .toolbar select:focus, .toolbar input:focus{border-color:rgba(95,217,194,.6);background:rgba(0,0,0,.55)}
-  .toolbar select{appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%235fd9c2'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:9px}
-  .toolbar select option{background:#16161a;color:#fff}
+  /* Toolbar */
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;border-radius:10px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);margin-bottom:10px}
+  .toolbar label{font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600}
+  .toolbar select,.toolbar input{background:var(--bg-secondary);border:1px solid var(--border-subtle);border-radius:7px;padding:6px 9px;font-size:11px;color:var(--text-primary);outline:none;transition:border-color .2s}
+  .toolbar select:focus,.toolbar input:focus{border-color:var(--accent-primary)}
+  .toolbar select option{background:var(--bg-secondary);color:var(--text-primary)}
   .toolbar .spacer{flex:1}
-  .toolbar .tb-reset{
-    font-size:10px;font-weight:600;letter-spacing:.3px;
-    color:rgba(95,217,194,.85);background:none;border:none;cursor:pointer;
-    padding:4px 8px;border-radius:6px;transition:background .2s;
-  }
-  .toolbar .tb-reset:hover{background:rgba(95,217,194,.12);color:#fff}
+  .toolbar .tb-reset{font-size:10px;font-weight:600;color:var(--accent-primary);background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px}
+  .toolbar .tb-reset:hover{background:var(--bg-elevated)}
 
-  .table-wrap{position:relative;overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.18)}
-  .table-wrap::-webkit-scrollbar{height:8px}
-  .table-wrap::-webkit-scrollbar-thumb{background:rgba(95,217,194,.3);border-radius:4px}
-  table.data{width:100%;border-collapse:collapse;font-size:11.5px;color:rgba(244,241,234,.85)}
-  table.data thead th{
-    text-align:left;padding:10px 12px;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;
-    color:rgba(95,217,194,.85);font-weight:700;border-bottom:1px solid rgba(95,217,194,.18);
-    background:rgba(255,255,255,.02);white-space:nowrap;user-select:none;
-    cursor:pointer;transition:color .2s,background .2s;
-  }
-  table.data thead th:hover{color:#fff;background:rgba(95,217,194,.06)}
+  .totals-strip{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:9px 12px;border-radius:10px;margin-bottom:10px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);font-size:10.5px;color:var(--text-secondary)}
+  .totals-strip b{color:var(--accent-primary);font-weight:700;font-variant-numeric:tabular-nums}
+  .totals-strip .ts-item{display:flex;align-items:center;gap:6px}
+  .totals-strip .ts-item i{font-size:10px;color:var(--accent-primary)}
+
+  /* Table */
+  .table-wrap{position:relative;overflow-x:auto;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-secondary)}
+  .table-wrap::-webkit-scrollbar{height:7px}
+  .table-wrap::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:4px}
+  table.data{width:100%;border-collapse:collapse;font-size:11.5px;color:var(--text-primary)}
+  table.data thead th{text-align:left;padding:9px 11px;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-tertiary);font-weight:700;border-bottom:1px solid var(--border-subtle);background:var(--bg-tertiary);white-space:nowrap;user-select:none;cursor:pointer;transition:color .2s}
+  table.data thead th:hover{color:var(--text-primary)}
   table.data thead th.sortable::after{content:" ⇅";font-size:8px;opacity:.5}
-  table.data thead th.sort-asc::after{content:" ▲";opacity:1;color:var(--teal)}
-  table.data thead th.sort-desc::after{content:" ▼";opacity:1;color:var(--teal)}
+  table.data thead th.sort-asc::after{content:" ▲";opacity:1;color:var(--accent-primary)}
+  table.data thead th.sort-desc::after{content:" ▼";opacity:1;color:var(--accent-primary)}
   table.data thead th.no-sort::after{content:""}
-  table.data tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:background .2s}
-  table.data tbody tr:hover{background:rgba(95,217,194,.06)}
+  table.data tbody tr{border-bottom:1px solid var(--border-subtle);transition:background .15s}
+  table.data tbody tr:hover{background:var(--bg-tertiary)}
   table.data tbody tr:last-child{border-bottom:none}
-  table.data tbody td{padding:9px 12px;white-space:nowrap;vertical-align:middle}
-  table.data tbody td.wrap{white-space:normal;max-width:280px;line-height:1.4}
+  table.data tbody td{padding:8px 11px;white-space:nowrap;vertical-align:middle}
+  table.data tbody td.wrap{white-space:normal;max-width:260px;line-height:1.4}
   table.data tbody td.right{text-align:right;font-variant-numeric:tabular-nums}
-  table.data tbody td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#fff}
+  table.data tbody td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--text-primary)}
 
   .status-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;text-transform:uppercase}
-  .status-badge.draft{background:rgba(255,255,255,.08);color:rgba(244,241,234,.75);border:1px solid rgba(255,255,255,.2)}
-  .status-badge.requested{background:rgba(180,140,255,.12);color:#c3a3ff;border:1px solid rgba(180,140,255,.35)}
-  .status-badge.approved{background:rgba(61,220,132,.12);color:#3ddc84;border:1px solid rgba(61,220,132,.35)}
-  .status-badge.rejected{background:rgba(255,107,107,.12);color:#ff8c8c;border:1px solid rgba(255,107,107,.35)}
-  .status-badge.in-transit{background:rgba(100,160,255,.12);color:#8ec0ff;border:1px solid rgba(100,160,255,.35)}
-  .status-badge.received{background:rgba(61,220,132,.14);color:#3ddc84;border:1px solid rgba(61,220,132,.4)}
-  .status-badge.cancelled{background:rgba(255,107,107,.10);color:#ff8c8c;border:1px solid rgba(255,107,107,.3)}
+  .status-badge.draft{background:var(--bg-elevated);color:var(--text-secondary);border:1px solid var(--border-strong)}
+  .status-badge.requested{background:rgba(195,163,255,.12);color:#c3a3ff;border:1px solid rgba(195,163,255,.35)}
+  .status-badge.approved{background:rgba(61,220,132,.12);color:var(--success);border:1px solid rgba(61,220,132,.35)}
+  .status-badge.rejected{background:rgba(255,107,107,.12);color:var(--error);border:1px solid rgba(255,107,107,.35)}
+  .status-badge.in-transit{background:rgba(142,192,255,.12);color:#8ec0ff;border:1px solid rgba(142,192,255,.35)}
+  .status-badge.received{background:rgba(61,220,132,.14);color:var(--success);border:1px solid rgba(61,220,132,.4)}
+  .status-badge.cancelled{background:rgba(255,107,107,.10);color:var(--error);border:1px solid rgba(255,107,107,.3)}
 
-  .loc-pill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:rgba(244,241,234,.85)}
-  .loc-pill i{font-size:9px;color:var(--teal)}
+  .loc-pill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);color:var(--text-primary)}
+  .loc-pill i{font-size:9px;color:var(--accent-primary)}
 
   .row-actions{display:flex;gap:5px;justify-content:flex-end}
-  .row-btn{
-    width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);
-    background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);cursor:pointer;
-    display:grid;place-items:center;font-size:10px;transition:all .2s;
-  }
-  .row-btn:hover{background:rgba(95,217,194,.12);border-color:rgba(95,217,194,.4);color:var(--teal)}
-  .row-btn.overview:hover{background:rgba(245,196,81,.15);border-color:rgba(245,196,81,.5);color:var(--gold)}
+  .row-btn{width:24px;height:24px;border-radius:6px;border:1px solid var(--border-subtle);background:var(--bg-tertiary);color:var(--text-tertiary);cursor:pointer;display:grid;place-items:center;font-size:9px;transition:all .2s}
+  .row-btn:hover{background:var(--bg-elevated);border-color:var(--border-strong);color:var(--text-primary)}
+  .row-btn.overview:hover{background:rgba(168,200,58,.15);border-color:var(--accent-primary);color:var(--accent-primary)}
 
-  .empty{padding:30px 16px;text-align:center;color:rgba(244,241,234,.4);font-size:11.5px;line-height:1.6}
-  .empty i{display:block;font-size:22px;color:rgba(95,217,194,.35);margin-bottom:8px}
+  .empty{padding:26px 14px;text-align:center;color:var(--text-tertiary);font-size:11px;line-height:1.6}
+  .empty i{display:block;font-size:20px;color:var(--border-strong);margin-bottom:6px}
 
-  .totals-strip{
-    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
-    padding:10px 14px;border-radius:12px;margin-bottom:12px;
-    background:rgba(95,217,194,.05);border:1px solid rgba(95,217,194,.18);
-    font-size:10.5px;color:rgba(244,241,234,.7);
-  }
-  .totals-strip b{color:var(--teal);font-weight:700;font-variant-numeric:tabular-nums}
-  .totals-strip .ts-item{display:flex;align-items:center;gap:6px}
-  .totals-strip .ts-item i{font-size:10px;color:rgba(95,217,194,.7)}
-
-  /* modal */
-  .modal-backdrop{
-    position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.65);
-    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-    display:flex;align-items:center;justify-content:center;padding:20px;
-    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s;
-  }
+  /* Modal */
+  .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
   .modal-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
-  .modal{
-    width:min(820px,100%);border-radius:20px;
-    background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
-    border:1px solid rgba(95,217,194,.3);
-    box-shadow:0 30px 90px rgba(0,0,0,.8), 0 0 50px rgba(95,217,194,.15), inset 0 1px 0 rgba(255,255,255,.1);
-    padding:22px 22px 20px;
-    transform:translateY(20px) scale(.97);
-    transition:transform .3s cubic-bezier(.2,.7,.2,1);
-    max-height:calc(100vh - 40px);overflow-y:auto;
-  }
+  .modal{width:min(820px,100%);border-radius:16px;background:var(--bg-secondary);border:1px solid var(--border-subtle);box-shadow:var(--shadow-lg);padding:20px 20px 18px;transform:translateY(16px) scale(.97);transition:transform .25s cubic-bezier(.2,.7,.2,1);max-height:calc(100vh - 40px);overflow-y:auto}
   .modal-backdrop.open .modal{transform:translateY(0) scale(1)}
-  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px}
-  .modal-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
-  .modal-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--teal) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .modal-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s;flex-shrink:0}
-  .modal-close:hover{background:rgba(95,217,194,.15);border-color:rgba(95,217,194,.5);color:var(--teal);transform:rotate(90deg)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
+  .modal-head h3{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--text-primary)}
+  .modal-head h3 span{background:linear-gradient(120deg,var(--text-primary) 20%,var(--accent-primary) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .modal-close{width:28px;height:28px;border-radius:50%;background:var(--bg-tertiary);border:1px solid var(--border-subtle);color:var(--text-secondary);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
+  .modal-close:hover{background:var(--bg-elevated);color:var(--text-primary)}
 
   .m-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
   .m-grid.three{grid-template-columns:1fr 1fr 1fr}
   .m-field{margin-bottom:0}
   .m-field.full{grid-column:1/-1}
-  .m-field label{display:block;font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(95,217,194,.8);font-weight:600;margin-bottom:6px}
-  .m-input{
-    width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
-    border-radius:10px;padding:11px 13px;font-size:13px;color:#fff;outline:none;
-    transition:border-color .3s,background .3s,box-shadow .3s;
-  }
-  .m-input:focus{border-color:rgba(95,217,194,.65);background:rgba(0,0,0,.55);box-shadow:0 0 0 4px rgba(95,217,194,.1)}
-  .m-input::placeholder{color:rgba(255,255,255,.3)}
-  .m-input:read-only{background:rgba(0,0,0,.5);color:var(--teal);font-family:ui-monospace,monospace;letter-spacing:.6px;font-size:12.5px}
-  select.m-input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%235fd9c2'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px;padding-right:32px}
-  select.m-input option{background:#16161a;color:#fff}
+  .m-field label{display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600;margin-bottom:5px}
+  .m-input{width:100%;background:var(--bg-tertiary);border:1px solid var(--border-subtle);border-radius:9px;padding:10px 12px;font-size:12.5px;color:var(--text-primary);outline:none;transition:border-color .2s}
+  .m-input:focus{border-color:var(--accent-primary)}
+  .m-input::placeholder{color:var(--text-tertiary)}
+  .m-input:read-only{background:var(--bg-elevated);color:var(--accent-primary);font-family:var(--font-mono);letter-spacing:.6px;font-size:12px}
+  select.m-input option{background:var(--bg-secondary);color:var(--text-primary)}
+  textarea.m-input{resize:vertical;min-height:64px;line-height:1.5}
 
-  .lines-wrap{border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.22);overflow:hidden;margin-bottom:14px}
-  .lines-head{
-    display:flex;align-items:center;justify-content:space-between;
-    padding:10px 12px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06);
-  }
-  .lines-head h5{font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(95,217,194,.8);font-weight:600}
-  .add-line-btn{
-    display:inline-flex;align-items:center;gap:6px;
-    padding:6px 11px;border-radius:8px;border:1px solid rgba(95,217,194,.4);
-    background:rgba(95,217,194,.10);color:var(--teal);font-size:10.5px;font-weight:600;cursor:pointer;
-    transition:all .2s;
-  }
-  .add-line-btn:hover{background:rgba(95,217,194,.2);color:#fff}
+  .lines-wrap{border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-tertiary);overflow:hidden;margin-bottom:14px}
+  .lines-head{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;background:var(--bg-elevated);border-bottom:1px solid var(--border-subtle)}
+  .lines-head h5{font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600}
+  .add-line-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-secondary);color:var(--accent-primary);font-size:10.5px;font-weight:600;cursor:pointer;transition:all .2s}
+  .add-line-btn:hover{background:var(--bg-elevated);border-color:var(--accent-primary)}
   .lines-table{width:100%;border-collapse:collapse}
-  .lines-table th{
-    text-align:left;padding:8px 10px;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;
-    color:rgba(95,217,194,.7);font-weight:700;border-bottom:1px solid rgba(255,255,255,.06);
-    background:rgba(255,255,255,.02);
-  }
-  .lines-table td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+  .lines-table th{text-align:left;padding:8px 10px;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-tertiary);font-weight:700;border-bottom:1px solid var(--border-subtle);background:var(--bg-secondary)}
+  .lines-table td{padding:7px 8px;border-bottom:1px solid var(--border-subtle);vertical-align:middle}
   .lines-table tr:last-child td{border-bottom:none}
-  .lines-table input, .lines-table select{
-    width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);
-    border-radius:7px;padding:7px 9px;font-size:11.5px;color:#fff;outline:none;
-    transition:border-color .2s,background .2s;min-width:0;
-  }
-  .lines-table input:focus, .lines-table select:focus{border-color:rgba(95,217,194,.6);background:rgba(0,0,0,.55)}
+  .lines-table input,.lines-table select{width:100%;background:var(--bg-secondary);border:1px solid var(--border-subtle);border-radius:7px;padding:7px 9px;font-size:11.5px;color:var(--text-primary);outline:none;transition:border-color .2s;min-width:0}
+  .lines-table input:focus,.lines-table select:focus{border-color:var(--accent-primary)}
   .lines-table input.num{text-align:right;font-variant-numeric:tabular-nums}
-  .lines-table input[readonly]{background:rgba(0,0,0,.5);color:rgba(244,241,234,.7);cursor:not-allowed}
-  .lines-table select.sku-select{
-    appearance:none;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%235fd9c2'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;background-position:right 8px center;background-size:9px;
-    padding-right:26px;
-  }
-  .lines-table select.sku-select option{background:#16161a;color:#fff}
-  .line-avail{font-size:9.5px;color:rgba(244,241,234,.55);letter-spacing:.2px;margin-top:3px;display:block}
-  .line-avail.low{color:#f5b942}
-  .line-avail.over{color:#ff8c8c;font-weight:600}
-  .line-remove{
-    width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,107,107,.35);
-    background:rgba(255,107,107,.08);color:#ff8c8c;cursor:pointer;
-    display:grid;place-items:center;font-size:10px;transition:all .2s;
-  }
-  .line-remove:hover{background:rgba(255,107,107,.2);color:#fff}
-  .lines-empty{padding:20px;text-align:center;font-size:11px;color:rgba(244,241,234,.4);font-style:italic}
+  .lines-table input[readonly]{background:var(--bg-elevated);color:var(--text-secondary);cursor:not-allowed}
+  .lines-table select.sku-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='%23A8C83A'%3E%3Cpath d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:9px;padding-right:26px}
+  .lines-table select.sku-select option{background:var(--bg-secondary);color:var(--text-primary)}
+  .line-avail{font-size:9.5px;color:var(--text-tertiary);letter-spacing:.2px;margin-top:3px;display:block}
+  .line-avail.low{color:var(--warning)}
+  .line-avail.over{color:var(--error);font-weight:600}
+  .line-remove{width:24px;height:24px;border-radius:6px;border:1px solid var(--border-subtle);background:var(--bg-secondary);color:var(--error);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
+  .line-remove:hover{background:rgba(255,107,107,.12);border-color:var(--error)}
+  .lines-empty{padding:20px;text-align:center;font-size:11px;color:var(--text-tertiary);font-style:italic}
 
-  .m-error{font-size:11px;line-height:1.55;color:#ffb3b3;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.35);border-radius:9px;padding:8px 11px;margin-bottom:12px;display:none}
+  .m-error{font-size:11px;line-height:1.5;color:var(--error);background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.35);border-radius:8px;padding:7px 10px;margin-bottom:10px;display:none}
   .m-error.show{display:block}
 
-  .m-foot{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
-  .m-btn{flex:1;min-width:110px;padding:11px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(244,241,234,.8);font-size:12px;font-weight:600;cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-  .m-btn:hover{background:rgba(255,255,255,.08);color:#fff}
-  .m-btn.primary{background:linear-gradient(135deg,#a7f0e3 0%,var(--teal) 45%,#3ba99a 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 24px rgba(95,217,194,.35)}
-  .m-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(95,217,194,.5)}
+  .m-foot{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .m-btn{flex:1;min-width:110px;padding:10px;border-radius:9px;border:1px solid var(--border-subtle);background:var(--bg-tertiary);color:var(--text-primary);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .m-btn:hover{background:var(--bg-elevated)}
+  .m-btn.primary{background:var(--accent-primary);color:#081206;border-color:transparent}
+  .m-btn.primary:hover{filter:brightness(1.08)}
   .m-btn:disabled{opacity:.5;cursor:not-allowed}
 
-  /* drawer */
-  .drawer-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);
-    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
-    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
+  /* Drawer */
+  .drawer-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
   .drawer-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
-  .drawer{
-    position:fixed;top:0;right:0;bottom:0;z-index:91;
-    width:min(560px,100vw);
-    background:linear-gradient(160deg,rgba(22,22,26,.98),rgba(12,12,14,.98));
-    border-left:1px solid rgba(95,217,194,.3);
-    box-shadow:-20px 0 80px rgba(0,0,0,.75);
-    transform:translateX(100%);
-    transition:transform .35s cubic-bezier(.2,.7,.2,1);
-    display:flex;flex-direction:column;
-  }
+  .drawer{position:fixed;top:0;right:0;bottom:0;z-index:91;width:min(560px,100vw);background:var(--bg-secondary);border-left:1px solid var(--border-subtle);box-shadow:-20px 0 80px rgba(0,0,0,.6);transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.7,.2,1);display:flex;flex-direction:column}
   .drawer.open{transform:translateX(0)}
-  .drawer-head{display:flex;align-items:center;justify-content:space-between;
-    padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
-  .drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#fff}
-  .drawer-head h3 span{background:linear-gradient(120deg,#fff 20%,var(--teal) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .drawer-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;transition:all .25s}
-  .drawer-close:hover{background:rgba(95,217,194,.15);border-color:rgba(95,217,194,.5);color:var(--teal);transform:rotate(90deg)}
-  .drawer-body{padding:18px 20px;overflow-y:auto;flex:1}
-  .drawer-body::-webkit-scrollbar{width:6px}
-  .drawer-body::-webkit-scrollbar-thumb{background:rgba(95,217,194,.3);border-radius:3px}
-  .drawer-kv{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
-  .drawer-kv .kv{display:flex;flex-direction:column;gap:4px}
-  .drawer-kv .kv label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600}
-  .drawer-kv .kv .v{font-size:13px;color:#fff;word-break:break-word;font-weight:500}
-  .drawer-kv .kv .v.mono{font-family:ui-monospace,monospace;font-size:12px;color:var(--teal);letter-spacing:.5px}
-  .drawer-section{border-top:1px solid rgba(255,255,255,.06);padding-top:16px;margin-top:16px}
-  .drawer-section h5{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600;margin-bottom:10px}
-  .drawer-lines{width:100%;border-collapse:collapse;font-size:11px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.06)}
-  .drawer-lines th{text-align:left;padding:8px 10px;font-size:8.5px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:700;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06)}
-  .drawer-lines td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.04);color:rgba(244,241,234,.85)}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 12px;border-bottom:1px solid var(--border-subtle)}
+  .drawer-head h3{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--text-primary)}
+  .drawer-head h3 span{background:linear-gradient(120deg,var(--text-primary) 20%,var(--accent-primary) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .drawer-close{width:28px;height:28px;border-radius:50%;background:var(--bg-tertiary);border:1px solid var(--border-subtle);color:var(--text-secondary);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
+  .drawer-close:hover{background:var(--bg-elevated);color:var(--text-primary)}
+  .drawer-body{padding:16px 18px;overflow-y:auto;flex:1}
+  .drawer-body::-webkit-scrollbar{width:5px}
+  .drawer-body::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:3px}
+  .drawer-kv{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+  .drawer-kv .kv{display:flex;flex-direction:column;gap:3px}
+  .drawer-kv .kv label{font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600}
+  .drawer-kv .kv .v{font-size:12.5px;color:var(--text-primary);word-break:break-word;font-weight:500}
+  .drawer-kv .kv .v.mono{font-family:var(--font-mono);font-size:11px;color:var(--accent-primary);letter-spacing:.5px}
+  .drawer-section{border-top:1px solid var(--border-subtle);padding-top:14px;margin-top:14px}
+  .drawer-section h5{font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600;margin-bottom:9px}
+  .drawer-lines{width:100%;border-collapse:collapse;font-size:11px;border-radius:8px;overflow:hidden;border:1px solid var(--border-subtle)}
+  .drawer-lines th{text-align:left;padding:8px 10px;font-size:8.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-tertiary);font-weight:700;background:var(--bg-tertiary);border-bottom:1px solid var(--border-subtle)}
+  .drawer-lines td{padding:7px 10px;border-bottom:1px solid var(--border-subtle);color:var(--text-primary)}
   .drawer-lines tr:last-child td{border-bottom:none}
-  .drawer-lines td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#fff}
-
-  .flow-rail{display:flex;flex-direction:column;gap:0;position:relative;padding-left:18px}
-  .flow-rail::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;background:linear-gradient(180deg,rgba(95,217,194,.35),rgba(95,217,194,.05))}
-  .flow-step{position:relative;padding:6px 0 10px 10px;font-size:11px}
-  .flow-step::before{content:"";position:absolute;left:-13px;top:9px;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25)}
-  .flow-step.done::before{background:var(--ok);border-color:var(--ok);box-shadow:0 0 6px rgba(61,220,132,.7)}
-  .flow-step.current::before{background:var(--teal);border-color:var(--teal);box-shadow:0 0 8px rgba(95,217,194,.8)}
-  .flow-step .fs-label{font-weight:600;color:rgba(244,241,234,.85);letter-spacing:.2px}
-  .flow-step.done .fs-label{color:#3ddc84}
-  .flow-step.current .fs-label{color:var(--teal)}
-  .flow-step .fs-when{font-size:9.5px;color:rgba(244,241,234,.4);margin-top:2px}
-
-  .timeline{display:flex;flex-direction:column;gap:0;position:relative;padding-left:16px}
-  .timeline::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1px;background:linear-gradient(180deg,rgba(95,217,194,.35),rgba(95,217,194,.05))}
-  .timeline-item{position:relative;padding:6px 0 10px 10px;font-size:11px;line-height:1.5}
-  .timeline-item::before{content:"";position:absolute;left:-11px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 6px rgba(95,217,194,.7)}
-  .timeline-item .t-when{font-size:9.5px;color:rgba(244,241,234,.4);letter-spacing:.3px}
-  .timeline-item .t-what{color:#fff;font-weight:500}
-  .timeline-item .t-what b{color:var(--teal);font-weight:600;letter-spacing:.2px}
-  .timeline-item .t-by{font-size:10px;color:rgba(244,241,234,.5);margin-top:2px}
-  .timeline-empty{font-size:11px;color:rgba(244,241,234,.4);padding:8px 0;font-style:italic}
-
-  .drawer-foot{padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:8px;flex-wrap:wrap}
-  .drawer-btn{
-    flex:1;min-width:96px;padding:10px;border-radius:10px;
-    border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);
-    color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.3px;
-    cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  }
-  .drawer-btn:hover{background:rgba(255,255,255,.09);color:#fff}
-  .drawer-btn.primary{background:linear-gradient(135deg,#a7f0e3 0%,var(--teal) 45%,#3ba99a 100%);color:#0a0a0a;border-color:rgba(255,255,255,.4);box-shadow:0 8px 22px rgba(95,217,194,.35)}
-  .drawer-btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(95,217,194,.5)}
-  .drawer-btn.danger{border-color:rgba(255,107,107,.4);color:#ff8c8c}
-  .drawer-btn.danger:hover{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.6);color:#fff}
-  .drawer-btn.ok{border-color:rgba(61,220,132,.4);color:#3ddc84}
-  .drawer-btn.ok:hover{background:rgba(61,220,132,.12);border-color:rgba(61,220,132,.6);color:#fff}
-  .drawer-btn.warn{border-color:rgba(180,140,255,.4);color:#c3a3ff}
-  .drawer-btn.warn:hover{background:rgba(180,140,255,.12);border-color:rgba(180,140,255,.6);color:#fff}
+  .drawer-lines td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--text-primary)}
+  .drawer-foot{padding:12px 18px;border-top:1px solid var(--border-subtle);display:flex;gap:8px;flex-wrap:wrap}
+  .drawer-btn{flex:1;min-width:96px;padding:9px;border-radius:9px;border:1px solid var(--border-subtle);background:var(--bg-tertiary);color:var(--text-primary);font-size:11.5px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .drawer-btn:hover{background:var(--bg-elevated)}
+  .drawer-btn.primary{background:var(--accent-primary);color:#081206;border-color:transparent}
+  .drawer-btn.primary:hover{filter:brightness(1.08)}
+  .drawer-btn.danger{border-color:rgba(255,107,107,.4);color:var(--error)}
+  .drawer-btn.danger:hover{background:rgba(255,107,107,.12);border-color:var(--error)}
+  .drawer-btn.ok{border-color:rgba(61,220,132,.4);color:var(--success)}
+  .drawer-btn.ok:hover{background:rgba(61,220,132,.12);border-color:var(--success)}
   .drawer-btn:disabled{opacity:.45;cursor:not-allowed}
 
+  .timeline-empty{font-size:11px;color:var(--text-tertiary);padding:8px 0;font-style:italic}
+
   /* ============ OVERVIEW (full page, print-ready) ============ */
-  .overview-stage{
-    position:fixed;inset:0;z-index:110;
-    background:rgba(4,4,6,.92);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    display:flex;flex-direction:column;
-    opacity:0;visibility:hidden;pointer-events:none;
-    transition:opacity .3s ease, visibility .3s ease;
-    overflow-y:auto;
-  }
+  .overview-stage{position:fixed;inset:0;z-index:110;background:rgba(4,4,6,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease, visibility .3s ease;overflow-y:auto}
   .overview-stage.open{opacity:1;visibility:visible;pointer-events:auto}
-  .overview-bar{
-    position:sticky;top:0;z-index:5;
-    display:flex;align-items:center;gap:12px;
-    padding:14px 26px;
-    background:rgba(10,10,12,.85);
-    border-bottom:1px solid rgba(95,217,194,.18);
-    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-  }
+  .overview-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:14px 26px;background:var(--bg-secondary);border-bottom:1px solid var(--border-subtle)}
   .overview-bar .ov-title{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
-  .overview-bar .ov-title h3{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .overview-bar .ov-title h3 span{background:linear-gradient(120deg,#fff 20%,var(--teal) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .overview-bar .ov-title .ov-num{font-family:ui-monospace,monospace;font-size:11px;color:var(--teal);letter-spacing:.5px;padding:3px 9px;border-radius:6px;background:rgba(95,217,194,.10);border:1px solid rgba(95,217,194,.35)}
+  .overview-bar .ov-title h3{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .overview-bar .ov-title h3 span{background:linear-gradient(120deg,var(--text-primary) 20%,var(--accent-primary) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .overview-bar .ov-title .ov-num{font-family:var(--font-mono);font-size:11px;color:var(--accent-primary);letter-spacing:.5px;padding:3px 9px;border-radius:6px;background:var(--bg-tertiary);border:1px solid var(--border-subtle)}
   .overview-bar .ov-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0}
-
-  .ov-close{
-    width:34px;height:34px;border-radius:9px;
-    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
-    color:rgba(244,241,234,.7);font-size:13px;cursor:pointer;
-    display:grid;place-items:center;transition:all .25s;flex-shrink:0;
-  }
-  .ov-close:hover{background:rgba(255,80,80,.12);border-color:rgba(255,80,80,.4);color:#ff8c8c}
-
+  .ov-close{width:34px;height:34px;border-radius:9px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);color:var(--text-secondary);font-size:13px;cursor:pointer;display:grid;place-items:center;transition:all .25s;flex-shrink:0}
+  .ov-close:hover{background:rgba(255,80,80,.12);border-color:var(--error);color:var(--error)}
   .ov-export-wrap{position:relative;display:inline-block}
-  .ov-export-btn{
-    display:inline-flex;align-items:center;gap:8px;
-    padding:10px 16px;border-radius:11px;border:1px solid rgba(255,255,255,.4);
-    background:linear-gradient(135deg,#a7f0e3 0%,var(--teal) 45%,#3ba99a 100%);
-    color:#0a0a0a;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;
-    box-shadow:0 10px 28px rgba(95,217,194,.35), inset 0 1px 0 rgba(255,255,255,.7);
-    transition:transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
-  }
-  .ov-export-btn:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(95,217,194,.5)}
+  .ov-export-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;border:1px solid var(--border-strong);background:var(--accent-primary);color:#081206;font-size:12px;font-weight:700;letter-spacing:.3px;cursor:pointer;transition:all .2s}
+  .ov-export-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
   .ov-export-btn .caret{font-size:8px;opacity:.75;transition:transform .25s}
   .ov-export-wrap.open .ov-export-btn .caret{transform:rotate(180deg)}
-
-  .ov-export-menu{
-    display:none !important;
-    position:absolute;top:calc(100% + 8px);right:0;min-width:220px;
-    background:linear-gradient(160deg,rgba(22,22,26,.99),rgba(12,12,14,.99));
-    border:1px solid rgba(95,217,194,.35);border-radius:14px;
-    box-shadow:0 20px 60px rgba(0,0,0,.75), 0 0 40px rgba(95,217,194,.10);
-    padding:6px;z-index:70;
-  }
-  .ov-export-wrap.open .ov-export-menu{display:block !important;animation:menuIn .18s ease}
-  .ov-export-item{
-    display:flex;align-items:center;gap:10px;width:100%;
-    padding:9px 11px;border-radius:9px;border:none;background:transparent;
-    color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;letter-spacing:.2px;
-    cursor:pointer;text-align:left;transition:background .2s,color .2s;
-  }
-  .ov-export-item:hover{background:rgba(95,217,194,.12);color:#fff}
-  .ov-export-item i{width:16px;color:var(--teal);font-size:11px;text-align:center}
-  .ov-export-item small{margin-left:auto;color:rgba(244,241,234,.4);font-size:9px;font-weight:500}
-
-  .ov-customize-btn{
-    display:inline-flex;align-items:center;gap:8px;
-    padding:10px 14px;border-radius:11px;
-    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);
-    color:rgba(244,241,234,.85);font-size:12px;font-weight:600;letter-spacing:.3px;
-    cursor:pointer;transition:all .25s;
-  }
-  .ov-customize-btn:hover{background:rgba(245,196,81,.10);border-color:rgba(245,196,81,.45);color:#fff}
-  .ov-customize-btn i{font-size:11px;color:var(--gold)}
+  .ov-export-menu{display:none !important;position:absolute;top:calc(100% + 8px);right:0;min-width:220px;background:var(--bg-secondary);border:1px solid var(--border-subtle);border-radius:12px;box-shadow:var(--shadow-lg);padding:6px;z-index:70}
+  .ov-export-wrap.open .ov-export-menu{display:block !important}
+  .ov-export-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:8px;border:none;background:transparent;color:var(--text-primary);font-size:11.5px;font-weight:600;cursor:pointer;text-align:left;transition:background .2s}
+  .ov-export-item:hover{background:var(--bg-tertiary)}
+  .ov-export-item i{width:16px;color:var(--accent-primary);font-size:11px;text-align:center}
+  .ov-export-item small{margin-left:auto;color:var(--text-tertiary);font-size:9px;font-weight:500}
+  .ov-customize-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;background:var(--bg-secondary);border:1px solid var(--border-subtle);color:var(--text-secondary);font-size:11.5px;font-weight:600;cursor:pointer;transition:all .2s}
+  .ov-customize-btn:hover{background:var(--bg-tertiary);border-color:var(--border-strong);color:var(--text-primary)}
+  .ov-customize-btn i{font-size:11px;color:var(--accent-primary)}
 
   .overview-body{padding:28px 26px 60px;flex:1;display:flex;justify-content:center}
-  .overview-doc{
-    width:min(880px,100%);
-    background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.01) 55%,rgba(95,217,194,.025));
-    border:1px solid rgba(95,217,194,.20);
-    border-radius:18px;
-    box-shadow:0 30px 90px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.06);
-    padding:36px 40px 32px;
-    color:var(--text);
-  }
-  .overview-doc .od-letterhead{
-    display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
-    padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.10);
-    margin-bottom:22px;
-  }
+  .overview-doc{width:min(880px,100%);background:var(--bg-secondary);border:1px solid var(--border-subtle);border-radius:14px;box-shadow:var(--shadow-lg);padding:36px 40px 32px;color:var(--text-primary)}
+  .overview-doc .od-letterhead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--border-subtle);margin-bottom:22px}
   .overview-doc .od-brand{display:flex;align-items:center;gap:12px}
-  .overview-doc .od-mark{
-    width:44px;height:44px;border-radius:11px;
-    background:linear-gradient(145deg,var(--gold),var(--gold-3));
-    display:grid;place-items:center;
-    box-shadow:0 8px 24px rgba(245,196,81,.4), inset 0 1px 0 rgba(255,255,255,.6);
-  }
-  .overview-doc .od-mark i{font-size:19px;color:#0a0a0a}
-  .overview-doc .od-brand h1{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;letter-spacing:2px;line-height:1;background:linear-gradient(180deg,#fff 0%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .overview-doc .od-brand span{font-size:8px;letter-spacing:4px;color:var(--muted);display:block;margin-top:4px}
+  .overview-doc .od-mark{width:44px;height:44px;border-radius:11px;background:linear-gradient(145deg,var(--accent-primary),var(--accent-secondary));display:grid;place-items:center}
+  .overview-doc .od-mark i{font-size:19px;color:#081206}
+  .overview-doc .od-brand h1{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;letter-spacing:2px;line-height:1;background:linear-gradient(180deg,#fff 0%,var(--accent-primary) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .overview-doc .od-brand span{font-size:8px;letter-spacing:4px;color:var(--text-tertiary);display:block;margin-top:4px}
+  .overview-doc .od-doctype{text-align:right;font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600}
+  .overview-doc .od-doctype b{display:block;font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;letter-spacing:.5px;color:var(--text-primary);text-transform:none;margin-top:4px}
+  .overview-doc .od-doctype .od-num{display:block;font-family:var(--font-mono);font-size:12px;color:var(--accent-primary);letter-spacing:.5px;margin-top:6px}
 
-  .overview-doc .od-doctype{text-align:right;font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:rgba(95,217,194,.85);font-weight:600}
-  .overview-doc .od-doctype b{display:block;font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;letter-spacing:.5px;color:#fff;text-transform:none;margin-top:4px}
-  .overview-doc .od-doctype .od-num{display:block;font-family:ui-monospace,monospace;font-size:12px;color:var(--teal);letter-spacing:.5px;margin-top:6px}
-
-  .overview-doc h2.od-section{
-    font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;
-    color:#fff;letter-spacing:.4px;margin:24px 0 10px;
-    display:flex;align-items:center;gap:10px;
-  }
-  .overview-doc h2.od-section::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(95,217,194,.30),transparent)}
+  .overview-doc h2.od-section{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--text-primary);letter-spacing:.4px;margin:24px 0 10px;display:flex;align-items:center;gap:10px}
+  .overview-doc h2.od-section::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--border-strong),transparent)}
   .overview-doc h2.od-section:first-child{margin-top:0}
 
-  .overview-doc .od-meta-grid{
-    display:grid;grid-template-columns:repeat(2,1fr);gap:10px 24px;
-  }
-  .overview-doc .od-meta-item{display:flex;flex-direction:column;gap:3px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}
-  .overview-doc .od-meta-item .lbl{font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600}
-  .overview-doc .od-meta-item .val{font-size:12.5px;color:#fff;font-weight:500}
-  .overview-doc .od-meta-item .val.mono{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--teal);letter-spacing:.4px}
+  .overview-doc .od-meta-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 24px}
+  .overview-doc .od-meta-item{display:flex;flex-direction:column;gap:3px;padding:7px 0;border-bottom:1px solid var(--border-subtle)}
+  .overview-doc .od-meta-item .lbl{font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600}
+  .overview-doc .od-meta-item .val{font-size:12.5px;color:var(--text-primary);font-weight:500}
+  .overview-doc .od-meta-item .val.mono{font-family:var(--font-mono);font-size:11.5px;color:var(--accent-primary);letter-spacing:.4px}
 
-  .overview-doc .od-route{
-    display:flex;align-items:center;gap:14px;
-    padding:16px 18px;border-radius:12px;
-    background:rgba(95,217,194,.06);border:1px solid rgba(95,217,194,.22);
-    margin-bottom:14px;
-  }
+  .overview-doc .od-route{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:12px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);margin-bottom:14px}
   .overview-doc .od-route .od-loc{flex:1;min-width:0}
-  .overview-doc .od-route .od-loc .lbl{font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600;display:block;margin-bottom:4px}
-  .overview-doc .od-route .od-loc .nm{font-size:15px;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px}
-  .overview-doc .od-route .od-loc .nm i{color:var(--teal);font-size:11px}
-  .overview-doc .od-route .od-arrow{
-    width:38px;height:38px;border-radius:50%;
-    background:rgba(95,217,194,.14);border:1px solid rgba(95,217,194,.4);
-    display:grid;place-items:center;color:var(--teal);font-size:14px;flex-shrink:0;
-  }
+  .overview-doc .od-route .od-loc .lbl{font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600;display:block;margin-bottom:4px}
+  .overview-doc .od-route .od-loc .nm{font-size:15px;color:var(--text-primary);font-weight:600;display:flex;align-items:center;gap:8px}
+  .overview-doc .od-route .od-loc .nm i{color:var(--accent-primary);font-size:11px}
+  .overview-doc .od-route .od-arrow{width:38px;height:38px;border-radius:50%;background:var(--bg-elevated);border:1px solid var(--border-strong);display:grid;place-items:center;color:var(--accent-primary);font-size:14px;flex-shrink:0}
 
-  .overview-doc table.od-lines{
-    width:100%;border-collapse:collapse;font-size:11.5px;
-    border:1px solid rgba(255,255,255,.08);border-radius:10px;overflow:hidden;
-  }
-  .overview-doc table.od-lines th{
-    text-align:left;padding:9px 12px;font-size:8.5px;letter-spacing:1.3px;text-transform:uppercase;
-    color:rgba(95,217,194,.85);font-weight:700;
-    background:rgba(95,217,194,.06);border-bottom:1px solid rgba(95,217,194,.20);
-  }
-  .overview-doc table.od-lines th.num,
-  .overview-doc table.od-lines td.num{text-align:right;font-variant-numeric:tabular-nums}
-  .overview-doc table.od-lines td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:rgba(244,241,234,.9)}
+  .overview-doc table.od-lines{width:100%;border-collapse:collapse;font-size:11.5px;border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden}
+  .overview-doc table.od-lines th{text-align:left;padding:9px 12px;font-size:8.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-tertiary);font-weight:700;background:var(--bg-tertiary);border-bottom:1px solid var(--border-subtle)}
+  .overview-doc table.od-lines th.num,.overview-doc table.od-lines td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .overview-doc table.od-lines td{padding:8px 12px;border-bottom:1px solid var(--border-subtle);color:var(--text-primary)}
   .overview-doc table.od-lines tr:last-child td{border-bottom:none}
-  .overview-doc table.od-lines td.sku{font-family:ui-monospace,monospace;font-size:10.5px;color:var(--teal);font-weight:600;letter-spacing:.4px}
-  .overview-doc table.od-lines tfoot td{
-    padding:9px 12px;border-top:1px solid rgba(95,217,194,.25);
-    background:rgba(95,217,194,.05);font-weight:700;color:#fff;
-  }
+  .overview-doc table.od-lines td.sku{font-family:var(--font-mono);font-size:10.5px;color:var(--accent-primary);font-weight:600;letter-spacing:.4px}
+  .overview-doc table.od-lines tfoot td{padding:9px 12px;border-top:1px solid var(--border-strong);background:var(--bg-tertiary);font-weight:700;color:var(--text-primary)}
 
-  .overview-doc .od-notes{
-    padding:14px 16px;border-radius:11px;
-    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
-    font-size:12px;line-height:1.6;color:rgba(244,241,234,.85);
-    white-space:pre-wrap;
-  }
-
-  .overview-doc .od-flow{
-    display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px;
-  }
-  .overview-doc .od-flow-step{
-    padding:9px 8px;border-radius:9px;text-align:center;
-    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
-    font-size:9px;letter-spacing:.8px;text-transform:uppercase;font-weight:600;
-    color:rgba(244,241,234,.5);
-  }
-  .overview-doc .od-flow-step.done{background:rgba(61,220,132,.10);border-color:rgba(61,220,132,.4);color:#3ddc84}
-  .overview-doc .od-flow-step.current{background:rgba(95,217,194,.12);border-color:rgba(95,217,194,.5);color:var(--teal)}
-  .overview-doc .od-flow-step .when{display:block;font-size:8px;font-weight:500;letter-spacing:.2px;margin-top:2px;text-transform:none;opacity:.8}
+  .overview-doc .od-notes{padding:14px 16px;border-radius:10px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);font-size:12px;line-height:1.6;color:var(--text-secondary);white-space:pre-wrap}
 
   .overview-doc .od-timeline{display:flex;flex-direction:column;gap:0;position:relative;padding-left:16px}
-  .overview-doc .od-timeline::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1px;background:linear-gradient(180deg,rgba(95,217,194,.35),rgba(95,217,194,.05))}
+  .overview-doc .od-timeline::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1px;background:linear-gradient(180deg,var(--border-strong),transparent)}
   .overview-doc .od-timeline-item{position:relative;padding:5px 0 9px 10px;font-size:11px;line-height:1.5}
-  .overview-doc .od-timeline-item::before{content:"";position:absolute;left:-11px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 6px rgba(95,217,194,.7)}
-  .overview-doc .od-timeline-item .t-when{font-size:9px;color:rgba(244,241,234,.4);letter-spacing:.3px}
-  .overview-doc .od-timeline-item .t-what{color:#fff;font-weight:500}
-  .overview-doc .od-timeline-item .t-what b{color:var(--teal);font-weight:600}
-  .overview-doc .od-timeline-item .t-by{font-size:9.5px;color:rgba(244,241,234,.5);margin-top:1px}
-  .overview-doc .od-timeline-empty{font-size:11px;color:rgba(244,241,234,.4);font-style:italic;padding:8px 0}
+  .overview-doc .od-timeline-item::before{content:"";position:absolute;left:-11px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--accent-primary)}
+  .overview-doc .od-timeline-item .t-when{font-size:9px;color:var(--text-tertiary);letter-spacing:.3px}
+  .overview-doc .od-timeline-item .t-what{color:var(--text-primary);font-weight:500}
+  .overview-doc .od-timeline-item .t-what b{color:var(--accent-primary);font-weight:600}
+  .overview-doc .od-timeline-item .t-by{font-size:9.5px;color:var(--text-tertiary);margin-top:1px}
+  .overview-doc .od-timeline-empty{font-size:11px;color:var(--text-tertiary);font-style:italic;padding:8px 0}
 
-  .overview-doc .od-sign{
-    display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:34px;padding-top:20px;
-    border-top:1px solid rgba(255,255,255,.08);
-  }
+  .overview-doc .od-sign{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:34px;padding-top:20px;border-top:1px solid var(--border-subtle)}
   .overview-doc .od-sign .sig{display:flex;flex-direction:column;gap:26px}
-  .overview-doc .od-sign .sig .line{height:1px;background:rgba(255,255,255,.25)}
-  .overview-doc .od-sign .sig .lbl{font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(95,217,194,.75);font-weight:600}
-  .overview-doc .od-sign .sig .nm{font-size:11px;color:rgba(244,241,234,.65)}
+  .overview-doc .od-sign .sig .line{height:1px;background:var(--border-strong)}
+  .overview-doc .od-sign .sig .lbl{font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600}
+  .overview-doc .od-sign .sig .nm{font-size:11px;color:var(--text-secondary)}
 
-  .overview-doc .od-foot{
-    margin-top:26px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);
-    display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
-    font-size:9.5px;color:rgba(244,241,234,.4);letter-spacing:.3px;
-  }
-  .overview-doc .od-foot .od-foot-brand{color:rgba(95,217,194,.75);font-weight:600}
+  .overview-doc .od-foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;font-size:9.5px;color:var(--text-tertiary);letter-spacing:.3px}
+  .overview-doc .od-foot .od-foot-brand{color:var(--accent-primary);font-weight:600}
 
-  /* customize panel (inside overview) */
-  .ov-custom-panel{
-    position:fixed;top:0;right:0;bottom:0;z-index:120;
-    width:min(360px,100vw);
-    background:linear-gradient(160deg,rgba(22,22,26,.99),rgba(12,12,14,.99));
-    border-left:1px solid rgba(95,217,194,.35);
-    box-shadow:-20px 0 80px rgba(0,0,0,.75);
-    transform:translateX(100%);
-    transition:transform .35s cubic-bezier(.2,.7,.2,1);
-    display:flex;flex-direction:column;
-  }
+  /* customize panel */
+  .ov-custom-panel{position:fixed;top:0;right:0;bottom:0;z-index:120;width:min(360px,100vw);background:var(--bg-secondary);border-left:1px solid var(--border-subtle);box-shadow:-20px 0 80px rgba(0,0,0,.6);transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.7,.2,1);display:flex;flex-direction:column}
   .ov-custom-panel.open{transform:translateX(0)}
-  .ov-custom-head{
-    display:flex;align-items:center;justify-content:space-between;
-    padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.06);
-  }
-  .ov-custom-head h4{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:#fff}
-  .ov-custom-head h4 span{background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .ov-custom-close{
-    width:30px;height:30px;border-radius:50%;
-    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
-    color:rgba(255,255,255,.55);cursor:pointer;display:grid;place-items:center;font-size:11px;
-    transition:all .25s;
-  }
-  .ov-custom-close:hover{background:rgba(95,217,194,.15);border-color:rgba(95,217,194,.5);color:var(--teal);transform:rotate(90deg)}
-  .ov-custom-body{padding:16px 20px;overflow-y:auto;flex:1}
-  .ov-custom-body::-webkit-scrollbar{width:6px}
-  .ov-custom-body::-webkit-scrollbar-thumb{background:rgba(95,217,194,.3);border-radius:3px}
+  .ov-custom-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 12px;border-bottom:1px solid var(--border-subtle)}
+  .ov-custom-head h4{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--text-primary)}
+  .ov-custom-head h4 span{background:linear-gradient(120deg,var(--text-primary) 20%,var(--accent-primary) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .ov-custom-close{width:28px;height:28px;border-radius:50%;background:var(--bg-tertiary);border:1px solid var(--border-subtle);color:var(--text-secondary);cursor:pointer;display:grid;place-items:center;font-size:10px;transition:all .2s}
+  .ov-custom-close:hover{background:var(--bg-elevated);color:var(--text-primary)}
+  .ov-custom-body{padding:16px 18px;overflow-y:auto;flex:1}
+  .ov-custom-body::-webkit-scrollbar{width:5px}
+  .ov-custom-body::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:3px}
   .ov-custom-group{margin-bottom:18px}
-  .ov-custom-group h5{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(95,217,194,.8);font-weight:600;margin-bottom:9px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.06)}
-  .ov-check{
-    display:flex;align-items:center;gap:10px;
-    padding:8px 10px;border-radius:9px;margin-bottom:5px;
-    background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);
-    cursor:pointer;transition:all .2s;font-size:11.5px;color:rgba(244,241,234,.85);
-  }
-  .ov-check:hover{background:rgba(95,217,194,.07);border-color:rgba(95,217,194,.3)}
-  .ov-check input[type="checkbox"]{
-    width:15px;height:15px;accent-color:#5fd9c2;cursor:pointer;flex-shrink:0;
-  }
+  .ov-custom-group h5{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);font-weight:600;margin-bottom:9px;padding-bottom:6px;border-bottom:1px solid var(--border-subtle)}
+  .ov-check{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;margin-bottom:5px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);cursor:pointer;transition:all .2s;font-size:11.5px;color:var(--text-primary)}
+  .ov-check:hover{background:var(--bg-elevated);border-color:var(--border-strong)}
+  .ov-check input[type="checkbox"]{width:15px;height:15px;accent-color:var(--accent-primary);cursor:pointer;flex-shrink:0}
   .ov-check .ov-check-label{flex:1}
-  .ov-check .ov-check-hint{font-size:9.5px;color:rgba(244,241,234,.4);display:block;margin-top:1px}
-  .ov-custom-foot{
-    padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);
-    display:flex;gap:8px;flex-wrap:wrap;
-  }
-  .ov-custom-btn{
-    flex:1;min-width:100px;padding:10px;border-radius:10px;
-    border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);
-    color:rgba(244,241,234,.85);font-size:11.5px;font-weight:600;
-    cursor:pointer;transition:all .2s;
-  }
-  .ov-custom-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+  .ov-check .ov-check-hint{font-size:9.5px;color:var(--text-tertiary);display:block;margin-top:1px}
+  .ov-custom-foot{padding:12px 18px;border-top:1px solid var(--border-subtle);display:flex;gap:8px;flex-wrap:wrap}
+  .ov-custom-btn{flex:1;min-width:100px;padding:9px;border-radius:9px;border:1px solid var(--border-subtle);background:var(--bg-tertiary);color:var(--text-primary);font-size:11.5px;font-weight:600;cursor:pointer;transition:all .2s}
+  .ov-custom-btn:hover{background:var(--bg-elevated)}
 
-  /* toast over overview */
-  .overview-toast{
-    position:fixed;bottom:26px;left:50%;transform:translate3d(-50%,20px,0);
-    background:rgba(20,20,22,.96);border:1px solid rgba(95,217,194,.4);
-    color:var(--text);padding:11px 20px;border-radius:12px;
-    font-size:12px;font-weight:500;letter-spacing:.3px;
-    box-shadow:0 14px 40px rgba(0,0,0,.6);opacity:0;pointer-events:none;
-    z-index:200;transition:opacity .3s,transform .3s;max-width:calc(100vw - 32px);text-align:center;
-  }
+  .overview-toast{position:fixed;bottom:26px;left:50%;transform:translate3d(-50%,20px,0);background:var(--bg-elevated);border:1px solid var(--border-strong);color:var(--text-primary);padding:11px 20px;border-radius:10px;font-size:12px;font-weight:500;box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;z-index:200;transition:opacity .3s,transform .3s;max-width:calc(100vw - 32px);text-align:center}
   .overview-toast.show{opacity:1;transform:translate3d(-50%,0,0)}
 
-  @media (max-width:1100px){
-    .kpis{grid-template-columns:repeat(2,1fr)}
-  }
+  .toast{position:fixed;bottom:26px;left:50%;transform:translate3d(-50%,20px,0);background:var(--bg-elevated);border:1px solid var(--border-strong);color:var(--text-primary);padding:11px 20px;border-radius:10px;font-size:12px;font-weight:500;box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;z-index:9999;transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translate3d(-50%,0,0)}
+
+  @media (max-width:1240px){.kpis{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:900px){
-    .tb-clock{display:none}
-    .tb-user-meta{display:none}
-    .tb-user{padding:4px}
+    .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .25s ease;width:var(--sidebar-width);min-width:var(--sidebar-width)}
+    .sidebar.mobile-open{transform:translateX(0)}
+    .sidebar.collapsed{width:var(--sidebar-width);min-width:var(--sidebar-width)}
+    .sidebar.collapsed .nav-label,.sidebar.collapsed .sidebar-brand-text,.sidebar.collapsed .nav-group-title,.sidebar.collapsed .sidebar-footer-text{display:block}
+    .sidebar.collapsed .nav-item{justify-content:flex-start;padding:9px 10px}
+    .sidebar.collapsed .sidebar-brand{justify-content:flex-start}
+    .sidebar.collapsed .sidebar-brand img{height:32px}
+    .sidebar.collapsed .sidebar-toggle{transform:rotate(0deg)}
+    .mobile-menu-btn{display:grid}
     .overview-doc{padding:26px 22px 24px}
   }
   @media (max-width:720px){
-    .topbar{padding:10px 14px;gap:10px}
-    .tb-nav{display:none}
-    .m-grid, .m-grid.three{grid-template-columns:1fr}
+    .topbar{padding:0 12px;gap:8px}
+    .tb-search{display:none}
+    .tb-clock{display:none}
+    .tb-user-meta{display:none}
+    .tb-user{padding:3px}
+    .content{padding:14px 12px 30px}
+    .page-head h2{font-size:22px}
+    .kpis{grid-template-columns:1fr 1fr;gap:8px}
+    .kpi{padding:12px 12px 10px}
+    .kpi .k-val{font-size:19px}
+    .panel{padding:12px 12px 10px}
+    .m-grid,.m-grid.three{grid-template-columns:1fr}
     .overview-doc .od-meta-grid{grid-template-columns:1fr}
     .overview-doc .od-sign{grid-template-columns:1fr;gap:22px}
-    .overview-doc .od-flow{grid-template-columns:repeat(2,1fr)}
-  }
-  @media (max-width:560px){
-    .main{padding:16px 14px 50px}
-    .page-head h2{font-size:24px}
-    .kpis{grid-template-columns:1fr;gap:10px}
-    .kpi{padding:13px 14px}
-    .kpi .k-val{font-size:21px}
-    .panel{padding:15px 14px 12px}
-    .btn-add,.btn-export{padding:9px 14px;font-size:11px}
-    .drawer{width:100vw}
-    .modal{padding:18px 16px}
-    .overview-body{padding:18px 14px 40px}
-    .overview-doc{padding:20px 16px 18px}
     .overview-bar{padding:12px 14px;gap:8px}
     .overview-bar .ov-title h3{font-size:16px}
     .ov-export-btn,.ov-customize-btn{padding:8px 12px;font-size:11px}
   }
+  @media (max-width:480px){.kpis{grid-template-columns:1fr}}
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
-    .orb{animation:none!important}
   }
-
-  /* print — only the overview doc prints */
   @media print{
     body * { visibility: hidden !important; }
     .overview-doc, .overview-doc * { visibility: visible !important; }
@@ -747,128 +443,147 @@
 </head>
 <body>
 
-<div class="bg" aria-hidden="true">
-  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
-  <canvas id="constellation"></canvas>
-  <div class="grid-floor"></div>
-</div>
+<div class="shell" id="shell">
 
-<!-- ============ SELF-CONTAINED TOPBAR ============ -->
-<header class="topbar" id="topbar">
-  <div class="tb-brand">
-    <div class="tb-mark" aria-hidden="true"><i class="fas fa-cubes-stacked"></i></div>
-    <div class="tb-title">
-      <h1>JASIRI</h1>
-      <span>TRANSFER ORDERS</span>
-    </div>
-  </div>
-  <nav class="tb-nav" id="tbNav" aria-label="Modules"></nav>
-  <div class="tb-right">
-    <div class="tb-clock" id="tbClock">—</div>
-    <div class="tb-user">
-      <div class="tb-avatar" id="tbAvatar">—</div>
-      <div class="tb-user-meta">
-        <b id="tbName">—</b>
-        <span id="tbRole">—</span>
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <img src="https://i.postimg.cc/LX21Q4jw/j(1).webp" alt="Jasiri Portal logo">
+      <div class="sidebar-brand-text">
+        <span class="brand-name">JASIRI</span>
+        <span class="brand-sub">PORTAL</span>
       </div>
+      <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle sidebar">
+        <i class="fas fa-chevron-left"></i>
+      </button>
     </div>
-    <button class="tb-signout" id="tbSignout" type="button" aria-label="Sign out" title="Sign out">
-      <i class="fas fa-arrow-right-from-bracket"></i>
-    </button>
-  </div>
-</header>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-footer-text">Jasiri ERP v2.0 · Secure</div>
+    </div>
+  </aside>
 
-<main class="main">
-  <div class="page-head">
-    <div>
-      <h2>Transfer <span>Orders</span></h2>
-      <p>Move stock between locations · auto-numbered · exportable in every format</p>
-    </div>
-    <div class="head-meta">
-      <span class="live-pill"><span class="dot"></span> LIVE</span>
-      <div class="export-wrap" id="exportWrap">
-        <button class="btn-export" id="exportBtn" type="button" aria-haspopup="true" aria-expanded="false">
-          <i class="fas fa-download"></i> Export list <i class="fas fa-chevron-down caret"></i>
+  <!-- MAIN -->
+  <div class="main-area">
+    <header class="topbar" id="topbar">
+      <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open menu">
+        <i class="fas fa-bars"></i>
+      </button>
+      <div class="tb-search">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="search" placeholder="Search transfers, SKUs, locations…" aria-label="Search" id="topSearch">
+      </div>
+      <div class="tb-right">
+        <div class="tb-clock" id="clock">—</div>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+          <i class="fas fa-moon" id="themeIcon"></i>
         </button>
-        <div class="export-menu" id="exportMenu" role="menu">
-          <button class="export-item" data-fmt="xlsx" data-mode="detail" type="button"><i class="fas fa-file-excel"></i> Excel — line detail <small>.xlsx</small></button>
-          <button class="export-item" data-fmt="csv" data-mode="detail" type="button"><i class="fas fa-file-csv"></i> CSV — line detail <small>.csv</small></button>
-          <button class="export-item" data-fmt="csv" data-mode="summary" type="button"><i class="fas fa-file-csv"></i> CSV — summary <small>.csv</small></button>
-          <button class="export-item" data-fmt="json" data-mode="detail" type="button"><i class="fas fa-file-code"></i> JSON — full <small>.json</small></button>
-          <button class="export-item" data-fmt="txt" data-mode="detail" type="button"><i class="fas fa-file-lines"></i> Text — line detail <small>.txt</small></button>
-          <button class="export-item" data-fmt="md" data-mode="detail" type="button"><i class="fas fa-file-markdown"></i> Markdown — line detail <small>.md</small></button>
+        <div class="tb-user">
+          <div class="tb-avatar" id="userAvatar">—</div>
+          <div class="tb-user-meta">
+            <b id="userName">—</b>
+            <span id="userRole">Operations Manager</span>
+          </div>
+        </div>
+        <button class="tb-signout" id="signOutBtn" type="button" aria-label="Sign out" title="Sign out">
+          <i class="fas fa-arrow-right-from-bracket"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h2>Transfer <span>Orders</span></h2>
+          <p>Move stock between locations · auto-numbered · exportable in every format</p>
+        </div>
+        <div class="head-meta">
+          <span class="live-pill"><span class="dot"></span> LIVE</span>
+          <div class="export-wrap" id="exportWrap">
+            <button class="btn-export" id="exportBtn" type="button" aria-haspopup="true" aria-expanded="false">
+              <i class="fas fa-download"></i> Export list <i class="fas fa-chevron-down caret"></i>
+            </button>
+            <div class="export-menu" id="exportMenu" role="menu">
+              <button class="export-item" data-fmt="xlsx" data-mode="detail" type="button"><i class="fas fa-file-excel"></i> Excel — line detail <small>.xlsx</small></button>
+              <button class="export-item" data-fmt="csv" data-mode="detail" type="button"><i class="fas fa-file-csv"></i> CSV — line detail <small>.csv</small></button>
+              <button class="export-item" data-fmt="csv" data-mode="summary" type="button"><i class="fas fa-file-csv"></i> CSV — summary <small>.csv</small></button>
+              <button class="export-item" data-fmt="json" data-mode="detail" type="button"><i class="fas fa-file-code"></i> JSON — full <small>.json</small></button>
+              <button class="export-item" data-fmt="txt" data-mode="detail" type="button"><i class="fas fa-file-lines"></i> Text — line detail <small>.txt</small></button>
+              <button class="export-item" data-fmt="md" data-mode="detail" type="button"><i class="fas fa-file-markdown"></i> Markdown — line detail <small>.md</small></button>
+            </div>
+          </div>
+          <button class="btn-add" id="addBtn" type="button"><i class="fas fa-plus"></i> New transfer</button>
         </div>
       </div>
-      <button class="btn-add" id="addBtn" type="button"><i class="fas fa-plus"></i> New transfer</button>
-    </div>
+
+      <section class="kpis" aria-label="Transfer KPIs">
+        <div class="kpi">
+          <div class="k-top"><span class="k-label">Total Transfers</span><div class="k-ic"><i class="fas fa-right-left"></i></div></div>
+          <div class="k-val" id="kpiTotal">—</div>
+          <div class="k-sub" id="kpiTotalSub">all time</div>
+        </div>
+        <div class="kpi">
+          <div class="k-top"><span class="k-label">In Transit</span><div class="k-ic"><i class="fas fa-truck-fast"></i></div></div>
+          <div class="k-val" id="kpiTransit">—</div>
+          <div class="k-sub" id="kpiTransitSub">moving between locations</div>
+        </div>
+        <div class="kpi">
+          <div class="k-top"><span class="k-label">Units Moved</span><div class="k-ic"><i class="fas fa-boxes-stacked"></i></div></div>
+          <div class="k-val" id="kpiUnits">—</div>
+          <div class="k-sub" id="kpiUnitsSub">received transfers</div>
+        </div>
+        <div class="kpi">
+          <div class="k-top"><span class="k-label">Pending</span><div class="k-ic"><i class="fas fa-hourglass-half"></i></div></div>
+          <div class="k-val" id="kpiPending">—</div>
+          <div class="k-sub" id="kpiPendingSub">draft / requested / approved</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h4><i class="fas fa-list-ul"></i> Transfer Orders</h4>
+          <span class="count" id="listCount">0 orders</span>
+        </div>
+
+        <div class="toolbar" id="toolbar">
+          <label for="filterStatus">Status</label>
+          <select id="filterStatus">
+            <option value="">All</option>
+            <option value="draft">Draft</option>
+            <option value="requested">Requested</option>
+            <option value="approved">Approved</option>
+            <option value="in-transit">In transit</option>
+            <option value="received">Received</option>
+            <option value="rejected">Rejected</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <label for="filterFrom">From</label>
+          <select id="filterFrom"><option value="">Any</option></select>
+          <label for="filterTo">To</label>
+          <select id="filterTo"><option value="">Any</option></select>
+          <label for="filterSearch">Search</label>
+          <input id="filterSearch" type="search" placeholder="number / ref / notes / SKU" style="min-width:160px">
+          <span class="spacer"></span>
+          <button class="tb-reset" id="resetFilters" type="button">Reset</button>
+        </div>
+
+        <div class="totals-strip" id="totalsStrip">
+          <span class="ts-item"><i class="fas fa-list"></i> <b id="tsOrders">0</b> orders</span>
+          <span class="ts-item"><i class="fas fa-layer-group"></i> <b id="tsLines">0</b> lines</span>
+          <span class="ts-item"><i class="fas fa-boxes-stacked"></i> <b id="tsUnits">0</b> units</span>
+        </div>
+
+        <div class="table-wrap" id="tableWrap">
+          <table class="data" id="dataTable">
+            <thead id="dataHead"></thead>
+            <tbody id="dataBody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="emptyState"><i class="fas fa-right-left"></i>No transfer orders yet.<br>Click <b>New transfer</b> to create the first one.</div>
+      </section>
+    </main>
   </div>
-
-  <section class="kpis" aria-label="Transfer KPIs">
-    <div class="kpi">
-      <div class="k-top"><span class="k-label">Total Transfers</span><div class="k-ic"><i class="fas fa-right-left"></i></div></div>
-      <div class="k-val" id="kpiTotal">—</div>
-      <div class="k-sub" id="kpiTotalSub">all time</div>
-    </div>
-    <div class="kpi">
-      <div class="k-top"><span class="k-label">In Transit</span><div class="k-ic"><i class="fas fa-truck-fast"></i></div></div>
-      <div class="k-val" id="kpiTransit">—</div>
-      <div class="k-sub" id="kpiTransitSub">moving between locations</div>
-    </div>
-    <div class="kpi">
-      <div class="k-top"><span class="k-label">Units Moved</span><div class="k-ic"><i class="fas fa-boxes-stacked"></i></div></div>
-      <div class="k-val" id="kpiUnits">—</div>
-      <div class="k-sub" id="kpiUnitsSub">received transfers</div>
-    </div>
-    <div class="kpi">
-      <div class="k-top"><span class="k-label">Pending</span><div class="k-ic"><i class="fas fa-hourglass-half"></i></div></div>
-      <div class="k-val" id="kpiPending">—</div>
-      <div class="k-sub" id="kpiPendingSub">draft / requested / approved</div>
-    </div>
-  </section>
-
-  <section class="panel">
-    <div class="panel-head">
-      <h4><i class="fas fa-list-ul"></i> Transfer Orders</h4>
-      <span class="count" id="listCount">0 orders</span>
-    </div>
-
-    <div class="toolbar" id="toolbar">
-      <label for="filterStatus">Status</label>
-      <select id="filterStatus">
-        <option value="">All</option>
-        <option value="draft">Draft</option>
-        <option value="requested">Requested</option>
-        <option value="approved">Approved</option>
-        <option value="in-transit">In transit</option>
-        <option value="received">Received</option>
-        <option value="rejected">Rejected</option>
-        <option value="cancelled">Cancelled</option>
-      </select>
-      <label for="filterFrom">From</label>
-      <select id="filterFrom"><option value="">Any</option></select>
-      <label for="filterTo">To</label>
-      <select id="filterTo"><option value="">Any</option></select>
-      <label for="filterSearch">Search</label>
-      <input id="filterSearch" type="search" placeholder="number / ref / notes / SKU" style="min-width:180px">
-      <span class="spacer"></span>
-      <button class="tb-reset" id="resetFilters" type="button">Reset</button>
-    </div>
-
-    <div class="totals-strip" id="totalsStrip">
-      <span class="ts-item"><i class="fas fa-list"></i> <b id="tsOrders">0</b> orders</span>
-      <span class="ts-item"><i class="fas fa-layer-group"></i> <b id="tsLines">0</b> lines</span>
-      <span class="ts-item"><i class="fas fa-boxes-stacked"></i> <b id="tsUnits">0</b> units</span>
-    </div>
-
-    <div class="table-wrap" id="tableWrap">
-      <table class="data" id="dataTable">
-        <thead id="dataHead"></thead>
-        <tbody id="dataBody"></tbody>
-      </table>
-    </div>
-    <div class="empty" id="emptyState"><i class="fas fa-right-left"></i>No transfer orders yet.<br>Click <b>New transfer</b> to create the first one.</div>
-  </section>
-</main>
+</div>
 
 <!-- ============ NEW TRANSFER MODAL ============ -->
 <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
@@ -877,9 +592,7 @@
       <h3 id="modalTitle">New <span>transfer</span></h3>
       <button class="modal-close" id="modalClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
     </div>
-
     <div class="m-error" id="modalError"></div>
-
     <form id="transferForm" novalidate>
       <div class="m-grid three">
         <div class="m-field">
@@ -899,7 +612,6 @@
           </select>
         </div>
       </div>
-
       <div class="m-grid">
         <div class="m-field">
           <label for="fReference">External reference (optional)</label>
@@ -914,12 +626,10 @@
           </select>
         </div>
       </div>
-
       <div class="m-field full" style="margin-bottom:14px">
         <label for="fNotes">Notes</label>
         <textarea class="m-input" id="fNotes" rows="2" placeholder="Reason for transfer, handling instructions…"></textarea>
       </div>
-
       <div class="lines-wrap">
         <div class="lines-head">
           <h5>Transfer lines</h5>
@@ -939,7 +649,6 @@
         </table>
         <div class="lines-empty" id="linesEmpty">No lines yet — click <b>Add line</b>.</div>
       </div>
-
       <div class="m-foot">
         <button type="button" class="m-btn" id="modalCancel">Cancel</button>
         <button type="button" class="m-btn" id="modalDraft"><i class="fas fa-floppy-disk"></i> Save draft</button>
@@ -1009,6 +718,7 @@
 </aside>
 
 <div class="overview-toast" id="overviewToast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
 import {
@@ -1042,38 +752,19 @@ let editingKey = null;
 let pendingLines = [];
 let numberCounterCache = {};
 
-/* overview state */
 let overviewKey = null;
 let overviewAuditItems = [];
 let overviewAuditUnsub = null;
 
-/* ---- sync state: guards against repeated writes & loops ---- */
 let syncingApprovals = false;
-const syncedDecisionCache = new Set(); // "transferKey:decision"
+const syncedDecisionCache = new Set();
 
-/* export customization (persisted) */
 const EXPORT_PREFS_KEY = 'jasiri.transfer.overview.exportPrefs';
 const DEFAULT_EXPORT_PREFS = {
-  sections: {
-    letterhead: true,
-    meta: true,
-    route: true,
-    lines: true,
-    totals: true,
-    notes: true,
-    timeline: true,
-    signature: true,
-    footer: true
-  },
-  columns: {
-    sku: true,
-    name: true,
-    qty: true,
-    unit: true
-  }
+  sections: { letterhead: true, meta: true, route: true, lines: true, totals: true, notes: true, timeline: true, signature: true, footer: true },
+  columns: { sku: true, name: true, qty: true, unit: true }
 };
 let exportPrefs = loadExportPrefs();
-
 function loadExportPrefs(){
   try {
     const raw = localStorage.getItem(EXPORT_PREFS_KEY);
@@ -1089,16 +780,10 @@ function loadExportPrefs(){
     return out;
   } catch(e){ return JSON.parse(JSON.stringify(DEFAULT_EXPORT_PREFS)); }
 }
-function saveExportPrefs(){
-  try { localStorage.setItem(EXPORT_PREFS_KEY, JSON.stringify(exportPrefs)); } catch(e){}
-}
+function saveExportPrefs(){ try { localStorage.setItem(EXPORT_PREFS_KEY, JSON.stringify(exportPrefs)); } catch(e){} }
 
-/* ============ CANONICAL LOCATIONS (FALLBACK) ============ */
 const CANONICAL_LOCATIONS = ['nairobi','mombasa','kisumu','eldoret','unassigned'];
-function titleCase(s){
-  s = String(s || '');
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
+function titleCase(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
 function locationLabel(key){
   if (!key) return '—';
   const k = String(key).toLowerCase();
@@ -1107,7 +792,6 @@ function locationLabel(key){
   return titleCase(key);
 }
 
-/* ============ COLUMNS ============ */
 const COLUMNS = [
   { key: 'number',     label: 'Number',   sortable: true },
   { key: 'status',     label: 'Status',   sortable: true },
@@ -1120,14 +804,134 @@ const COLUMNS = [
   { key: 'createdByEmail', label: 'By',   sortable: false }
 ];
 
+/* ===== THEME + SHELL ===== */
+(function initTheme(){
+  const html = document.documentElement;
+  let saved = null;
+  try { saved = localStorage.getItem('jasiri-theme'); } catch(e){}
+  if (saved === 'light' || saved === 'dark'){ html.setAttribute('data-theme', saved); }
+  else {
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    html.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+  }
+  function updateIcon(theme){
+    const icon = document.getElementById('themeIcon');
+    if (icon) icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+  }
+  updateIcon(html.getAttribute('data-theme'));
+  const toggle = document.getElementById('themeToggle');
+  if (toggle){
+    toggle.addEventListener('click', () => {
+      const cur = html.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      updateIcon(next);
+      try { localStorage.setItem('jasiri-theme', next); } catch(e){}
+    });
+  }
+})();
+
+(function initClock(){
+  const el = document.getElementById('clock');
+  if (!el) return;
+  function tick(){
+    const d = new Date();
+    el.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2,'0')).join(':');
+  }
+  tick(); setInterval(tick, 1000);
+})();
+
+(function initSidebar(){
+  const sidebar = document.getElementById('sidebar');
+  const toggle = document.getElementById('sidebarToggle');
+  const mobileBtn = document.getElementById('mobileMenuBtn');
+  if (!sidebar) return;
+  const isMobile = () => window.innerWidth <= 900;
+  if (toggle){
+    toggle.addEventListener('click', () => {
+      if (isMobile()) sidebar.classList.toggle('mobile-open');
+      else sidebar.classList.toggle('collapsed');
+    });
+  }
+  if (mobileBtn){
+    mobileBtn.addEventListener('click', () => sidebar.classList.toggle('mobile-open'));
+  }
+  window.addEventListener('resize', () => { if (!isMobile()) sidebar.classList.remove('mobile-open'); });
+})();
+
+(function renderSidebarNav(){
+  const nav = document.getElementById('sidebarNav');
+  if (!nav) return;
+  const groups = [
+    { title:'Operations', items:[
+      { href:'dashboard.html', label:'Dashboard', icon:'fa-gauge-high' },
+      { href:'efh.html', label:'Finance Hub', icon:'fa-coins' },
+      { href:'esh.html', label:'Sales Hub', icon:'fa-chart-line' },
+      { href:'eph.html', label:'Procurement Hub', icon:'fa-cart-shopping' },
+      { href:'erh.html', label:'Resource Hub', icon:'fa-warehouse' },
+      { href:'prh.html', label:'Production Hub', icon:'fa-industry' },
+      { href:'elh.html', label:'Logistics Hub', icon:'fa-truck-fast' },
+      { href:'emh.html', label:'Management Hub', icon:'fa-user-tie' }
+    ]},
+    { title:'Administration', items:[
+      { href:'users.html', label:'User Management', icon:'fa-users-gear' },
+      { href:'roles.html', label:'Roles & Permissions', icon:'fa-shield-halved' },
+      { href:'audit.html', label:'Audit Logs', icon:'fa-clipboard-list' },
+      { href:'settings.html', label:'System Settings', icon:'fa-gear' }
+    ]},
+    { title:'Workspaces', items:[
+      { href:'project-management.html', label:'Project Management', icon:'fa-diagram-project' },
+      { href:'intranet.html', label:'Intranet', icon:'fa-building-user' },
+      { href:'operations-analytics.html', label:'Analytics', icon:'fa-chart-column' },
+      { href:'downloads-uploads.html', label:'Downloads & Uploads', icon:'fa-cloud-arrow-down' }
+    ]},
+    { title:'Resources', items:[
+      { href:'transfer-orders.html', label:'Transfer Orders', icon:'fa-right-left', active:true },
+      { href:'invoice-management.html', label:'Invoice Management', icon:'fa-file-invoice-dollar' },
+      { href:'shipment-overview.html', label:'Shipment Overview', icon:'fa-truck-ramp-box' },
+      { href:'product-information-management.html', label:'Product Info Mgmt', icon:'fa-barcode' },
+      { href:'purchase-orders.html', label:'Purchase Orders', icon:'fa-file-signature' },
+      { href:'warehouse-management.html', label:'Warehouse Mgmt', icon:'fa-warehouse' },
+      { href:'stores.html', label:'Stores', icon:'fa-store' }
+    ]}
+  ];
+  let html = '';
+  groups.forEach(g => {
+    html += `<div class="nav-group"><div class="nav-group-title">${g.title}</div>`;
+    g.items.forEach(it => {
+      html += `<a class="nav-item ${it.active ? 'active' : ''}" href="${it.href}">
+        <i class="fas ${it.icon}"></i>
+        <span class="nav-label">${it.label}</span>
+      </a>`;
+    });
+    html += '</div>';
+  });
+  nav.innerHTML = html;
+})();
+
+(function initUserChrome(){
+  const av = document.getElementById('userAvatar');
+  const nm = document.getElementById('userName');
+  const so = document.getElementById('signOutBtn');
+  if (so){
+    so.addEventListener('click', async () => { try { await doSignOut(); } catch(e){} });
+  }
+  window.__setTopUser = (user, role) => {
+    if (!user) return;
+    const displayName = user.displayName || (user.email || '').split('@')[0] || 'User';
+    if (nm) nm.textContent = displayName;
+    if (av) av.textContent = initialsFrom(user.displayName, user.email);
+    const roleEl = document.getElementById('userRole');
+    if (roleEl) roleEl.textContent = role === 'admin' ? 'Administrator' : 'Operations Manager';
+  };
+})();
+
 /* ============================================================
    BOOT
    ============================================================ */
 window.__jasiriReady = false;
-
 attachStaticListeners();
 mountConstellation('constellation');
-buildTopbar(null, 'operations');
 
 subscribe(TRANSFERS_PATH, items => {
   transfers = items.map(t => Object.assign({}, t, {
@@ -1141,7 +945,6 @@ subscribe(TRANSFERS_PATH, items => {
   recompute();
 });
 
-/* ---- LOCATIONS FROM FIREBASE (source of truth) ---- */
 subscribe(PATHS.locations, items => {
   dbLocations = items
     .filter(l => l && (l.name || l._key))
@@ -1173,118 +976,67 @@ subscribe(PATHS.inventory, items => {
   if (pendingLines.length) renderLinesEditor();
 });
 
-/* ---- APPROVALS: bridge decisions back onto transfer records ---- */
 subscribe(PATHS.approvals, items => {
-  approvals = items.map(a => Object.assign({}, a, {
-    status: (a.status || 'pending').toLowerCase()
-  }));
+  approvals = items.map(a => Object.assign({}, a, { status: (a.status || 'pending').toLowerCase() }));
   syncApprovalDecisionsToTransfers();
 });
 
-/* ============================================================
-   APPROVAL → TRANSFER SYNC BRIDGE
-   ============================================================ */
 async function syncApprovalDecisionsToTransfers(){
   if (syncingApprovals) return;
   if (!transfers.length || !approvals.length) return;
-
   syncingApprovals = true;
   try {
     for (const a of approvals){
       const s = (a.status || '').toLowerCase();
       if (s !== 'approved' && s !== 'rejected') continue;
-
       let t = null;
       if (a.transferKey) t = transfers.find(x => x._key === a.transferKey);
       if (!t && a.reference) t = transfers.find(x => x.number === a.reference);
-      if (!t){
-        if (a.reference && String(a.reference).indexOf('TRF-') === 0){
-          console.warn('[sync] approval ' + (a._key || '') + ' has no matching transfer for', a.reference);
-        }
-        continue;
-      }
-
+      if (!t) continue;
       if (t.status !== 'requested') continue;
-
       const cacheKey = t._key + ':' + s;
       if (syncedDecisionCache.has(cacheKey)) continue;
       syncedDecisionCache.add(cacheKey);
-
       try {
         await update(ref(db, TRANSFERS_PATH + '/' + t._key), {
-          status: s,
-          decidedAt: Date.now(),
+          status: s, decidedAt: Date.now(),
           decidedBy: a.decidedBy || a.decidedByEmail || null,
           approvalKey: a._key || null
         });
-        await addAudit({
-          module: 'erh',
-          action: 'transfer.' + s,
-          detail: t.number + ' ' + s + ' via approval',
-          reference: t.number
-        });
+        await addAudit({ module: 'erh', action: 'transfer.' + s, detail: t.number + ' ' + s + ' via approval', reference: t.number });
         toast('Transfer ' + t.number + ' ' + s);
-      } catch(e){
-        console.warn('[sync] failed to write decision to transfer', t.number, e);
-        syncedDecisionCache.delete(cacheKey);
-      }
+      } catch(e){ syncedDecisionCache.delete(cacheKey); }
     }
-  } finally {
-    syncingApprovals = false;
-  }
+  } finally { syncingApprovals = false; }
 }
 
-/* ============ LOCATION LIST BUILDER ============ */
 function rebuildLocationList(){
   const seen = new Set();
   const ordered = [];
-
-  dbLocations.forEach(l => {
-    if (!l._key || seen.has(l._key)) return;
-    seen.add(l._key);
-    ordered.push({ _key: l._key, name: l.name, status: l.status || 'online' });
-  });
-
-  CANONICAL_LOCATIONS.forEach(k => {
-    if (seen.has(k)) return;
-    seen.add(k);
-    ordered.push({ _key: k, name: locationLabel(k), status: 'online' });
-  });
-
+  dbLocations.forEach(l => { if (!l._key || seen.has(l._key)) return; seen.add(l._key); ordered.push({ _key: l._key, name: l.name, status: l.status || 'online' }); });
+  CANONICAL_LOCATIONS.forEach(k => { if (seen.has(k)) return; seen.add(k); ordered.push({ _key: k, name: locationLabel(k), status: 'online' }); });
   const found = [];
-  inventory.forEach(it => {
-    const k = (it.location || '').toLowerCase();
-    if (k && !seen.has(k)){ seen.add(k); found.push(k); }
-  });
+  inventory.forEach(it => { const k = (it.location || '').toLowerCase(); if (k && !seen.has(k)){ seen.add(k); found.push(k); } });
   found.sort();
-  found.forEach(k => {
-    ordered.push({ _key: k, name: locationLabel(k), status: 'online' });
-  });
-
+  found.forEach(k => ordered.push({ _key: k, name: locationLabel(k), status: 'online' }));
   locations = ordered;
 }
 
-/* ============================================================
-   AUTH
-   ============================================================ */
+/* ===== AUTH ===== */
 let authResolved = false;
 function onUserReady(user, role){
   if (authResolved) return;
   authResolved = true;
   currentUserObj = user || null;
   currentRole = role || 'operations';
-  buildTopbar(user, currentRole);
+  if (window.__setTopUser) window.__setTopUser(user, currentRole);
   window.__jasiriReady = true;
   try { document.documentElement.dataset.auth = 'ready'; } catch(e){}
 }
-try {
-  requireAuth((user, role) => onUserReady(user, role));
-} catch(e){
-  console.warn('[transfer] requireAuth threw, falling back', e);
-}
+try { requireAuth((user, role) => onUserReady(user, role)); }
+catch(e){ console.warn('[transfer] requireAuth threw, falling back', e); }
 setTimeout(() => {
   if (authResolved) return;
-  console.warn('[transfer] requireAuth did not fire in time — using direct listener');
   onAuthStateChanged(auth, async user => {
     if (authResolved) return;
     if (!user){ window.location.replace('index.html'); return; }
@@ -1301,48 +1053,7 @@ setTimeout(() => {
   });
 }, 3000);
 
-/* ============ TOPBAR ============ */
-function buildTopbar(user, role){
-  const nav = document.getElementById('tbNav');
-  if (nav){
-    const order = ['efh','esh','eph','erh','prh','elh','emh'];
-    nav.innerHTML = order.map(code => {
-      const m = MODULES[code];
-      if (!m) return '';
-      const active = code === 'erh';
-      return '<a class="tb-nav-link ' + (active ? 'active' : '') + '" href="' + m.href + '" title="' + escapeHtml(m.name) + '">' +
-        '<i class="fas ' + m.icon + '"></i><span>' + escapeHtml(m.code) + '</span></a>';
-    }).join('');
-  }
-  const name = (user && (user.displayName || (user.email || '').split('@')[0])) || 'Signing in…';
-  const email = (user && user.email) || '';
-  const initials = user ? initialsFrom(name, email) : '…';
-  const nameEl = document.getElementById('tbName');
-  const roleEl = document.getElementById('tbRole');
-  const avEl = document.getElementById('tbAvatar');
-  if (nameEl) nameEl.textContent = name;
-  if (roleEl) roleEl.textContent = role === 'admin' ? 'Administrator' : (user ? 'Operations Manager' : '—');
-  if (avEl) avEl.textContent = initials;
-
-  const out = document.getElementById('tbSignout');
-  if (out && !out.dataset.wired){
-    out.dataset.wired = '1';
-    addListener(out, 'click', doSignOut);
-  }
-  const clock = document.getElementById('tbClock');
-  if (clock && !clock.dataset.wired){
-    clock.dataset.wired = '1';
-    const tick = () => {
-      const d = new Date();
-      clock.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
-        .map(n => String(n).padStart(2,'0')).join(':');
-    };
-    tick();
-    setInterval(tick, 1000);
-  }
-}
-
-/* ============ HELPERS ============ */
+/* ===== HELPERS ===== */
 function normalizeLines(lines){
   if (!lines) return [];
   const arr = Array.isArray(lines) ? lines : Object.values(lines);
@@ -1357,7 +1068,6 @@ function lineCount(t){ return (t.lines || []).length; }
 function totalQty(t){ return (t.lines || []).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
 function setText(id, v){ const el = document.getElementById(id); if (el) el.textContent = String(v); }
 
-/* ============ PRODUCT LOOKUP ============ */
 function findInventoryBySku(sku){
   const k = String(sku || '').trim().toLowerCase();
   if (!k) return null;
@@ -1376,7 +1086,6 @@ function availableAtSource(locKey, sku){
   return it ? Number(it.quantity) || 0 : 0;
 }
 
-/* ============ AUTO NUMBER ============ */
 function dateStamp(d){
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -1412,14 +1121,12 @@ async function generateTransferNumber(){
   return prefix + next;
 }
 
-/* ============ RECOMPUTE ============ */
 function recompute(){
   const total = transfers.length;
   const inTransit = transfers.filter(t => t.status === 'in-transit').length;
   const pending = transfers.filter(t => ['draft','requested','approved'].includes(t.status)).length;
   const received = transfers.filter(t => t.status === 'received');
   const unitsMoved = received.reduce((s, t) => s + totalQty(t), 0);
-
   setText('kpiTotal', total);
   setText('kpiTotalSub', total ? 'across all locations' : 'no transfers yet');
   setText('kpiTransit', inTransit);
@@ -1428,16 +1135,13 @@ function recompute(){
   setText('kpiUnitsSub', received.length ? 'from ' + received.length + ' received order' + (received.length === 1 ? '' : 's') : 'received transfers');
   setText('kpiPending', pending);
   setText('kpiPendingSub', pending ? 'draft / requested / approved' : 'nothing pending');
-
   renderTable();
-
   if (overviewKey && document.getElementById('overviewStage').classList.contains('open')){
     const t = transfers.find(x => x._key === overviewKey);
     if (t) renderOverview(t);
   }
 }
 
-/* ============ FILTERS / SORT ============ */
 function applyFilters(list){
   const q = (filters.q || '').toLowerCase().trim();
   return list.filter(t => {
@@ -1445,10 +1149,7 @@ function applyFilters(list){
     if (filters.from && (t.from || '') !== filters.from) return false;
     if (filters.to && (t.to || '') !== filters.to) return false;
     if (q){
-      const hay = [
-        t.number, t.reference, t.notes,
-        ...(t.lines || []).map(l => l.sku + ' ' + l.name)
-      ].filter(Boolean).join(' ').toLowerCase();
+      const hay = [t.number, t.reference, t.notes, ...(t.lines || []).map(l => l.sku + ' ' + l.name)].filter(Boolean).join(' ').toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
     return true;
@@ -1466,13 +1167,11 @@ function sortList(list, s){
       case 'priority':  return String(a.priority || '').localeCompare(String(b.priority || '')) * dir;
       case 'status':    return String(a.status || '').localeCompare(String(b.status || '')) * dir;
       case 'number':    return String(a.number || '').localeCompare(String(b.number || '')) * dir;
-      default:
-        return String(a[s.col] == null ? '' : a[s.col]).localeCompare(String(b[s.col] == null ? '' : b[s.col])) * dir;
+      default: return String(a[s.col] == null ? '' : a[s.col]).localeCompare(String(b[s.col] == null ? '' : b[s.col])) * dir;
     }
   });
 }
 
-/* ============ RENDER TABLE ============ */
 function renderTable(){
   const head = document.getElementById('dataHead');
   const body = document.getElementById('dataBody');
@@ -1483,11 +1182,9 @@ function renderTable(){
 
   const filtered = applyFilters(transfers);
   const sorted = sortList(filtered, sort);
-
   setText('tsOrders', filtered.length);
   setText('tsLines', filtered.reduce((s, t) => s + lineCount(t), 0));
   setText('tsUnits', filtered.reduce((s, t) => s + totalQty(t), 0));
-
   if (countEl) countEl.textContent = filtered.length + ' order' + (filtered.length === 1 ? '' : 's');
 
   if (!sorted.length){
@@ -1513,7 +1210,7 @@ function renderTable(){
   body.innerHTML = sorted.map(t => {
     const key = escapeHtml(t._key || '');
     return '<tr data-key="' + key + '" style="cursor:pointer">' +
-      '<td><b style="font-family:ui-monospace,monospace;color:var(--teal);font-size:11px;letter-spacing:.4px">' + escapeHtml(t.number || '—') + '</b></td>' +
+      '<td><b style="font-family:var(--font-mono);color:var(--accent-primary);font-size:11px;letter-spacing:.4px">' + escapeHtml(t.number || '—') + '</b></td>' +
       '<td>' + statusBadge(t.status) + '</td>' +
       '<td><span class="loc-pill"><i class="fas fa-location-dot"></i>' + escapeHtml(t.fromName || '—') + '</span></td>' +
       '<td><span class="loc-pill"><i class="fas fa-location-dot"></i>' + escapeHtml(t.toName || '—') + '</span></td>' +
@@ -1530,7 +1227,6 @@ function renderTable(){
   }).join('');
 }
 
-/* ============ BADGES ============ */
 function statusBadge(status){
   const s = (status || 'draft').toLowerCase();
   const cls = s.replace(/\s+/g, '-');
@@ -1538,41 +1234,20 @@ function statusBadge(status){
 }
 function priorityBadge(p){
   p = (p || 'normal').toLowerCase();
-  const colors = { urgent: '#ff8c8c', high: '#f5b942', normal: 'rgba(244,241,234,.6)' };
+  const colors = { urgent: 'var(--error)', high: 'var(--warning)', normal: 'var(--text-tertiary)' };
   return '<span style="font-size:10px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:' + (colors[p] || colors.normal) + '">' + escapeHtml(p) + '</span>';
 }
 
-/* ============ LOCATION SELECTS ============ */
 function refreshLocationSelects(){
   const fromSel = document.getElementById('fFrom');
   const toSel = document.getElementById('fTo');
   const filterFrom = document.getElementById('filterFrom');
   const filterTo = document.getElementById('filterTo');
-
-  const opts = locations.map(l =>
-    '<option value="' + escapeHtml(l._key) + '">' + escapeHtml(l.name) + '</option>'
-  ).join('');
-
-  if (fromSel){
-    const cur = fromSel.value;
-    fromSel.innerHTML = '<option value="">Select…</option>' + opts;
-    if (cur) fromSel.value = cur;
-  }
-  if (toSel){
-    const cur = toSel.value;
-    toSel.innerHTML = '<option value="">Select…</option>' + opts;
-    if (cur) toSel.value = cur;
-  }
-  if (filterFrom){
-    const cur = filterFrom.value;
-    filterFrom.innerHTML = '<option value="">Any</option>' + opts;
-    if (cur) filterFrom.value = cur;
-  }
-  if (filterTo){
-    const cur = filterTo.value;
-    filterTo.innerHTML = '<option value="">Any</option>' + opts;
-    if (cur) filterTo.value = cur;
-  }
+  const opts = locations.map(l => '<option value="' + escapeHtml(l._key) + '">' + escapeHtml(l.name) + '</option>').join('');
+  if (fromSel){ const cur = fromSel.value; fromSel.innerHTML = '<option value="">Select…</option>' + opts; if (cur) fromSel.value = cur; }
+  if (toSel){ const cur = toSel.value; toSel.innerHTML = '<option value="">Select…</option>' + opts; if (cur) toSel.value = cur; }
+  if (filterFrom){ const cur = filterFrom.value; filterFrom.innerHTML = '<option value="">Any</option>' + opts; if (cur) filterFrom.value = cur; }
+  if (filterTo){ const cur = filterTo.value; filterTo.innerHTML = '<option value="">Any</option>' + opts; if (cur) filterTo.value = cur; }
 }
 function locationName(key){
   if (!key) return '—';
@@ -1585,7 +1260,6 @@ function locationStatus(key){
   return l ? (l.status || 'online') : '';
 }
 
-/* ============ STATIC LISTENERS ============ */
 function attachStaticListeners(){
   if (window.__transferListenersAttached) return;
   window.__transferListenersAttached = true;
@@ -1605,12 +1279,7 @@ function attachStaticListeners(){
   if (dataBody){
     addListener(dataBody, 'click', e => {
       const ovBtn = e.target.closest('[data-overview]');
-      if (ovBtn){
-        e.stopPropagation();
-        const t = transfers.find(x => x._key === ovBtn.dataset.overview);
-        if (t) openOverview(t);
-        return;
-      }
+      if (ovBtn){ e.stopPropagation(); const t = transfers.find(x => x._key === ovBtn.dataset.overview); if (t) openOverview(t); return; }
       const row = e.target.closest('tr[data-key]');
       if (!row) return;
       const t = transfers.find(x => x._key === row.dataset.key);
@@ -1618,59 +1287,33 @@ function attachStaticListeners(){
     });
   }
 
-  const fs = document.getElementById('filterStatus');
-  if (fs) addListener(fs, 'change', e => { filters.status = e.target.value || ''; renderTable(); });
-  const ff = document.getElementById('filterFrom');
-  if (ff) addListener(ff, 'change', e => { filters.from = e.target.value || ''; renderTable(); });
-  const ft = document.getElementById('filterTo');
-  if (ft) addListener(ft, 'change', e => { filters.to = e.target.value || ''; renderTable(); });
-  const fq = document.getElementById('filterSearch');
-  if (fq) addListener(fq, 'input', e => { filters.q = e.target.value || ''; renderTable(); });
-
+  const fs = document.getElementById('filterStatus'); if (fs) addListener(fs, 'change', e => { filters.status = e.target.value || ''; renderTable(); });
+  const ff = document.getElementById('filterFrom'); if (ff) addListener(ff, 'change', e => { filters.from = e.target.value || ''; renderTable(); });
+  const ft = document.getElementById('filterTo'); if (ft) addListener(ft, 'change', e => { filters.to = e.target.value || ''; renderTable(); });
+  const fq = document.getElementById('filterSearch'); if (fq) addListener(fq, 'input', e => { filters.q = e.target.value || ''; renderTable(); });
   const resetBtn = document.getElementById('resetFilters');
   if (resetBtn) addListener(resetBtn, 'click', () => {
-    filters = { status: '', from: '', to: '', q: '' };
+    filters = { status:'', from:'', to:'', q:'' };
     ['filterStatus','filterFrom','filterTo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     const s = document.getElementById('filterSearch'); if (s) s.value = '';
     renderTable();
   });
 
-  const addBtn = document.getElementById('addBtn');
-  if (addBtn) addListener(addBtn, 'click', () => openModal(null));
+  const addBtn = document.getElementById('addBtn'); if (addBtn) addListener(addBtn, 'click', () => openModal(null));
 
-  /* list export menu */
   const exportWrap = document.getElementById('exportWrap');
   const exportBtn = document.getElementById('exportBtn');
   const exportMenu = document.getElementById('exportMenu');
-
-  function closeExport(){
-    if (!exportWrap) return;
-    exportWrap.classList.remove('open');
-    if (exportBtn) exportBtn.setAttribute('aria-expanded', 'false');
-  }
-  function toggleExport(){
-    if (!exportWrap) return;
-    const open = exportWrap.classList.toggle('open');
-    if (exportBtn) exportBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
-  if (exportBtn){
-    addListener(exportBtn, 'click', e => { e.preventDefault(); e.stopPropagation(); toggleExport(); });
-  }
-  document.addEventListener('click', e => {
-    if (exportWrap && !exportWrap.contains(e.target)) closeExport();
-  }, true);
-  if (exportMenu){
-    addListener(exportMenu, 'click', e => {
-      const item = e.target.closest('.export-item');
-      if (!item) return;
-      e.stopPropagation();
-      closeExport();
-      doExport(item.dataset.fmt, item.dataset.mode || 'detail');
-    });
-  }
+  function closeExport(){ if (!exportWrap) return; exportWrap.classList.remove('open'); if (exportBtn) exportBtn.setAttribute('aria-expanded', 'false'); }
+  function toggleExport(){ if (!exportWrap) return; const open = exportWrap.classList.toggle('open'); if (exportBtn) exportBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  if (exportBtn) addListener(exportBtn, 'click', e => { e.preventDefault(); e.stopPropagation(); toggleExport(); });
+  document.addEventListener('click', e => { if (exportWrap && !exportWrap.contains(e.target)) closeExport(); }, true);
+  if (exportMenu) addListener(exportMenu, 'click', e => {
+    const item = e.target.closest('.export-item'); if (!item) return;
+    e.stopPropagation(); closeExport(); doExport(item.dataset.fmt, item.dataset.mode || 'detail');
+  });
   addListener(document, 'keydown', e => { if (e.key === 'Escape') closeExport(); });
 
-  /* overview chrome */
   const ovStage = document.getElementById('overviewStage');
   if (ovStage){
     addListener(document.getElementById('ovClose'), 'click', closeOverview);
@@ -1681,49 +1324,28 @@ function attachStaticListeners(){
         closeOverview();
       }
     });
-
     const ovWrap = document.getElementById('ovExportWrap');
     const ovBtn = document.getElementById('ovExportBtn');
     const ovMenu = document.getElementById('ovExportMenu');
-    function closeOvExport(){
-      if (!ovWrap) return;
-      ovWrap.classList.remove('open');
-      if (ovBtn) ovBtn.setAttribute('aria-expanded', 'false');
-    }
-    function toggleOvExport(){
-      if (!ovWrap) return;
-      const open = ovWrap.classList.toggle('open');
-      if (ovBtn) ovBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
+    function closeOvExport(){ if (!ovWrap) return; ovWrap.classList.remove('open'); if (ovBtn) ovBtn.setAttribute('aria-expanded', 'false'); }
+    function toggleOvExport(){ if (!ovWrap) return; const open = ovWrap.classList.toggle('open'); if (ovBtn) ovBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
     if (ovBtn) addListener(ovBtn, 'click', e => { e.preventDefault(); e.stopPropagation(); toggleOvExport(); });
-    document.addEventListener('click', e => {
-      if (ovWrap && !ovWrap.contains(e.target)) closeOvExport();
-    }, true);
+    document.addEventListener('click', e => { if (ovWrap && !ovWrap.contains(e.target)) closeOvExport(); }, true);
     if (ovMenu) addListener(ovMenu, 'click', e => {
-      const item = e.target.closest('.ov-export-item');
-      if (!item) return;
-      e.stopPropagation();
-      closeOvExport();
-      doOverviewExport(item.dataset.fmt);
+      const item = e.target.closest('.ov-export-item'); if (!item) return;
+      e.stopPropagation(); closeOvExport(); doOverviewExport(item.dataset.fmt);
     });
-
     const cp = document.getElementById('ovCustomPanel');
     addListener(document.getElementById('ovCustomizeBtn'), 'click', () => openCustomPanel());
     addListener(document.getElementById('ovCustomClose'), 'click', () => closeCustomPanel());
     addListener(document.getElementById('ovCustomDone'), 'click', () => closeCustomPanel());
     addListener(document.getElementById('ovCustomReset'), 'click', () => {
-      exportPrefs = JSON.parse(JSON.stringify(DEFAULT_EXPORT_PREFS));
-      saveExportPrefs();
+      exportPrefs = JSON.parse(JSON.stringify(DEFAULT_EXPORT_PREFS)); saveExportPrefs();
       renderCustomPanel();
-      if (overviewKey){
-        const t = transfers.find(x => x._key === overviewKey);
-        if (t) renderOverview(t);
-      }
+      if (overviewKey){ const t = transfers.find(x => x._key === overviewKey); if (t) renderOverview(t); }
     });
     addListener(ovStage, 'click', e => {
-      if (cp && cp.classList.contains('open')){
-        if (e.target === ovStage){ cp.classList.remove('open'); cp.setAttribute('aria-hidden', 'true'); }
-      }
+      if (cp && cp.classList.contains('open')){ if (e.target === ovStage){ cp.classList.remove('open'); cp.setAttribute('aria-hidden', 'true'); } }
     });
   }
 
@@ -1733,12 +1355,10 @@ function attachStaticListeners(){
   const foot = document.getElementById('drawerFoot');
   if (foot){
     addListener(foot, 'click', async e => {
-      const btn = e.target.closest('[data-action]');
-      if (!btn) return;
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
       const action = btn.dataset.action;
       const key = btn.dataset.key;
-      const t = transfers.find(x => x._key === key);
-      if (!t) return;
+      const t = transfers.find(x => x._key === key); if (!t) return;
       btn.disabled = true;
       try {
         if (action === 'edit-draft'){ closeDrawer(); openModal(t); }
@@ -1746,6 +1366,7 @@ function attachStaticListeners(){
         else if (action === 'cancel'){ await cancelTransfer(t, btn); }
         else if (action === 'in-transit'){ await markInTransit(t, btn); }
         else if (action === 'received'){ await markReceived(t, btn); }
+        else if (action === 'overview'){ closeDrawer(); openOverview(t); }
       } catch(err){
         console.warn('[drawer action]', action, err);
         toast('Action failed: ' + ((err && err.code) || 'unknown'));
@@ -1756,22 +1377,10 @@ function attachStaticListeners(){
 }
 
 /* ============================================================
-   EXPORT ENGINE — FULL PRODUCT + LOCATION DETAIL
-   ------------------------------------------------------------
-   Two shapes:
-     • detail  : one row per transfer LINE. Carries every product
-                 attribute (sku, name, category, unit, unitCost,
-                 unitPrice, lineTotal, qty, availability at source)
-                 plus full location records for both endpoints
-                 (key + name + status).
-     • summary : one row per TRANSFER (legacy behaviour, but now
-                 with concatenated SKUs, location keys, and totals).
+   EXPORT ENGINE
    ============================================================ */
-
-/* RFC-4180 quoting + CSV formula-injection neutralisation */
 function csvEscape(v){
   let s = String(v == null ? '' : v);
-  // Neutralise values that Excel would treat as formulas
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
   return s;
@@ -1782,14 +1391,10 @@ function downloadBlob(filename, mime, data){
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = filename;
-    document.body.appendChild(a);
-    a.click();
+    document.body.appendChild(a); a.click();
     setTimeout(() => { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch(e){} }, 500);
   } catch(e){ toast('Export failed'); }
 }
-
-/* -- enriched line view: merge the transfer line with the live
-      inventory record so exports carry full product attributes -- */
 function enrichLine(line, transfer){
   const inv = findInventoryBySku(line.sku);
   const srcKey = (transfer.from || '').toLowerCase();
@@ -1802,11 +1407,8 @@ function enrichLine(line, transfer){
     name: line.name || (inv && inv.name) || '',
     category: (inv && inv.category) || '',
     unit: line.unit || (inv && inv.unit) || 'pcs',
-    qty: qty,
-    unitCost: unitCost,
-    lineCost: +(qty * unitCost).toFixed(2),
-    unitPrice: unitPrice,
-    linePrice: +(qty * unitPrice).toFixed(2),
+    qty, unitCost, lineCost: +(qty * unitCost).toFixed(2),
+    unitPrice, linePrice: +(qty * unitPrice).toFixed(2),
     availableAtSource: srcInv ? (Number(srcInv.quantity) || 0) : 0,
     sourceLocationKey: srcKey || '',
     sourceLocationName: locationName(transfer.from) || '',
@@ -1816,95 +1418,43 @@ function enrichLine(line, transfer){
     destLocationStatus: locationStatus(transfer.to) || ''
   };
 }
-
-/* -- DETAIL export: flat, one row per line -- */
 function detailRows(){
   const filtered = applyFilters(transfers);
   const sorted = sortList(filtered, sort);
-
-  const headers = [
-    'Transfer Number','Transfer Status','Priority',
-    'Reference','Notes',
-    'From Location Key','From Location Name','From Location Status',
-    'To Location Key','To Location Name','To Location Status',
-    'SKU','Product Name','Category','Unit',
-    'Quantity','Unit Cost','Line Cost','Unit Price','Line Value',
-    'Available At Source',
-    'Created At','Created By','Decided At','Decided By'
-  ];
-
+  const headers = ['Transfer Number','Transfer Status','Priority','Reference','Notes','From Location Key','From Location Name','From Location Status','To Location Key','To Location Name','To Location Status','SKU','Product Name','Category','Unit','Quantity','Unit Cost','Line Cost','Unit Price','Line Value','Available At Source','Created At','Created By','Decided At','Decided By'];
   const rows = [headers];
   sorted.forEach(t => {
     const lines = (t.lines || []);
     if (!lines.length){
-      // Still emit a row so the transfer is visible even with no lines
-      rows.push([
-        t.number || '', t.status || '', t.priority || 'normal',
-        t.reference || '', t.notes || '',
-        (t.from || '').toLowerCase(), t.fromName || locationName(t.from) || '', locationStatus(t.from) || '',
-        (t.to || '').toLowerCase(), t.toName || locationName(t.to) || '', locationStatus(t.to) || '',
-        '', '', '', '', '', '', '', '', '', '',
-        t.createdAt ? fmtDateTime(t.createdAt) : '',
-        t.createdByEmail || '',
-        t.decidedAt ? fmtDateTime(t.decidedAt) : '',
-        t.decidedBy || ''
-      ]);
+      rows.push([t.number||'', t.status||'', t.priority||'normal', t.reference||'', t.notes||'', (t.from||'').toLowerCase(), t.fromName||locationName(t.from)||'', locationStatus(t.from)||'', (t.to||'').toLowerCase(), t.toName||locationName(t.to)||'', locationStatus(t.to)||'', '', '', '', '', '', '', '', '', '', '', t.createdAt?fmtDateTime(t.createdAt):'', t.createdByEmail||'', t.decidedAt?fmtDateTime(t.decidedAt):'', t.decidedBy||'']);
       return;
     }
     lines.forEach(l => {
       const e = enrichLine(l, t);
-      rows.push([
-        t.number || '', t.status || '', t.priority || 'normal',
-        t.reference || '', t.notes || '',
-        e.sourceLocationKey, e.sourceLocationName, e.sourceLocationStatus,
-        e.destLocationKey, e.destLocationName, e.destLocationStatus,
-        e.sku, e.name, e.category, e.unit,
-        e.qty, e.unitCost, e.lineCost, e.unitPrice, e.linePrice,
-        e.availableAtSource,
-        t.createdAt ? fmtDateTime(t.createdAt) : '',
-        t.createdByEmail || '',
-        t.decidedAt ? fmtDateTime(t.decidedAt) : '',
-        t.decidedBy || ''
-      ]);
+      rows.push([t.number||'', t.status||'', t.priority||'normal', t.reference||'', t.notes||'', e.sourceLocationKey, e.sourceLocationName, e.sourceLocationStatus, e.destLocationKey, e.destLocationName, e.destLocationStatus, e.sku, e.name, e.category, e.unit, e.qty, e.unitCost, e.lineCost, e.unitPrice, e.linePrice, e.availableAtSource, t.createdAt?fmtDateTime(t.createdAt):'', t.createdByEmail||'', t.decidedAt?fmtDateTime(t.decidedAt):'', t.decidedBy||'']);
     });
   });
   return rows;
 }
-
-/* -- SUMMARY export: one row per transfer (legacy shape) -- */
 function summaryRows(){
   const filtered = applyFilters(transfers);
   const sorted = sortList(filtered, sort);
-  const rows = [[
-    'Number','Status','From Key','From','To Key','To',
-    'Lines','Qty','Priority','Reference','Notes','Created','Created by','SKUs'
-  ]];
+  const rows = [['Number','Status','From Key','From','To Key','To','Lines','Qty','Priority','Reference','Notes','Created','Created by','SKUs']];
   sorted.forEach(t => {
-    rows.push([
-      t.number || '', t.status || '',
-      (t.from || '').toLowerCase(), t.fromName || locationName(t.from) || '',
-      (t.to || '').toLowerCase(), t.toName || locationName(t.to) || '',
-      lineCount(t), totalQty(t), t.priority || 'normal',
-      t.reference || '', t.notes || '',
-      t.createdAt ? fmtDateTime(t.createdAt) : '',
-      t.createdByEmail || '',
-      (t.lines || []).map(l => l.sku + '×' + l.qty).join('; ')
-    ]);
+    rows.push([t.number||'', t.status||'', (t.from||'').toLowerCase(), t.fromName||locationName(t.from)||'', (t.to||'').toLowerCase(), t.toName||locationName(t.to)||'', lineCount(t), totalQty(t), t.priority||'normal', t.reference||'', t.notes||'', t.createdAt?fmtDateTime(t.createdAt):'', t.createdByEmail||'', (t.lines||[]).map(l => l.sku+'×'+l.qty).join('; ')]);
   });
   return rows;
 }
-
 function doExport(fmt, mode){
   mode = mode || 'detail';
   const rows = (mode === 'summary') ? summaryRows() : detailRows();
   const stamp = dateStamp(new Date());
-
   if (fmt === 'csv'){
     const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
     downloadBlob(`transfer-orders-${mode}-${stamp}.csv`, 'text/csv;charset=utf-8', '\uFEFF' + csv);
     toast('Exported CSV (' + mode + ')');
   } else if (fmt === 'txt'){
-    const tsv = rows.map(r => r.map(v => String(v).replace(/\t/g, ' ').replace(/\n/g, ' ')).join('\t')).join('\n');
+    const tsv = rows.map(r => r.map(v => String(v).replace(/\t/g,' ').replace(/\n/g,' ')).join('\t')).join('\n');
     downloadBlob(`transfer-orders-${mode}-${stamp}.txt`, 'text/plain;charset=utf-8', tsv);
     toast('Exported TXT');
   } else if (fmt === 'json'){
@@ -1912,32 +1462,13 @@ function doExport(fmt, mode){
     const sorted = sortList(filtered, sort);
     let payload;
     if (mode === 'summary'){
-      payload = sorted.map(t => ({
-        number: t.number, status: t.status,
-        from: t.from, fromName: t.fromName, to: t.to, toName: t.toName,
-        priority: t.priority, reference: t.reference, notes: t.notes,
-        lines: t.lines, totalQty: totalQty(t), lineCount: lineCount(t),
-        createdAt: t.createdAt, createdByEmail: t.createdByEmail
-      }));
+      payload = sorted.map(t => ({ number:t.number, status:t.status, from:t.from, fromName:t.fromName, to:t.to, toName:t.toName, priority:t.priority, reference:t.reference, notes:t.notes, lines:t.lines, totalQty:totalQty(t), lineCount:lineCount(t), createdAt:t.createdAt, createdByEmail:t.createdByEmail }));
     } else {
       payload = [];
       sorted.forEach(t => {
         (t.lines && t.lines.length ? t.lines : [null]).forEach(l => {
-          const e = l ? enrichLine(l, t) : {
-            sku:'',name:'',category:'',unit:'',qty:0,unitCost:0,lineCost:0,unitPrice:0,linePrice:0,
-            availableAtSource:0,
-            sourceLocationKey:(t.from||'').toLowerCase(),
-            sourceLocationName:t.fromName||locationName(t.from)||'',
-            sourceLocationStatus:locationStatus(t.from)||'',
-            destLocationKey:(t.to||'').toLowerCase(),
-            destLocationName:t.toName||locationName(t.to)||'',
-            destLocationStatus:locationStatus(t.to)||''
-          };
-          payload.push(Object.assign({
-            transferNumber: t.number, transferStatus: t.status, priority: t.priority,
-            reference: t.reference || '', notes: t.notes || '',
-            createdByEmail: t.createdByEmail || '', createdAt: t.createdAt
-          }, e));
+          const e = l ? enrichLine(l, t) : { sku:'',name:'',category:'',unit:'',qty:0,unitCost:0,lineCost:0,unitPrice:0,linePrice:0,availableAtSource:0,sourceLocationKey:(t.from||'').toLowerCase(),sourceLocationName:t.fromName||locationName(t.from)||'',sourceLocationStatus:locationStatus(t.from)||'',destLocationKey:(t.to||'').toLowerCase(),destLocationName:t.toName||locationName(t.to)||'',destLocationStatus:locationStatus(t.to)||'' };
+          payload.push(Object.assign({ transferNumber:t.number, transferStatus:t.status, priority:t.priority, reference:t.reference||'', notes:t.notes||'', createdByEmail:t.createdByEmail||'', createdAt:t.createdAt }, e));
         });
       });
     }
@@ -1947,14 +1478,11 @@ function doExport(fmt, mode){
     let md = '# Transfer Orders (' + mode + ') — ' + fmtDate(Date.now()) + '\n\n';
     md += '| ' + rows[0].join(' | ') + ' |\n';
     md += '| ' + rows[0].map(() => '---').join(' | ') + ' |\n';
-    rows.slice(1).forEach(r => { md += '| ' + r.map(v => String(v).replace(/\|/g, '\\|').replace(/\n/g, ' ')).join(' | ') + ' |\n'; });
+    rows.slice(1).forEach(r => { md += '| ' + r.map(v => String(v).replace(/\|/g,'\\|').replace(/\n/g,' ')).join(' | ') + ' |\n'; });
     downloadBlob(`transfer-orders-${mode}-${stamp}.md`, 'text/markdown', md);
     toast('Exported Markdown');
-  } else if (fmt === 'xlsx'){
-    exportXlsx(rows, stamp, mode);
-  } else {
-    toast('Unsupported format');
-  }
+  } else if (fmt === 'xlsx'){ exportXlsx(rows, stamp, mode); }
+  else { toast('Unsupported format'); }
 }
 async function exportXlsx(rows, stamp, mode){
   try {
@@ -1967,11 +1495,7 @@ async function exportXlsx(rows, stamp, mode){
       });
     }
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    const colWidths = rows[0].map((_, c) => {
-      let max = 8;
-      rows.forEach(r => { const len = String(r[c] || '').length; if (len > max) max = len; });
-      return { wch: Math.min(max + 2, 40) };
-    });
+    const colWidths = rows[0].map((_, c) => { let max = 8; rows.forEach(r => { const len = String(r[c] || '').length; if (len > max) max = len; }); return { wch: Math.min(max + 2, 40) }; });
     ws['!cols'] = colWidths;
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, mode === 'summary' ? 'Transfers' : 'Transfer Lines');
@@ -1996,11 +1520,9 @@ async function openModal(existing){
   pendingLines = existing ? (existing.lines || []).slice() : [];
   modalError.classList.remove('show');
   modalError.textContent = '';
-
   document.getElementById('modalTitle').innerHTML = existing ? 'Edit <span>draft</span>' : 'New <span>transfer</span>';
   document.getElementById('transferForm').reset();
   refreshLocationSelects();
-
   const numField = document.getElementById('fNumber');
   if (existing && existing.number){ numField.value = existing.number; }
   else {
@@ -2008,7 +1530,6 @@ async function openModal(existing){
     try { numField.value = await generateTransferNumber(); }
     catch(e){ numField.value = 'TRF-' + dateStamp(new Date()) + '-0001'; }
   }
-
   if (existing){
     document.getElementById('fFrom').value = existing.from || '';
     document.getElementById('fTo').value = existing.to || '';
@@ -2016,7 +1537,6 @@ async function openModal(existing){
     document.getElementById('fPriority').value = existing.priority || 'normal';
     document.getElementById('fNotes').value = existing.notes || '';
   }
-
   renderLinesEditor();
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
@@ -2029,7 +1549,6 @@ function closeModal(){
   pendingLines = [];
 }
 
-/* ---------- product picker for a line ---------- */
 function buildSkuSelect(selectedSku, fromLoc){
   let sourceItems = inventory;
   if (fromLoc){
@@ -2037,20 +1556,12 @@ function buildSkuSelect(selectedSku, fromLoc){
     if (!sourceItems.length) sourceItems = inventory;
   }
   const bySku = {};
-  sourceItems.forEach(i => {
-    const s = String(i.sku || '').trim();
-    if (!s) return;
-    const k = s.toLowerCase();
-    if (!bySku[k]) bySku[k] = i;
-  });
+  sourceItems.forEach(i => { const s = String(i.sku || '').trim(); if (!s) return; const k = s.toLowerCase(); if (!bySku[k]) bySku[k] = i; });
   const opts = Object.values(bySku).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
   let html = '<option value="">— Select product —</option>';
   if (selectedSku){
     const found = opts.find(o => String(o.sku).toLowerCase() === String(selectedSku).toLowerCase());
-    if (!found){
-      const alt = findInventoryBySku(selectedSku);
-      if (alt) html += '<option value="' + escapeHtml(alt.sku) + '" selected>' + escapeHtml(alt.sku + ' — ' + (alt.name || '')) + '</option>';
-    }
+    if (!found){ const alt = findInventoryBySku(selectedSku); if (alt) html += '<option value="' + escapeHtml(alt.sku) + '" selected>' + escapeHtml(alt.sku + ' — ' + (alt.name || '')) + '</option>'; }
   }
   opts.forEach(i => {
     const sel = selectedSku && String(i.sku).toLowerCase() === String(selectedSku).toLowerCase() ? ' selected' : '';
@@ -2068,7 +1579,6 @@ function renderLinesEditor(){
   }
   if (linesEmpty) linesEmpty.style.display = 'none';
   const fromLoc = (document.getElementById('fFrom') && document.getElementById('fFrom').value) || '';
-
   linesBody.innerHTML = pendingLines.map((l, i) => {
     const avail = l.sku && fromLoc ? availableAtSource(fromLoc, l.sku) : null;
     let availText = '', availCls = '';
@@ -2080,9 +1590,7 @@ function renderLinesEditor(){
     return '<tr data-line="' + i + '">' +
       '<td><select class="sku-select" data-f="sku">' + buildSkuSelect(l.sku || '', fromLoc) + '</select></td>' +
       '<td><input type="text" data-f="name" value="' + escapeHtml(l.name || '') + '" placeholder="Auto-filled" readonly></td>' +
-      '<td><input class="num" type="number" min="0" data-f="qty" value="' + (Number(l.qty) || 0) + '">' +
-        (availText ? '<span class="line-avail ' + availCls + '">' + escapeHtml(availText) + '</span>' : '') +
-      '</td>' +
+      '<td><input class="num" type="number" min="0" data-f="qty" value="' + (Number(l.qty) || 0) + '">' + (availText ? '<span class="line-avail ' + availCls + '">' + escapeHtml(availText) + '</span>' : '') + '</td>' +
       '<td><input type="text" data-f="unit" value="' + escapeHtml(l.unit || 'pcs') + '" placeholder="pcs"></td>' +
       '<td><button type="button" class="line-remove" data-remove="' + i + '" title="Remove"><i class="fas fa-xmark"></i></button></td>' +
     '</tr>';
@@ -2090,37 +1598,26 @@ function renderLinesEditor(){
 }
 
 addListener(document.getElementById('linesBody'), 'input', e => {
-  const tr = e.target.closest('tr[data-line]');
-  if (!tr) return;
-  const i = Number(tr.dataset.line);
-  const field = e.target.dataset.f;
-  if (!field) return;
+  const tr = e.target.closest('tr[data-line]'); if (!tr) return;
+  const i = Number(tr.dataset.line); const field = e.target.dataset.f; if (!field) return;
   if (field === 'qty'){ pendingLines[i].qty = Number(e.target.value) || 0; updateAvailabilityHint(tr, pendingLines[i]); }
   else pendingLines[i][field] = e.target.value;
 });
 addListener(document.getElementById('linesBody'), 'change', e => {
-  const tr = e.target.closest('tr[data-line]');
-  if (!tr) return;
-  const i = Number(tr.dataset.line);
-  const field = e.target.dataset.f;
+  const tr = e.target.closest('tr[data-line]'); if (!tr) return;
+  const i = Number(tr.dataset.line); const field = e.target.dataset.f;
   if (field === 'sku'){
     const sku = e.target.value || '';
     pendingLines[i].sku = sku;
     const it = findInventoryBySku(sku);
-    if (it){
-      pendingLines[i].name = it.name || '';
-      pendingLines[i].unit = it.unit || pendingLines[i].unit || 'pcs';
-      const nameInput = tr.querySelector('input[data-f="name"]');
-      if (nameInput) nameInput.value = pendingLines[i].name;
-    }
+    if (it){ pendingLines[i].name = it.name || ''; pendingLines[i].unit = it.unit || pendingLines[i].unit || 'pcs'; const nameInput = tr.querySelector('input[data-f="name"]'); if (nameInput) nameInput.value = pendingLines[i].name; }
     updateAvailabilityHint(tr, pendingLines[i]);
   }
 });
 function updateAvailabilityHint(tr, line){
   const fromLoc = (document.getElementById('fFrom') && document.getElementById('fFrom').value) || '';
   const qtyCell = tr.children[2];
-  const oldHint = qtyCell.querySelector('.line-avail');
-  if (oldHint) oldHint.remove();
+  const oldHint = qtyCell.querySelector('.line-avail'); if (oldHint) oldHint.remove();
   if (!fromLoc || !line.sku) return;
   const avail = availableAtSource(fromLoc, line.sku);
   const it = inventoryAtLocation(fromLoc, line.sku);
@@ -2128,41 +1625,25 @@ function updateAvailabilityHint(tr, line){
   if (!it){ text = 'Not at source location'; cls = 'over'; }
   else if (avail < (Number(line.qty) || 0)){ text = 'Available: ' + avail + ' (short by ' + ((Number(line.qty)||0) - avail) + ')'; cls = 'over'; }
   else { text = 'Available at source: ' + avail; }
-  const span = document.createElement('span');
-  span.className = 'line-avail ' + cls;
-  span.textContent = text;
-  qtyCell.appendChild(span);
+  const span = document.createElement('span'); span.className = 'line-avail ' + cls; span.textContent = text; qtyCell.appendChild(span);
 }
-
 addListener(document.getElementById('linesBody'), 'click', e => {
-  const btn = e.target.closest('[data-remove]');
-  if (!btn) return;
-  const i = Number(btn.dataset.remove);
-  pendingLines.splice(i, 1);
-  renderLinesEditor();
+  const btn = e.target.closest('[data-remove]'); if (!btn) return;
+  const i = Number(btn.dataset.remove); pendingLines.splice(i, 1); renderLinesEditor();
 });
 addListener(document.getElementById('addLineBtn'), 'click', () => {
-  pendingLines.push({ sku: '', name: '', qty: 1, unit: 'pcs' });
-  renderLinesEditor();
-  const rows = linesBody.querySelectorAll('tr');
-  const last = rows[rows.length - 1];
+  pendingLines.push({ sku: '', name: '', qty: 1, unit: 'pcs' }); renderLinesEditor();
+  const rows = linesBody.querySelectorAll('tr'); const last = rows[rows.length - 1];
   if (last){ const inp = last.querySelector('select[data-f="sku"]'); if (inp) inp.focus(); }
 });
-addListener(document.getElementById('fFrom'), 'change', () => {
-  if (pendingLines.length) renderLinesEditor();
-});
+addListener(document.getElementById('fFrom'), 'change', () => { if (pendingLines.length) renderLinesEditor(); });
 
-function showModalError(msg){
-  modalError.textContent = msg;
-  modalError.classList.add('show');
-}
+function showModalError(msg){ modalError.textContent = msg; modalError.classList.add('show'); }
 
-/* ============ SAVE / STATE TRANSITIONS (robust, complete) ============ */
 function validateTransferForm(){
   const number = document.getElementById('fNumber').value.trim();
   const from = document.getElementById('fFrom').value;
   const to = document.getElementById('fTo').value;
-
   if (!currentUserObj) return { error: 'Not signed in yet — please wait a moment and try again.' };
   if (!number || number === 'Generating…') return { error: 'Transfer number is not ready yet — try again.' };
   if (!from) return { error: 'Select the source location.' };
@@ -2171,7 +1652,6 @@ function validateTransferForm(){
   if (!pendingLines.length) return { error: 'Add at least one transfer line.' };
   if (pendingLines.some(l => !l.sku)) return { error: 'Every line needs a product.' };
   if (pendingLines.some(l => !(Number(l.qty) > 0))) return { error: 'Every line needs a quantity greater than zero.' };
-
   return { number, from, to };
 }
 
@@ -2179,71 +1659,26 @@ async function saveTransfer(asDraft){
   modalError.classList.remove('show');
   const v = validateTransferForm();
   if (v.error){ showModalError(v.error); return; }
-
-  const number = v.number;
-  const from = v.from;
-  const to = v.to;
+  const number = v.number; const from = v.from; const to = v.to;
   const reference = document.getElementById('fReference').value.trim();
   const priority = document.getElementById('fPriority').value || 'normal';
   const notes = document.getElementById('fNotes').value.trim();
-
-  const fromName = locationName(from);
-  const toName = locationName(to);
-
+  const fromName = locationName(from); const toName = locationName(to);
   const payload = {
-    number,
-    from,
-    to,
-    fromName,
-    toName,
-    reference,
-    priority,
-    notes,
+    number, from, to, fromName, toName, reference, priority, notes,
     status: asDraft ? 'draft' : 'requested',
-    lines: linesToObj(pendingLines.map(l => ({
-      sku: l.sku,
-      name: l.name || '',
-      qty: Number(l.qty) || 0,
-      unit: l.unit || 'pcs'
-    }))),
-    createdByEmail: currentUserObj.email || '',
-    createdByUid: currentUserObj.uid || '',
-    createdAt: Date.now()
+    lines: linesToObj(pendingLines.map(l => ({ sku: l.sku, name: l.name || '', qty: Number(l.qty) || 0, unit: l.unit || 'pcs' }))),
+    createdByEmail: currentUserObj.email || '', createdByUid: currentUserObj.uid || '', createdAt: Date.now()
   };
-
   try {
     let key = editingKey;
-    if (editingKey){
-      await update(ref(db, TRANSFERS_PATH + '/' + editingKey), payload);
-    } else {
-      const newRef = push(ref(db, TRANSFERS_PATH));
-      key = newRef.key;
-      await set(newRef, payload);
-    }
-
-    await addAudit({
-      module: 'erh',
-      action: asDraft ? 'transfer.draft' : 'transfer.requested',
-      detail: number + ' ' + (asDraft ? 'saved as draft' : 'requested') + ' · ' + fromName + ' → ' + toName,
-      reference: number
-    });
-
-    // For non-draft, raise an approval so the Management Hub can action it.
+    if (editingKey){ await update(ref(db, TRANSFERS_PATH + '/' + editingKey), payload); }
+    else { const newRef = push(ref(db, TRANSFERS_PATH)); key = newRef.key; await set(newRef, payload); }
+    await addAudit({ module: 'erh', action: asDraft ? 'transfer.draft' : 'transfer.requested', detail: number + ' ' + (asDraft ? 'saved as draft' : 'requested') + ' · ' + fromName + ' → ' + toName, reference: number });
     if (!asDraft){
-      try {
-        await requestApproval({
-          module: 'erh',
-          type: 'transfer',
-          reference: number,
-          transferKey: key,
-          summary: fromName + ' → ' + toName + ' (' + pendingLines.length + ' lines)',
-          requestedBy: currentUserObj.email || currentUserObj.uid || 'unknown'
-        });
-      } catch(e){
-        console.warn('[saveTransfer] requestApproval failed (non-fatal)', e);
-      }
+      try { await requestApproval({ module: 'erh', type: 'transfer', reference: number, transferKey: key, summary: fromName + ' → ' + toName + ' (' + pendingLines.length + ' lines)', requestedBy: currentUserObj.email || currentUserObj.uid || 'unknown' }); }
+      catch(e){ console.warn('[saveTransfer] requestApproval failed (non-fatal)', e); }
     }
-
     closeModal();
     toast(asDraft ? 'Draft saved' : 'Transfer ' + number + ' requested');
   } catch(err){
@@ -2251,96 +1686,58 @@ async function saveTransfer(asDraft){
     showModalError('Could not save: ' + ((err && (err.code || err.message)) || 'unknown error'));
   }
 }
+function linesToObj(arr){
+  const out = {};
+  arr.forEach((l, i) => { out[i] = l; });
+  return out;
+}
 
 async function requestFromDraft(t, btn){
   if (t.status !== 'draft'){ toast('Only drafts can be requested'); return; }
   if (!(t.lines || []).length){ toast('Add lines before requesting'); return; }
-  await update(ref(db, TRANSFERS_PATH + '/' + t._key), {
-    status: 'requested',
-    requestedAt: Date.now()
-  });
-  try {
-    await requestApproval({
-      module: 'erh',
-      type: 'transfer',
-      reference: t.number,
-      transferKey: t._key,
-      summary: (t.fromName || t.from) + ' → ' + (t.toName || t.to) + ' (' + (t.lines || []).length + ' lines)',
-      requestedBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : 'unknown'
-    });
-  } catch(e){ console.warn('[requestFromDraft] approval raise failed', e); }
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'requested', requestedAt: Date.now() });
+  try { await requestApproval({ module: 'erh', type: 'transfer', reference: t.number, transferKey: t._key, summary: (t.fromName || t.from) + ' → ' + (t.toName || t.to) + ' (' + (t.lines || []).length + ' lines)', requestedBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : 'unknown' }); }
+  catch(e){ console.warn('[requestFromDraft] approval raise failed', e); }
   await addAudit({ module:'erh', action:'transfer.requested', detail: t.number + ' requested', reference: t.number });
   toast('Transfer ' + t.number + ' requested');
 }
-
 async function cancelTransfer(t, btn){
   if (['received','cancelled'].includes(t.status)){ toast('Cannot cancel in status ' + t.status); return; }
-  await update(ref(db, TRANSFERS_PATH + '/' + t._key), {
-    status: 'cancelled',
-    cancelledAt: Date.now(),
-    cancelledBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : null
-  });
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'cancelled', cancelledAt: Date.now(), cancelledBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : null });
   await addAudit({ module:'erh', action:'transfer.cancelled', detail: t.number + ' cancelled', reference: t.number });
   toast('Transfer ' + t.number + ' cancelled');
 }
-
 async function markInTransit(t, btn){
   if (t.status !== 'approved'){ toast('Only approved transfers can move to in-transit'); return; }
-  // Reserve stock at source: validate availability across all lines first.
   const shortages = [];
   for (const l of (t.lines || [])){
     const avail = availableAtSource(t.from, l.sku);
-    if (avail < (Number(l.qty) || 0)){
-      shortages.push(l.sku + ' (need ' + l.qty + ', have ' + avail + ')');
-    }
+    if (avail < (Number(l.qty) || 0)){ shortages.push(l.sku + ' (need ' + l.qty + ', have ' + avail + ')'); }
   }
   if (shortages.length){ toast('Insufficient stock: ' + shortages.join(', ')); return; }
-
-  // Debit source, credit destination on arrival — here we only debit source.
-  // (Destination credit happens in markReceived so stock is never double-counted.)
   for (const l of (t.lines || [])){
     const srcItem = inventoryAtLocation(t.from, l.sku);
-    if (srcItem && srcItem._key){
-      await adjustStock(srcItem._key, -(Number(l.qty) || 0));
-    }
+    if (srcItem && srcItem._key){ await adjustStock(srcItem._key, -(Number(l.qty) || 0)); }
   }
-
-  await update(ref(db, TRANSFERS_PATH + '/' + t._key), {
-    status: 'in-transit',
-    dispatchedAt: Date.now(),
-    dispatchedBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : null
-  });
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'in-transit', dispatchedAt: Date.now(), dispatchedBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : null });
   await addAudit({ module:'erh', action:'transfer.dispatched', detail: t.number + ' in transit', reference: t.number });
   toast('Transfer ' + t.number + ' is in transit');
 }
-
 async function markReceived(t, btn){
   if (t.status !== 'in-transit'){ toast('Only in-transit transfers can be received'); return; }
-
   for (const l of (t.lines || [])){
     const destItem = inventoryAtLocation(t.to, l.sku);
-    if (destItem && destItem._key){
-      await adjustStock(destItem._key, +(Number(l.qty) || 0));
-    }
+    if (destItem && destItem._key){ await adjustStock(destItem._key, +(Number(l.qty) || 0)); }
   }
-
-  await update(ref(db, TRANSFERS_PATH + '/' + t._key), {
-    status: 'received',
-    receivedAt: Date.now(),
-    receivedBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : null
-  });
+  await update(ref(db, TRANSFERS_PATH + '/' + t._key), { status: 'received', receivedAt: Date.now(), receivedBy: currentUserObj ? (currentUserObj.email || currentUserObj.uid) : null });
   await addAudit({ module:'erh', action:'transfer.received', detail: t.number + ' received', reference: t.number });
   toast('Transfer ' + t.number + ' received');
 }
 
-/* wire modal controls */
 addListener(document.getElementById('modalClose'), 'click', closeModal);
 addListener(document.getElementById('modalCancel'), 'click', closeModal);
 addListener(document.getElementById('modalDraft'), 'click', () => saveTransfer(true));
-addListener(document.getElementById('transferForm'), 'submit', e => {
-  e.preventDefault();
-  saveTransfer(false);
-});
+addListener(document.getElementById('transferForm'), 'submit', e => { e.preventDefault(); saveTransfer(false); });
 addListener(modal, 'click', e => { if (e.target === modal) closeModal(); });
 
 /* ============ DRAWER ============ */
@@ -2349,7 +1746,6 @@ function openDrawer(t){
   const body = document.getElementById('drawerBody');
   const foot = document.getElementById('drawerFoot');
   if (!body || !foot) return;
-
   body.innerHTML =
     '<div class="drawer-kv">' +
       '<div class="kv"><label>Number</label><div class="v mono">' + escapeHtml(t.number || '—') + '</div></div>' +
@@ -2364,29 +1760,20 @@ function openDrawer(t){
       '<h5>Lines (' + lineCount(t) + ')</h5>' +
       ((t.lines || []).length
         ? '<table class="drawer-lines"><thead><tr><th>SKU</th><th>Product</th><th style="text-align:right">Qty</th><th>Unit</th></tr></thead><tbody>' +
-          t.lines.map(l => '<tr><td class="mono" style="font-family:ui-monospace,monospace;color:var(--teal);font-size:10px">' + escapeHtml(l.sku || '—') + '</td><td>' + escapeHtml(l.name || '—') + '</td><td class="num">' + (Number(l.qty) || 0) + '</td><td>' + escapeHtml(l.unit || 'pcs') + '</td></tr>').join('') +
+          t.lines.map(l => '<tr><td style="font-family:var(--font-mono);color:var(--accent-primary);font-size:10px">' + escapeHtml(l.sku || '—') + '</td><td>' + escapeHtml(l.name || '—') + '</td><td class="num">' + (Number(l.qty) || 0) + '</td><td>' + escapeHtml(l.unit || 'pcs') + '</td></tr>').join('') +
           '</tbody></table>'
         : '<div class="timeline-empty">No lines on this transfer.</div>') +
     '</div>';
-
-  /* footer actions by status */
   const actions = [];
   if (t.status === 'draft'){
     actions.push('<button class="drawer-btn" data-action="edit-draft" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-pen"></i> Edit</button>');
     actions.push('<button class="drawer-btn primary" data-action="request" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-paper-plane"></i> Request</button>');
   }
-  if (t.status === 'approved'){
-    actions.push('<button class="drawer-btn primary" data-action="in-transit" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-truck-fast"></i> Dispatch</button>');
-  }
-  if (t.status === 'in-transit'){
-    actions.push('<button class="drawer-btn ok" data-action="received" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-check-double"></i> Mark received</button>');
-  }
-  if (!['received','cancelled'].includes(t.status)){
-    actions.push('<button class="drawer-btn danger" data-action="cancel" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-ban"></i> Cancel</button>');
-  }
+  if (t.status === 'approved'){ actions.push('<button class="drawer-btn primary" data-action="in-transit" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-truck-fast"></i> Dispatch</button>'); }
+  if (t.status === 'in-transit'){ actions.push('<button class="drawer-btn ok" data-action="received" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-check-double"></i> Mark received</button>'); }
+  if (!['received','cancelled'].includes(t.status)){ actions.push('<button class="drawer-btn danger" data-action="cancel" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-ban"></i> Cancel</button>'); }
   actions.push('<button class="drawer-btn" data-action="overview" data-key="' + escapeHtml(t._key) + '"><i class="fas fa-file-lines"></i> Overview</button>');
   foot.innerHTML = actions.join('');
-
   document.getElementById('drawer').classList.add('open');
   document.getElementById('drawer').setAttribute('aria-hidden', 'false');
   document.getElementById('drawerBackdrop').classList.add('open');
@@ -2397,13 +1784,6 @@ function closeDrawer(){
   document.getElementById('drawer').setAttribute('aria-hidden', 'true');
   document.getElementById('drawerBackdrop').classList.remove('open');
 }
-addListener(document.getElementById('drawerFoot'), 'click', e => {
-  const btn = e.target.closest('[data-action="overview"]');
-  if (btn){
-    const t = transfers.find(x => x._key === btn.dataset.key);
-    if (t){ closeDrawer(); openOverview(t); }
-  }
-});
 
 /* ============ OVERVIEW ============ */
 function openOverview(t){
@@ -2412,7 +1792,6 @@ function openOverview(t){
   renderOverview(t);
   document.getElementById('overviewStage').classList.add('open');
   document.getElementById('overviewStage').setAttribute('aria-hidden', 'false');
-
   if (overviewAuditUnsub){ try { overviewAuditUnsub(); } catch(e){} overviewAuditUnsub = null; }
   if (typeof subscribeAuditForRef === 'function'){
     try {
@@ -2420,7 +1799,7 @@ function openOverview(t){
         overviewAuditItems = items || [];
         if (overviewKey === t._key) renderOverview(t);
       });
-    } catch(e){ console.warn('[openOverview] audit subscribe failed', e); }
+    } catch(e){}
   }
 }
 function closeOverview(){
@@ -2430,14 +1809,12 @@ function closeOverview(){
   if (overviewAuditUnsub){ try { overviewAuditUnsub(); } catch(e){} overviewAuditUnsub = null; }
   overviewAuditItems = [];
 }
-
 function renderOverview(t){
   const doc = document.getElementById('overviewDoc');
   if (!doc) return;
   const lines = t.lines || [];
   const p = exportPrefs;
   let html = '';
-
   if (p.sections.letterhead){
     html += '<div class="od-letterhead">' +
       '<div class="od-brand"><div class="od-mark"><i class="fas fa-cubes-stacked"></i></div>' +
@@ -2445,7 +1822,6 @@ function renderOverview(t){
       '<div class="od-doctype">Document<b>Transfer Order</b><span class="od-num">' + escapeHtml(t.number || '—') + '</span></div>' +
     '</div>';
   }
-
   if (p.sections.meta){
     html += '<h2 class="od-section">Details</h2><div class="od-meta-grid">' +
       '<div class="od-meta-item"><span class="lbl">Status</span><span class="val">' + escapeHtml((t.status || '').replace('-', ' ')) + '</span></div>' +
@@ -2456,7 +1832,6 @@ function renderOverview(t){
       '<div class="od-meta-item"><span class="lbl">Lines / Units</span><span class="val">' + lineCount(t) + ' lines · ' + totalQty(t) + ' units</span></div>' +
     '</div>';
   }
-
   if (p.sections.route){
     html += '<h2 class="od-section">Route</h2><div class="od-route">' +
       '<div class="od-loc"><span class="lbl">From</span><div class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(t.fromName || locationName(t.from) || '—') + '</div></div>' +
@@ -2464,18 +1839,14 @@ function renderOverview(t){
       '<div class="od-loc"><span class="lbl">To</span><div class="nm"><i class="fas fa-location-dot"></i>' + escapeHtml(t.toName || locationName(t.to) || '—') + '</div></div>' +
     '</div>';
   }
-
   if (p.sections.lines){
     html += '<h2 class="od-section">Line items</h2>';
     html += '<table class="od-lines"><thead><tr>' +
-      (p.columns.sku ? '<th>SKU</th>' : '') +
-      (p.columns.name ? '<th>Product</th>' : '') +
-      (p.columns.qty ? '<th class="num">Qty</th>' : '') +
-      (p.columns.unit ? '<th>Unit</th>' : '') +
+      (p.columns.sku ? '<th>SKU</th>' : '') + (p.columns.name ? '<th>Product</th>' : '') +
+      (p.columns.qty ? '<th class="num">Qty</th>' : '') + (p.columns.unit ? '<th>Unit</th>' : '') +
     '</tr></thead><tbody>';
-    if (!lines.length){
-      html += '<tr><td colspan="4" style="text-align:center;color:rgba(244,241,234,.4);font-style:italic">No lines</td></tr>';
-    } else {
+    if (!lines.length){ html += '<tr><td colspan="4" style="text-align:center;color:var(--text-tertiary);font-style:italic">No lines</td></tr>'; }
+    else {
       lines.forEach(l => {
         const e = enrichLine(l, t);
         html += '<tr>' +
@@ -2487,16 +1858,10 @@ function renderOverview(t){
       });
     }
     html += '</tbody>';
-    if (p.sections.totals){
-      html += '<tfoot><tr><td colspan="' + (p.columns.sku ? 3 : 2) + '" style="text-align:right">Total units</td><td class="num" style="text-align:right">' + totalQty(t) + '</td></tr></tfoot>';
-    }
+    if (p.sections.totals){ html += '<tfoot><tr><td colspan="' + (p.columns.sku ? 3 : 2) + '" style="text-align:right">Total units</td><td class="num" style="text-align:right">' + totalQty(t) + '</td></tr></tfoot>'; }
     html += '</table>';
   }
-
-  if (p.sections.notes && t.notes){
-    html += '<h2 class="od-section">Notes</h2><div class="od-notes">' + escapeHtml(t.notes) + '</div>';
-  }
-
+  if (p.sections.notes && t.notes){ html += '<h2 class="od-section">Notes</h2><div class="od-notes">' + escapeHtml(t.notes) + '</div>'; }
   if (p.sections.timeline){
     html += '<h2 class="od-section">Activity</h2>';
     if (overviewAuditItems.length){
@@ -2506,112 +1871,61 @@ function renderOverview(t){
         (a.by || a.byEmail ? '<div class="t-by">' + escapeHtml(a.by || a.byEmail) + '</div>' : '') +
         '</div>'
       ).join('') + '</div>';
-    } else {
-      html += '<div class="od-timeline-empty">No activity recorded yet.</div>';
-    }
+    } else { html += '<div class="od-timeline-empty">No activity recorded yet.</div>'; }
   }
-
   if (p.sections.signature){
     html += '<div class="od-sign">' +
       '<div class="sig"><div class="line"></div><span class="lbl">Dispatched by</span><span class="nm">' + escapeHtml(t.dispatchedBy || '') + '</span></div>' +
       '<div class="sig"><div class="line"></div><span class="lbl">Received by</span><span class="nm">' + escapeHtml(t.receivedBy || '') + '</span></div>' +
     '</div>';
   }
-
   if (p.sections.footer){
     html += '<div class="od-foot"><span class="od-foot-brand">Jasiri Portal</span><span>' +
       escapeHtml(t.number || '') + ' · generated ' + escapeHtml(fmtDateTime(Date.now())) + '</span></div>';
   }
-
   doc.innerHTML = html;
 }
 
-/* ---------- overview exports (single transfer) ---------- */
 function doOverviewExport(fmt){
   const t = transfers.find(x => x._key === overviewKey);
   if (!t){ toast('No transfer selected'); return; }
   const stamp = dateStamp(new Date());
   const base = (t.number || 'transfer').replace(/[^A-Za-z0-9_-]/g, '_');
-
   if (fmt === 'print'){ window.print(); return; }
-
-  if (fmt === 'csv'){
-    // one row per line, with full product + location detail
-    const headers = [
-      'Transfer Number','Status','Priority','Reference','Notes',
-      'From Location Key','From Location Name','From Location Status',
-      'To Location Key','To Location Name','To Location Status',
-      'SKU','Product Name','Category','Unit','Quantity',
-      'Unit Cost','Line Cost','Unit Price','Line Value','Available At Source'
-    ];
+  if (fmt === 'csv' || fmt === 'xlsx'){
+    const headers = ['Transfer Number','Status','Priority','Reference','Notes','From Location Key','From Location Name','From Location Status','To Location Key','To Location Name','To Location Status','SKU','Product Name','Category','Unit','Quantity','Unit Cost','Line Cost','Unit Price','Line Value','Available At Source'];
     const rows = [headers];
     (t.lines || []).forEach(l => {
       const e = enrichLine(l, t);
-      rows.push([
-        t.number || '', t.status || '', t.priority || 'normal', t.reference || '', t.notes || '',
-        e.sourceLocationKey, e.sourceLocationName, e.sourceLocationStatus,
-        e.destLocationKey, e.destLocationName, e.destLocationStatus,
-        e.sku, e.name, e.category, e.unit, e.qty,
-        e.unitCost, e.lineCost, e.unitPrice, e.linePrice, e.availableAtSource
-      ]);
+      rows.push([t.number||'', t.status||'', t.priority||'normal', t.reference||'', t.notes||'', e.sourceLocationKey, e.sourceLocationName, e.sourceLocationStatus, e.destLocationKey, e.destLocationName, e.destLocationStatus, e.sku, e.name, e.category, e.unit, e.qty, e.unitCost, e.lineCost, e.unitPrice, e.linePrice, e.availableAtSource]);
     });
-    const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-    downloadBlob(`${base}.csv`, 'text/csv;charset=utf-8', '\uFEFF' + csv);
-    toast('Exported CSV');
+    if (fmt === 'csv'){
+      const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+      downloadBlob(`${base}.csv`, 'text/csv;charset=utf-8', '\uFEFF' + csv);
+      toast('Exported CSV');
+    } else { exportXlsx(rows, stamp, 'detail'); }
     return;
   }
-
-  if (fmt === 'xlsx'){
-    const headers = [
-      'Transfer Number','Status','Priority','Reference','Notes',
-      'From Location Key','From Location Name','From Location Status',
-      'To Location Key','To Location Name','To Location Status',
-      'SKU','Product Name','Category','Unit','Quantity',
-      'Unit Cost','Line Cost','Unit Price','Line Value','Available At Source'
-    ];
-    const rows = [headers];
-    (t.lines || []).forEach(l => {
-      const e = enrichLine(l, t);
-      rows.push([
-        t.number || '', t.status || '', t.priority || 'normal', t.reference || '', t.notes || '',
-        e.sourceLocationKey, e.sourceLocationName, e.sourceLocationStatus,
-        e.destLocationKey, e.destLocationName, e.destLocationStatus,
-        e.sku, e.name, e.category, e.unit, e.qty,
-        e.unitCost, e.lineCost, e.unitPrice, e.linePrice, e.availableAtSource
-      ]);
-    });
-    exportXlsx(rows, stamp, 'detail');
-    return;
-  }
-
   if (fmt === 'json'){
     const enriched = (t.lines || []).map(l => enrichLine(l, t));
     downloadBlob(`${base}.json`, 'application/json', JSON.stringify(Object.assign({}, t, { enrichedLines: enriched }), null, 2));
-    toast('Exported JSON');
-    return;
+    toast('Exported JSON'); return;
   }
-
   if (fmt === 'txt' || fmt === 'md'){
     const enriched = (t.lines || []).map(l => enrichLine(l, t));
     if (fmt === 'txt'){
       let out = 'TRANSFER ' + (t.number || '') + '\n';
       out += 'From: ' + (t.fromName || '') + ' → To: ' + (t.toName || '') + '\n\n';
-      enriched.forEach(e => {
-        out += [e.sku, e.name, e.category, e.qty + ' ' + e.unit, 'cost ' + e.lineCost].join('\t') + '\n';
-      });
+      enriched.forEach(e => { out += [e.sku, e.name, e.category, e.qty + ' ' + e.unit, 'cost ' + e.lineCost].join('\t') + '\n'; });
       downloadBlob(`${base}.txt`, 'text/plain;charset=utf-8', out);
     } else {
       let md = '# Transfer ' + (t.number || '') + '\n\n';
       md += '| SKU | Product | Category | Qty | Unit | Line cost |\n|---|---|---|---|---|---|\n';
-      enriched.forEach(e => {
-        md += '| ' + [e.sku, e.name, e.category, e.qty, e.unit, e.lineCost].map(v => String(v).replace(/\|/g, '\\|')).join(' | ') + ' |\n';
-      });
+      enriched.forEach(e => { md += '| ' + [e.sku, e.name, e.category, e.qty, e.unit, e.lineCost].map(v => String(v).replace(/\|/g,'\\|')).join(' | ') + ' |\n'; });
       downloadBlob(`${base}.md`, 'text/markdown', md);
     }
-    toast('Exported ' + fmt.toUpperCase());
-    return;
+    toast('Exported ' + fmt.toUpperCase()); return;
   }
-
   toast('Unsupported format');
 }
 
@@ -2630,8 +1944,6 @@ function closeCustomPanel(){
 function renderCustomPanel(){
   const body = document.getElementById('ovCustomBody');
   if (!body) return;
-  const s = exportPrefs.sections;
-  const c = exportPrefs.columns;
   function check(group, key, label, hint){
     const checked = exportPrefs[group][key] ? ' checked' : '';
     return '<label class="ov-check"><input type="checkbox" data-group="' + group + '" data-key="' + key + '"' + checked + '>' +
@@ -2655,19 +1967,20 @@ function renderCustomPanel(){
       check('columns','qty','Quantity') +
       check('columns','unit','Unit') +
     '</div>';
-
   addListener(body, 'change', e => {
-    const cb = e.target.closest('input[type="checkbox"]');
-    if (!cb) return;
+    const cb = e.target.closest('input[type="checkbox"]'); if (!cb) return;
     const g = cb.dataset.group, k = cb.dataset.key;
     if (exportPrefs[g]) exportPrefs[g][k] = !!cb.checked;
     saveExportPrefs();
-    if (overviewKey){
-      const t = transfers.find(x => x._key === overviewKey);
-      if (t) renderOverview(t);
-    }
+    if (overviewKey){ const t = transfers.find(x => x._key === overviewKey); if (t) renderOverview(t); }
   });
 }
+
+/* Topbar search syncs into main filter */
+document.getElementById('topSearch')?.addEventListener('input', e => {
+  const main = document.getElementById('filterSearch');
+  if (main){ main.value = e.target.value; filters.q = e.target.value || ''; renderTable(); }
+});
 
 /* ============ INIT ============ */
 rebuildLocationList();
