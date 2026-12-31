@@ -17,7 +17,8 @@ export const MODULES = {
   emh: { code: 'EMH', name: 'Management Hub',  icon: 'fa-user-tie',       href: 'emh.html', tone: 'purple' },
   eph: { code: 'EPH', name: 'Procurement Hub', icon: 'fa-cart-shopping',  href: 'eph.html', tone: 'orange' },
   dashboard: { code: 'Dashboard', name: 'Dashboard', icon: 'fa-gauge-high', href: 'dashboard.html', tone: 'orange' },
-  prh: { code: 'PRH', name: 'Production Hub',  icon: 'fa-industry',       href: 'prh.html', tone: 'red'    }
+  prh: { code: 'PRH', name: 'Production Hub',  icon: 'fa-industry',       href: 'prh.html', tone: 'red'    },
+  hubs: { code: 'DIR', name: 'Modules & Tools', icon: 'fa-grid-2',        href: 'hubs.html', tone: 'green' }
 };
 
 export const PATHS = {
@@ -136,6 +137,17 @@ export function initSidebar(sidebarId, toggleId, mobileBtnId){
   const toggle = document.getElementById(toggleId || 'sidebarToggle');
   const mobileBtn = document.getElementById(mobileBtnId || 'mobileMenuBtn');
   if (!sidebar) return;
+
+  // Auto-upgrade legacy white-box sidebar logo to transparent emblem (zero HTML edits on hub pages)
+  const brandImg = sidebar.querySelector('.sidebar-brand img');
+  if (brandImg && brandImg.getAttribute('src') && brandImg.getAttribute('src').includes('j(1).webp')) {
+    brandImg.src = './jasiri-emblem.png';
+    brandImg.style.borderRadius = '50%';
+    brandImg.style.objectFit = 'contain';
+    brandImg.style.background = 'transparent';
+    brandImg.style.width = '32px';
+    brandImg.style.height = '32px';
+  }
 
   const isMobile = () => window.innerWidth <= 900;
 
@@ -611,7 +623,8 @@ export function renderTopbar(activeModule, user, role){
     </button>
     <div class="tb-search">
       <i class="fas fa-magnifying-glass"></i>
-      <input type="search" placeholder="Search orders, modules, locations…" aria-label="Search">
+      <input type="search" id="tb-search-input" placeholder="Search modules, tools, notices…" aria-label="Search">
+      <span class="kbd-hint" style="font-size:10px;opacity:.6;padding:2px 6px;border:1px solid var(--border-subtle);border-radius:4px;white-space:nowrap">Ctrl K</span>
     </div>
     <div class="tb-right">
       <div class="tb-clock" id="tb-clock">—</div>
@@ -620,7 +633,7 @@ export function renderTopbar(activeModule, user, role){
       </button>
       <button class="tb-icon-btn" type="button" aria-label="Notifications">
         <i class="fas fa-bell"></i>
-        <span class="badge" id="notifBadge">0</span>
+        <span class="badge" id="notifBadge" style="display:none">0</span>
       </button>
       <div class="tb-user">
         <div class="tb-avatar">${escapeHtml(initialsFrom(user.displayName, user.email))}</div>
@@ -640,8 +653,10 @@ export function renderTopbar(activeModule, user, role){
   if (clock){
     const tick = () => {
       const d = new Date();
-      clock.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+      const t = [d.getHours(), d.getMinutes(), d.getSeconds()]
         .map(n => String(n).padStart(2,'0')).join(':');
+      const tz = (Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(d).find(p => p.type === 'timeZoneName') || {}).value || '';
+      clock.textContent = tz ? `${t} ${tz}` : t;
     };
     tick();
     const id = setInterval(tick, 1000);
@@ -654,6 +669,17 @@ export function renderTopbar(activeModule, user, role){
   // Sign out
   const out = document.getElementById('tb-signout');
   if (out) addListener(out, 'click', doSignOut);
+
+  // Ctrl/Cmd + K shortcut to focus topbar search
+  const sInput = document.getElementById('tb-search-input');
+  if (sInput) {
+    addListener(document, 'keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        sInput.focus();
+      }
+    });
+  }
 
   // Mobile menu
   const mobileBtn = document.getElementById('mobileMenuBtn');
@@ -848,48 +874,39 @@ export function renderSidebarNav(activeModule){
   const nav = document.getElementById('sidebarNav');
   if (!nav) return;
 
+  const currentPage = (window.location.pathname.split('/').pop() || 'dashboard.html').toLowerCase();
+
   const groups = [
     {
       title: 'Operations',
       items: [
         { module: 'dashboard', label: 'Dashboard', icon: 'fa-gauge-high' },
-        { module: 'efh', label: 'Finance Hub', icon: 'fa-coins' },
-        { module: 'esh', label: 'Sales Hub', icon: 'fa-chart-line' },
-        { module: 'eph', label: 'Procurement Hub', icon: 'fa-cart-shopping' },
-        { module: 'erh', label: 'Resource Hub', icon: 'fa-warehouse' },
-        { module: 'prh', label: 'Production Hub', icon: 'fa-industry' },
-        { module: 'elh', label: 'Logistics Hub', icon: 'fa-truck-fast' },
-        { module: 'emh', label: 'Management Hub', icon: 'fa-user-tie' }
+        { module: 'hubs',      label: 'Modules & Tools', icon: 'fa-grid-2' },
+        { module: 'efh',       label: 'Finance Hub', icon: 'fa-coins' },
+        { module: 'esh',       label: 'Sales Hub', icon: 'fa-chart-line' },
+        { module: 'eph',       label: 'Procurement Hub', icon: 'fa-cart-shopping' },
+        { module: 'erh',       label: 'Resource Hub', icon: 'fa-warehouse' },
+        { module: 'prh',       label: 'Production Hub', icon: 'fa-industry' },
+        { module: 'elh',       label: 'Logistics Hub', icon: 'fa-truck-fast' },
+        { module: 'emh',       label: 'Management Hub', icon: 'fa-user-tie' }
       ]
     },
     {
       title: 'Administration',
       items: [
-        { href: 'users.html', label: 'User Management', icon: 'fa-users-gear' },
-        { href: 'roles.html', label: 'Roles & Permissions', icon: 'fa-shield-halved' },
-        { href: 'audit.html', label: 'Audit Logs', icon: 'fa-clipboard-list' },
+        { href: 'users.html',    label: 'User Management', icon: 'fa-users-gear' },
+        { href: 'roles.html',    label: 'Roles & Permissions', icon: 'fa-shield-halved' },
+        { href: 'audit.html',    label: 'Audit Logs', icon: 'fa-clipboard-list' },
         { href: 'settings.html', label: 'System Settings', icon: 'fa-gear' }
       ]
     },
     {
       title: 'Workspaces',
       items: [
-        { href: 'project-management.html', label: 'Project Management', icon: 'fa-diagram-project' },
-        { href: 'intranet.html', label: 'Intranet', icon: 'fa-building-user' },
+        { href: 'project-management.html',   label: 'Project Management', icon: 'fa-diagram-project' },
+        { href: 'intranet.html',             label: 'Intranet', icon: 'fa-building-user' },
         { href: 'operations-analytics.html', label: 'Analytics', icon: 'fa-chart-column' },
-        { href: 'downloads-uploads.html', label: 'Downloads & Uploads', icon: 'fa-cloud-arrow-down' }
-      ]
-    },
-    {
-      title: 'Resources',
-      items: [
-        { href: 'transfer-orders.html', label: 'Transfer Orders', icon: 'fa-right-left' },
-        { href: 'invoice-management.html', label: 'Invoice Management', icon: 'fa-file-invoice-dollar' },
-        { href: 'shipment-overview.html', label: 'Shipment Overview', icon: 'fa-truck-ramp-box' },
-        { href: 'product-information-management.html', label: 'Product Info Mgmt', icon: 'fa-barcode' },
-        { href: 'purchase-orders.html', label: 'Purchase Orders', icon: 'fa-file-signature' },
-        { href: 'warehouse-management.html', label: 'Warehouse Mgmt', icon: 'fa-warehouse' },
-        { href: 'stores.html', label: 'Stores', icon: 'fa-store' }
+        { href: 'downloads-uploads.html',    label: 'Downloads & Uploads', icon: 'fa-cloud-arrow-down' }
       ]
     }
   ];
@@ -901,13 +918,14 @@ export function renderSidebarNav(activeModule){
       if (item.module){
         const mod = MODULES[item.module];
         if (!mod) return;
-        const active = item.module === activeModule ? 'active' : '';
-        html += `<a class="nav-item ${active}" href="${mod.href}">
+        const isAct = item.module === activeModule || mod.href.toLowerCase() === currentPage;
+        html += `<a class="nav-item ${isAct ? 'active' : ''}" href="${mod.href}">
           <i class="fas ${item.icon}"></i>
           <span class="nav-label">${item.label}</span>
         </a>`;
       } else {
-        html += `<a class="nav-item" href="${item.href}">
+        const isAct = item.href.toLowerCase() === currentPage;
+        html += `<a class="nav-item ${isAct ? 'active' : ''}" href="${item.href}">
           <i class="fas ${item.icon}"></i>
           <span class="nav-label">${item.label}</span>
         </a>`;
