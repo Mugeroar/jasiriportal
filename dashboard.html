@@ -448,7 +448,7 @@
   .content {
     flex: 1;
     overflow-y: auto;
-    padding: 26px 28px 44px;
+    padding: 22px 24px 40px;
     background:
       radial-gradient(760px 420px at 8% 0%, rgba(31, 107, 46, 0.08), transparent 62%),
       var(--bg-primary);
@@ -456,7 +456,7 @@
   [data-theme="light"] .content { background: var(--bg-primary); }
   .content::-webkit-scrollbar { width: 6px; }
   .content::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 3px; }
-  .content-inner { max-width: 1320px; margin: 0 auto; }
+  .content-inner { width: 100%; max-width: none; margin: 0; }
 
   .page-head {
     display: flex;
