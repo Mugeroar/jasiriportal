@@ -941,7 +941,7 @@ export function renderSidebarNav(activeModule){
 /* ---------- JASIRI ASSISTANT (Floating AI Portal Guide) ---------- */
 // Set this URL after deploying jasiri-assistant-worker.js to Cloudflare Workers.
 // Leave empty to use built-in instant navigation/help replies with zero API calls.
-export const ASSISTANT_ENDPOINT = '';
+export const ASSISTANT_ENDPOINT = 'https://icy-meadow-715f.info-iammugera.workers.dev';
 
 const ASSISTANT_DIRECTORY = [
   { name: 'Dashboard', href: 'dashboard.html', desc: 'Personal home, pinned favorites, notices & system status', tags: ['home', 'overview', 'start', 'main'] },
