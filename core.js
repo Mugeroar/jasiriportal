@@ -18,7 +18,7 @@ export const MODULES = {
   eph: { code: 'EPH', name: 'Procurement Hub', icon: 'fa-cart-shopping',  href: 'eph.html', tone: 'orange' },
   dashboard: { code: 'Dashboard', name: 'Dashboard', icon: 'fa-gauge-high', href: 'dashboard.html', tone: 'orange' },
   prh: { code: 'PRH', name: 'Production Hub',  icon: 'fa-industry',       href: 'prh.html', tone: 'red'    },
-  hubs: { code: 'DIR', name: 'Modules & Tools', icon: 'fa-grid-2',        href: 'hubs.html', tone: 'green' }
+  hubs: { code: 'DIR', name: 'Modules & Tools', icon: 'fa-table-cells-large',        href: 'hubs.html', tone: 'green' }
 };
 
 export const PATHS = {
@@ -882,7 +882,7 @@ export function renderSidebarNav(activeModule){
       title: 'Operations',
       items: [
         { module: 'dashboard', label: 'Dashboard', icon: 'fa-gauge-high' },
-        { module: 'hubs',      label: 'Modules & Tools', icon: 'fa-grid-2' },
+        { module: 'hubs',      label: 'Modules & Tools', icon: 'fa-table-cells-large' },
         { module: 'efh',       label: 'Finance Hub', icon: 'fa-coins' },
         { module: 'esh',       label: 'Sales Hub', icon: 'fa-chart-line' },
         { module: 'eph',       label: 'Procurement Hub', icon: 'fa-cart-shopping' },
@@ -941,7 +941,7 @@ export function renderSidebarNav(activeModule){
 /* ---------- JASIRI ASSISTANT (Floating AI Portal Guide) ---------- */
 // Set this URL after deploying jasiri-assistant-worker.js to Cloudflare Workers.
 // Leave empty to use built-in instant navigation/help replies with zero API calls.
-export const ASSISTANT_ENDPOINT = 'https://icy-meadow-715f.info-iammugera.workers.dev';
+export const ASSISTANT_ENDPOINT = '';
 
 const ASSISTANT_DIRECTORY = [
   { name: 'Dashboard', href: 'dashboard.html', desc: 'Personal home, pinned favorites, notices & system status', tags: ['home', 'overview', 'start', 'main'] },
@@ -1115,7 +1115,7 @@ export function mountJasiriAssistant(opts){
     <div class="ja-panel" id="jaPanel" role="dialog" aria-label="Jasiri Assistant">
       <div class="ja-head">
         <div class="ja-title">
-          <div class="ja-title-ic"><i class="fas fa-sparkles"></i></div>
+          <div class="ja-title-ic"><i class="fas fa-wand-magic-sparkles"></i></div>
           <div>Jasiri Assistant<span class="ja-sub">${endpoint ? 'AI · Connected' : 'Portal Guide'}</span></div>
         </div>
         <button class="ja-close" id="jaClose" type="button" aria-label="Close assistant"><i class="fas fa-xmark"></i></button>
@@ -1134,7 +1134,7 @@ export function mountJasiriAssistant(opts){
       </form>
     </div>
     <button class="ja-fab" id="jaFab" type="button" aria-label="Open Jasiri Assistant">
-      <i class="fas fa-sparkles"></i><span>Jasiri Assistant</span>
+      <i class="fas fa-wand-magic-sparkles"></i><span>Jasiri Assistant</span>
     </button>
   `;
   document.body.appendChild(root);
