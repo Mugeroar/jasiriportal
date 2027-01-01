@@ -283,6 +283,7 @@ export function requireAuth(onReady){
           if (adm && adm.exists() && adm.val() === true){ isAdmin = true; role = 'admin'; }
         } catch(e){}
         try { onReady && onReady(user, role, isAdmin); } catch(e){ console.warn(e); }
+        try { mountJasiriAssistant({ role }); } catch(e){}
       })();
     });
     trackUnsub(unsub);
@@ -935,4 +936,281 @@ export function renderSidebarNav(activeModule){
   });
 
   nav.innerHTML = html;
+}
+
+/* ---------- JASIRI ASSISTANT (Floating AI Portal Guide) ---------- */
+// Set this URL after deploying jasiri-assistant-worker.js to Cloudflare Workers.
+// Leave empty to use built-in instant navigation/help replies with zero API calls.
+export const ASSISTANT_ENDPOINT = '';
+
+const ASSISTANT_DIRECTORY = [
+  { name: 'Dashboard', href: 'dashboard.html', desc: 'Personal home, pinned favorites, notices & system status', tags: ['home', 'overview', 'start', 'main'] },
+  { name: 'Modules & Tools', href: 'hubs.html', desc: 'Searchable directory of all 7 hubs & 11 ERP tools with pinning', tags: ['hubs', 'tools', 'directory', 'all', 'pin', 'favorites'] },
+  { name: 'Finance Hub (EFH)', href: 'efh.html', desc: 'Treasury, receivables, payables and the central ledger', tags: ['finance', 'ledger', 'treasury', 'accounts', 'ar', 'ap', 'money', 'accounting'] },
+  { name: 'Sales Hub (ESH)', href: 'esh.html', desc: 'Orders, customers, invoices and revenue generation', tags: ['sales', 'customer', 'order', 'revenue', 'sell'] },
+  { name: 'Procurement Hub (EPH)', href: 'eph.html', desc: 'Suppliers, purchase orders and strategic sourcing', tags: ['procurement', 'supplier', 'vendor', 'sourcing', 'buy', 'po'] },
+  { name: 'Resource Hub (ERH)', href: 'erh.html', desc: 'Inventory, stock ledger, adjustments and reorder rules', tags: ['inventory', 'stock', 'resource', 'reorder', 'sku'] },
+  { name: 'Production Hub (PRH)', href: 'prh.html', desc: 'BOM, work orders, material issue and production cost', tags: ['production', 'manufacturing', 'bom', 'work order', 'factory'] },
+  { name: 'Logistics Hub (ELH)', href: 'elh.html', desc: 'Shipments, deliveries, carriers and transport cost', tags: ['logistics', 'delivery', 'shipping', 'carrier', 'transport', 'dispatch'] },
+  { name: 'Management Hub (EMH)', href: 'emh.html', desc: 'Approvals, org KPIs, audit timeline and oversight', tags: ['management', 'approve', 'approval', 'kpi', 'oversight', 'manager'] },
+  { name: 'Purchase Orders', href: 'purchase-orders.html', desc: 'Raise, receive & settle purchase orders', tags: ['po', 'purchase order', 'raise po', 'receive'] },
+  { name: 'Invoice Management', href: 'invoice-management.html', desc: 'Receive, confirm, approve and settle invoices', tags: ['invoice', 'billing', 'bill', 'settle', 'pay'] },
+  { name: 'Transfer Orders', href: 'transfer-orders.html', desc: 'Move stock between locations', tags: ['transfer', 'move stock', 'branch'] },
+  { name: 'Shipment Overview', href: 'shipment-overview.html', desc: 'All shipments in one tracking view', tags: ['shipment', 'track', 'tracking'] },
+  { name: 'Product Info Mgmt', href: 'product-information-management.html', desc: 'Master catalog, SKUs and pricing', tags: ['product', 'catalog', 'sku', 'price', 'pim'] },
+  { name: 'Warehouse Mgmt', href: 'warehouse-management.html', desc: 'Bins, zones and picking', tags: ['warehouse', 'bin', 'zone', 'pick', 'wms'] },
+  { name: 'Stores', href: 'stores.html', desc: 'Register & manage store locations', tags: ['store', 'location', 'branch', 'shop'] },
+  { name: 'Project Management', href: 'project-management.html', desc: 'Plans, tasks and milestones', tags: ['project', 'task', 'milestone', 'plan'] },
+  { name: 'Intranet', href: 'intranet.html', desc: 'Internal news, announcements & resources', tags: ['intranet', 'news', 'notice', 'announcement', 'policy'] },
+  { name: 'Analytics', href: 'operations-analytics.html', desc: 'KPIs, trends and reports', tags: ['analytics', 'report', 'trend', 'chart', 'bi'] },
+  { name: 'Downloads & Uploads', href: 'downloads-uploads.html', desc: 'File transfers and bulk exports', tags: ['download', 'upload', 'export', 'import', 'csv', 'file'] },
+  { name: 'User Management', href: 'users.html', desc: 'Manage user accounts', tags: ['user', 'account', 'staff', 'member'] },
+  { name: 'Roles & Permissions', href: 'roles.html', desc: 'Configure access & hub rights', tags: ['role', 'permission', 'access', 'rbac', 'security'] },
+  { name: 'Audit Logs', href: 'audit.html', desc: 'Track system activity history', tags: ['audit', 'log', 'history', 'track'] },
+  { name: 'System Settings', href: 'settings.html', desc: 'Portal preferences and configuration', tags: ['setting', 'config', 'theme', 'preference'] }
+];
+
+function _localAssistantReply(prompt){
+  const q = (prompt || '').toLowerCase();
+  if (/^(hi|hello|hey|habari|mambo)/.test(q.trim())){
+    return {
+      text: "Hello! I'm the **Jasiri Assistant**. Ask me where to find any hub, tool, or workflow across the portal.",
+      links: [
+        { label: 'Modules & Tools', href: 'hubs.html' },
+        { label: 'Dashboard', href: 'dashboard.html' }
+      ]
+    };
+  }
+  const scored = ASSISTANT_DIRECTORY.map(item => {
+    let score = 0;
+    if (q.includes(item.name.toLowerCase())) score += 8;
+    item.tags.forEach(t => { if (q.includes(t)) score += 3; });
+    item.desc.toLowerCase().split(/\W+/).forEach(w => { if (w.length > 3 && q.includes(w)) score += 1; });
+    return { item, score };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+
+  if (scored.length){
+    const top = scored.slice(0, 3).map(x => x.item);
+    return {
+      text: `Here ${top.length === 1 ? 'is the best place' : 'are the best places'} in Jasiri Portal for that:`,
+      links: top.map(t => ({ label: t.name, href: t.href, desc: t.desc }))
+    };
+  }
+  return {
+    text: "I'm currently running in instant Portal Guide mode. Try asking about Finance, Sales, Purchase Orders, Invoices, Inventory, Approvals, or open the full directory below.",
+    links: [
+      { label: 'Open Modules & Tools Directory', href: 'hubs.html' },
+      { label: 'Back to Dashboard', href: 'dashboard.html' }
+    ]
+  };
+}
+
+export function mountJasiriAssistant(opts){
+  if (document.getElementById('jasiriAssistantRoot')) return;
+  const endpoint = (opts && opts.endpoint) || ASSISTANT_ENDPOINT;
+  const userRole = (opts && opts.role) || 'operations';
+  const currentPage = window.location.pathname.split('/').pop() || 'dashboard.html';
+
+  const style = document.createElement('style');
+  style.id = 'jasiriAssistantStyles';
+  style.textContent = `
+    .ja-fab{
+      position:fixed;right:22px;bottom:22px;z-index:9990;
+      display:inline-flex;align-items:center;gap:8px;
+      height:44px;padding:0 16px;border-radius:999px;cursor:pointer;
+      background:linear-gradient(125deg,#B4EC3C 0%,#5ED659 60%,#26B96E 100%);
+      color:#061205;border:none;font-weight:700;font-size:12.5px;letter-spacing:.15px;
+      box-shadow:0 10px 28px rgba(38,185,110,.32),0 2px 6px rgba(0,0,0,.35);
+      transition:transform .2s ease,box-shadow .2s ease;
+    }
+    .ja-fab:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(38,185,110,.42),0 4px 10px rgba(0,0,0,.4)}
+    .ja-fab i{font-size:14px}
+    .ja-panel{
+      position:fixed;right:22px;bottom:76px;z-index:9991;
+      width:min(368px,calc(100vw - 24px));height:min(490px,calc(100vh - 108px));
+      display:flex;flex-direction:column;overflow:hidden;
+      border-radius:16px;border:1px solid rgba(168,224,56,.28);
+      background:#0D120E;color:#F3F5F1;
+      box-shadow:0 24px 70px rgba(0,0,0,.72);
+      opacity:0;pointer-events:none;transform:translateY(14px) scale(.98);
+      transition:opacity .2s ease,transform .2s ease;
+    }
+    [data-theme="light"] .ja-panel{
+      background:#FFFFFF;color:#121A13;border-color:rgba(31,107,46,.22);
+      box-shadow:0 20px 55px rgba(17,26,19,.18);
+    }
+    .ja-panel.open{opacity:1;pointer-events:auto;transform:translateY(0) scale(1)}
+    .ja-head{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:13px 14px;border-bottom:1px solid rgba(255,255,255,.08);
+      background:rgba(168,224,56,.06);
+    }
+    [data-theme="light"] .ja-head{border-bottom-color:rgba(17,26,19,.08);background:#F3F7F2}
+    .ja-title{display:flex;align-items:center;gap:9px;font-weight:600;font-size:13px}
+    .ja-title-ic{
+      width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+      background:rgba(168,224,56,.16);color:#A8E038;font-size:12px;
+    }
+    [data-theme="light"] .ja-title-ic{background:rgba(31,107,46,.12);color:#1F6B2E}
+    .ja-sub{display:block;font-size:10px;font-weight:400;opacity:.62;margin-top:1px}
+    .ja-close{
+      width:28px;height:28px;border-radius:8px;border:none;cursor:pointer;
+      background:transparent;color:inherit;opacity:.65;font-size:13px;display:grid;place-items:center;
+    }
+    .ja-close:hover{opacity:1;background:rgba(255,255,255,.08)}
+    .ja-msgs{
+      flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;
+      font-size:12.5px;line-height:1.5;
+    }
+    .ja-msg{padding:9px 12px;border-radius:12px;max-width:90%;word-wrap:break-word}
+    .ja-msg.bot{
+      align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);
+    }
+    [data-theme="light"] .ja-msg.bot{background:#F3F6F2;border-color:rgba(17,26,19,.08)}
+    .ja-msg.user{
+      align-self:flex-end;background:linear-gradient(135deg,#1F6B2E,#2E8B42);color:#FFFFFF;
+    }
+    .ja-links{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+    .ja-link{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:7px 10px;border-radius:8px;text-decoration:none;
+      background:rgba(168,224,56,.10);border:1px solid rgba(168,224,56,.26);
+      color:#DDF7A0;font-size:11.5px;font-weight:500;
+    }
+    [data-theme="light"] .ja-link{background:#EDF5EB;border-color:rgba(31,107,46,.24);color:#1F6B2E}
+    .ja-link:hover{border-color:#A8E038}
+    .ja-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+    .ja-chip{
+      font-size:11px;padding:5px 10px;border-radius:999px;cursor:pointer;
+      background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);color:inherit;opacity:.85;
+    }
+    [data-theme="light"] .ja-chip{background:#F4F7F3;border-color:rgba(17,26,19,.12)}
+    .ja-chip:hover{opacity:1;border-color:#A8E038}
+    .ja-form{
+      display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(255,255,255,.08);
+    }
+    [data-theme="light"] .ja-form{border-top-color:rgba(17,26,19,.08)}
+    .ja-input{
+      flex:1;min-width:0;padding:9px 11px;border-radius:9px;font-size:12.5px;outline:none;
+      background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:inherit;
+    }
+    [data-theme="light"] .ja-input{background:#F6F9F5;border-color:rgba(17,26,19,.14)}
+    .ja-input:focus{border-color:#A8E038}
+    .ja-send{
+      width:36px;height:36px;border-radius:9px;border:none;cursor:pointer;flex-shrink:0;
+      background:#A8E038;color:#061205;display:grid;place-items:center;font-size:12px;
+    }
+    .ja-send:disabled{opacity:.5;cursor:not-allowed}
+    @media (max-width:520px){
+      .ja-fab span{display:none}
+      .ja-fab{padding:0;width:48px;height:48px;justify-content:center;right:14px;bottom:14px}
+      .ja-panel{right:12px;bottom:70px}
+    }
+  `;
+  document.head.appendChild(style);
+
+  const root = document.createElement('div');
+  root.id = 'jasiriAssistantRoot';
+  root.innerHTML = `
+    <div class="ja-panel" id="jaPanel" role="dialog" aria-label="Jasiri Assistant">
+      <div class="ja-head">
+        <div class="ja-title">
+          <div class="ja-title-ic"><i class="fas fa-sparkles"></i></div>
+          <div>Jasiri Assistant<span class="ja-sub">${endpoint ? 'AI · Connected' : 'Portal Guide'}</span></div>
+        </div>
+        <button class="ja-close" id="jaClose" type="button" aria-label="Close assistant"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="ja-msgs" id="jaMsgs">
+        <div class="ja-msg bot">Hi! I'm the <strong>Jasiri Assistant</strong>. Ask me where to find any hub, tool, or workflow in the portal.</div>
+      </div>
+      <div class="ja-chips" id="jaChips">
+        <button class="ja-chip" type="button">Where do I raise a PO?</button>
+        <button class="ja-chip" type="button">Open Finance Hub</button>
+        <button class="ja-chip" type="button">Show all hubs &amp; tools</button>
+      </div>
+      <form class="ja-form" id="jaForm">
+        <input class="ja-input" id="jaInput" type="text" placeholder="Ask Jasiri Assistant…" autocomplete="off">
+        <button class="ja-send" id="jaSend" type="submit" aria-label="Send"><i class="fas fa-paper-plane"></i></button>
+      </form>
+    </div>
+    <button class="ja-fab" id="jaFab" type="button" aria-label="Open Jasiri Assistant">
+      <i class="fas fa-sparkles"></i><span>Jasiri Assistant</span>
+    </button>
+  `;
+  document.body.appendChild(root);
+
+  const panel = document.getElementById('jaPanel');
+  const fab = document.getElementById('jaFab');
+  const closeBtn = document.getElementById('jaClose');
+  const msgs = document.getElementById('jaMsgs');
+  const chips = document.getElementById('jaChips');
+  const form = document.getElementById('jaForm');
+  const input = document.getElementById('jaInput');
+  const sendBtn = document.getElementById('jaSend');
+
+  function appendMsg(role, text, links){
+    const div = document.createElement('div');
+    div.className = 'ja-msg ' + role;
+    const safe = escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+    div.innerHTML = safe;
+    if (Array.isArray(links) && links.length){
+      const wrap = document.createElement('div');
+      wrap.className = 'ja-links';
+      links.forEach(l => {
+        const a = document.createElement('a');
+        a.className = 'ja-link';
+        a.href = l.href;
+        a.innerHTML = `<span>${escapeHtml(l.label)}</span><i class="fas fa-arrow-right" style="font-size:10px"></i>`;
+        wrap.appendChild(a);
+      });
+      div.appendChild(wrap);
+    }
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    return div;
+  }
+
+  async function ask(text){
+    const clean = (text || '').trim();
+    if (!clean) return;
+    appendMsg('user', clean);
+    input.value = '';
+    sendBtn.disabled = true;
+
+    const thinking = appendMsg('bot', 'Thinking…');
+    try {
+      if (endpoint){
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: clean, page: currentPage, role: userRole })
+        });
+        const data = await res.json();
+        thinking.remove();
+        appendMsg('bot', data.reply || 'I could not generate a response right now.', data.links || []);
+      } else {
+        const local = _localAssistantReply(clean);
+        thinking.remove();
+        appendMsg('bot', local.text, local.links);
+      }
+    } catch (err) {
+      thinking.remove();
+      const fallback = _localAssistantReply(clean);
+      appendMsg('bot', fallback.text, fallback.links);
+    } finally {
+      sendBtn.disabled = false;
+      input.focus();
+    }
+  }
+
+  addListener(fab, 'click', () => {
+    const open = panel.classList.toggle('open');
+    if (open) setTimeout(() => input.focus(), 120);
+  });
+  addListener(closeBtn, 'click', () => panel.classList.remove('open'));
+  addListener(form, 'submit', e => { e.preventDefault(); ask(input.value); });
+  addListener(chips, 'click', e => {
+    const btn = e.target.closest('.ja-chip');
+    if (btn) ask(btn.textContent);
+  });
 }
