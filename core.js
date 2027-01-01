@@ -1009,67 +1009,178 @@ export function mountJasiriAssistant(opts){
   if (document.getElementById('jasiriAssistantRoot')) return;
   const endpoint = (opts && opts.endpoint) || ASSISTANT_ENDPOINT;
   const userRole = (opts && opts.role) || 'operations';
-  const currentPage = window.location.pathname.split('/').pop() || 'dashboard.html';
+  const currentPage = (window.location.pathname.split('/').pop() || 'dashboard.html').toLowerCase();
+  const pageTag = currentPage.replace('.html', '').toUpperCase().slice(0, 12) || 'PORTAL';
 
   const style = document.createElement('style');
   style.id = 'jasiriAssistantStyles';
   style.textContent = `
     .ja-fab{
       position:fixed;right:22px;bottom:22px;z-index:9990;
-      display:inline-flex;align-items:center;gap:8px;
-      height:44px;padding:0 16px;border-radius:999px;cursor:pointer;
-      background:linear-gradient(125deg,#B4EC3C 0%,#5ED659 60%,#26B96E 100%);
-      color:#061205;border:none;font-weight:700;font-size:12.5px;letter-spacing:.15px;
-      box-shadow:0 10px 28px rgba(38,185,110,.32),0 2px 6px rgba(0,0,0,.35);
-      transition:transform .2s ease,box-shadow .2s ease;
+      display:inline-flex;align-items:center;gap:9px;
+      height:46px;padding:0 18px 0 14px;border-radius:999px;cursor:pointer;
+      background:linear-gradient(135deg,#0D150F 0%,#162619 100%);
+      color:#F3F7F1;border:1px solid rgba(168,224,56,.42);
+      font-family:'Inter',system-ui,sans-serif;font-weight:600;font-size:12.5px;letter-spacing:.1px;
+      box-shadow:0 12px 32px rgba(0,0,0,.42),0 0 0 1px rgba(168,224,56,.08),inset 0 1px 0 rgba(255,255,255,.08);
+      transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,border-color .22s ease;
     }
-    .ja-fab:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(38,185,110,.42),0 4px 10px rgba(0,0,0,.4)}
-    .ja-fab i{font-size:14px}
+    [data-theme="light"] .ja-fab{
+      background:linear-gradient(135deg,#122015 0%,#1F3A24 100%);
+      color:#F7FAF5;border-color:rgba(168,224,56,.5);
+      box-shadow:0 12px 30px rgba(15,32,19,.28),0 2px 8px rgba(0,0,0,.12);
+    }
+    .ja-fab:hover{transform:translateY(-2px);border-color:#A8E038;box-shadow:0 16px 38px rgba(0,0,0,.48),0 0 22px rgba(168,224,56,.22)}
+    .ja-fab-ic{
+      width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+      background:linear-gradient(135deg,#B4EC3C,#26B96E);color:#061205;font-size:11.5px;
+      box-shadow:0 2px 10px rgba(168,224,56,.35);
+    }
+    .ja-fab-dot{
+      width:7px;height:7px;border-radius:50%;background:#4ADE80;margin-left:2px;
+      box-shadow:0 0 0 3px rgba(74,222,128,.18);animation:jaPulse 2.4s infinite;
+    }
+    @keyframes jaPulse{0%,100%{opacity:1}50%{opacity:.45}}
+
     .ja-panel{
-      position:fixed;right:22px;bottom:76px;z-index:9991;
-      width:min(368px,calc(100vw - 24px));height:min(490px,calc(100vh - 108px));
+      position:fixed;right:22px;bottom:80px;z-index:9991;
+      width:min(416px,calc(100vw - 24px));height:min(600px,calc(100vh - 106px));
       display:flex;flex-direction:column;overflow:hidden;
-      border-radius:16px;border:1px solid rgba(168,224,56,.28);
-      background:#0D120E;color:#F3F5F1;
-      box-shadow:0 24px 70px rgba(0,0,0,.72);
-      opacity:0;pointer-events:none;transform:translateY(14px) scale(.98);
-      transition:opacity .2s ease,transform .2s ease;
+      border-radius:20px;border:1px solid rgba(168,224,56,.22);
+      background:rgba(11,16,12,.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+      color:#EEF3EC;font-family:'Inter',system-ui,sans-serif;
+      box-shadow:0 28px 80px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.04) inset;
+      opacity:0;pointer-events:none;transform:translateY(14px) scale(.975);
+      transition:opacity .22s ease,transform .22s cubic-bezier(.2,.8,.2,1),width .24s ease,height .24s ease;
+    }
+    .ja-panel.expanded{
+      width:min(680px,calc(100vw - 32px));height:min(760px,calc(100vh - 106px));
     }
     [data-theme="light"] .ja-panel{
-      background:#FFFFFF;color:#121A13;border-color:rgba(31,107,46,.22);
-      box-shadow:0 20px 55px rgba(17,26,19,.18);
+      background:rgba(255,255,255,.96);color:#121B14;border-color:rgba(31,107,46,.18);
+      box-shadow:0 24px 70px rgba(14,24,16,.20),0 1px 0 rgba(255,255,255,.9) inset;
     }
     .ja-panel.open{opacity:1;pointer-events:auto;transform:translateY(0) scale(1)}
+
     .ja-head{
-      display:flex;align-items:center;justify-content:space-between;gap:8px;
-      padding:13px 14px;border-bottom:1px solid rgba(255,255,255,.08);
-      background:rgba(168,224,56,.06);
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      padding:13px 14px 12px 15px;border-bottom:1px solid rgba(255,255,255,.07);
+      background:linear-gradient(180deg,rgba(168,224,56,.08) 0%,rgba(168,224,56,.01) 100%);
     }
-    [data-theme="light"] .ja-head{border-bottom-color:rgba(17,26,19,.08);background:#F3F7F2}
-    .ja-title{display:flex;align-items:center;gap:9px;font-weight:600;font-size:13px}
-    .ja-title-ic{
-      width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
-      background:rgba(168,224,56,.16);color:#A8E038;font-size:12px;
+    [data-theme="light"] .ja-head{
+      border-bottom-color:rgba(17,26,19,.08);
+      background:linear-gradient(180deg,#F2F7F0 0%,#FAFCFA 100%);
     }
-    [data-theme="light"] .ja-title-ic{background:rgba(31,107,46,.12);color:#1F6B2E}
-    .ja-sub{display:block;font-size:10px;font-weight:400;opacity:.62;margin-top:1px}
-    .ja-close{
+    .ja-brand{display:flex;align-items:center;gap:10px;min-width:0}
+    .ja-avatar{
+      width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;
+      background:linear-gradient(135deg,#B4EC3C 0%,#26B96E 100%);color:#061205;font-size:13px;
+      box-shadow:0 4px 14px rgba(38,185,110,.28);
+    }
+    .ja-name-row{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;letter-spacing:-.1px}
+    .ja-ctx-pill{
+      font-size:9.5px;font-weight:700;letter-spacing:.4px;padding:2px 6px;border-radius:999px;
+      background:rgba(168,224,56,.14);color:#C5F162;border:1px solid rgba(168,224,56,.26);
+    }
+    [data-theme="light"] .ja-ctx-pill{background:#E8F4E5;color:#1F6B2E;border-color:rgba(31,107,46,.22)}
+    .ja-sub{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:500;opacity:.68;margin-top:1px}
+    .ja-sub-dot{width:6px;height:6px;border-radius:50%;background:#4ADE80;flex-shrink:0}
+    .ja-sub-dot.off{background:#F59E0B}
+    .ja-head-actions{display:flex;align-items:center;gap:3px;flex-shrink:0}
+    .ja-icon-btn{
       width:28px;height:28px;border-radius:8px;border:none;cursor:pointer;
-      background:transparent;color:inherit;opacity:.65;font-size:13px;display:grid;place-items:center;
+      background:transparent;color:inherit;opacity:.62;font-size:11.5px;display:grid;place-items:center;
+      transition:background .15s ease,opacity .15s ease;
     }
-    .ja-close:hover{opacity:1;background:rgba(255,255,255,.08)}
+    .ja-icon-btn:hover{opacity:1;background:rgba(255,255,255,.09)}
+    [data-theme="light"] .ja-icon-btn:hover{background:rgba(17,26,19,.07)}
+
     .ja-msgs{
-      flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;
-      font-size:12.5px;line-height:1.5;
+      flex:1;overflow-y:auto;padding:15px 14px;display:flex;flex-direction:column;gap:12px;
+      font-size:12.75px;line-height:1.58;scroll-behavior:smooth;
     }
-    .ja-msg{padding:9px 12px;border-radius:12px;max-width:90%;word-wrap:break-word}
-    .ja-msg.bot{
-      align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);
+    .ja-msgs::-webkit-scrollbar{width:6px}
+    .ja-msgs::-webkit-scrollbar-track{background:transparent}
+    .ja-msgs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:999px}
+    [data-theme="light"] .ja-msgs::-webkit-scrollbar-thumb{background:rgba(17,26,19,.16)}
+
+    .ja-welcome{
+      padding:14px;border-radius:14px;
+      background:linear-gradient(145deg,rgba(168,224,56,.09),rgba(38,185,110,.04));
+      border:1px solid rgba(168,224,56,.20);
     }
-    [data-theme="light"] .ja-msg.bot{background:#F3F6F2;border-color:rgba(17,26,19,.08)}
-    .ja-msg.user{
-      align-self:flex-end;background:linear-gradient(135deg,#1F6B2E,#2E8B42);color:#FFFFFF;
+    [data-theme="light"] .ja-welcome{
+      background:linear-gradient(145deg,#F1F7EE,#F7FAF6);
+      border-color:rgba(31,107,46,.16);
     }
+    .ja-welcome-title{font-weight:700;font-size:13px;margin-bottom:4px;letter-spacing:-.1px}
+    .ja-welcome-desc{font-size:12px;opacity:.78;line-height:1.5}
+
+    .ja-row{display:flex;flex-direction:column;max-width:92%;position:relative}
+    .ja-row.user{align-self:flex-end;align-items:flex-end}
+    .ja-row.bot{align-self:flex-start;align-items:flex-start}
+    .ja-msg{padding:10px 13px;border-radius:14px;word-wrap:break-word;overflow-wrap:anywhere;width:fit-content;max-width:100%}
+    .ja-row.bot .ja-msg{
+      background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);
+      border-top-left-radius:5px;
+    }
+    [data-theme="light"] .ja-row.bot .ja-msg{
+      background:#F4F7F3;border-color:rgba(17,26,19,.08);color:#142016;
+    }
+    .ja-row.user .ja-msg{
+      background:linear-gradient(135deg,#1F6B2E 0%,#2B8A40 100%);color:#FFFFFF;
+      border-top-right-radius:5px;box-shadow:0 4px 14px rgba(31,107,46,.26);
+    }
+    .ja-meta{
+      display:flex;align-items:center;gap:8px;margin-top:4px;padding:0 3px;
+      font-size:10px;opacity:.48;
+    }
+    .ja-copy{
+      border:none;background:transparent;color:inherit;cursor:pointer;font-size:10px;
+      padding:1px 5px;border-radius:5px;display:inline-flex;align-items:center;gap:4px;
+      opacity:0;transition:opacity .15s ease,background .15s ease;
+    }
+    .ja-row.bot:hover .ja-copy,.ja-copy.copied{opacity:.9}
+    .ja-copy:hover{background:rgba(255,255,255,.10)}
+    [data-theme="light"] .ja-copy:hover{background:rgba(17,26,19,.08)}
+
+    .ja-msg p{margin:0 0 7px}.ja-msg p:last-child{margin-bottom:0}
+    .ja-msg h4{font-size:12.5px;font-weight:700;margin:8px 0 4px;letter-spacing:-.1px}
+    .ja-msg ul,.ja-msg ol{margin:4px 0 7px;padding-left:18px}
+    .ja-msg li{margin:3px 0}
+    .ja-msg code{
+      font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;
+      padding:1px 5px;border-radius:5px;background:rgba(168,224,56,.12);color:#D9F99D;
+    }
+    [data-theme="light"] .ja-msg code{background:#E8F2E6;color:#1A5C28}
+    .ja-inline-link{
+      display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:6px;
+      text-decoration:none;font-weight:600;font-size:11.5px;
+      background:rgba(168,224,56,.13);border:1px solid rgba(168,224,56,.28);color:#D9F99D;
+      transition:border-color .15s ease,background .15s ease;
+    }
+    .ja-inline-link:hover{border-color:#A8E038;background:rgba(168,224,56,.22)}
+    [data-theme="light"] .ja-inline-link{background:#EAF4E7;border-color:rgba(31,107,46,.24);color:#1F6B2E}
+    [data-theme="light"] .ja-inline-link:hover{background:#DCECD8}
+    .ja-table-wrap{overflow-x:auto;margin:6px 0;border-radius:8px;border:1px solid rgba(255,255,255,.10)}
+    [data-theme="light"] .ja-table-wrap{border-color:rgba(17,26,19,.12)}
+    .ja-table{border-collapse:collapse;width:100%;font-size:11.5px}
+    .ja-table th,.ja-table td{padding:5px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.07)}
+    [data-theme="light"] .ja-table th,[data-theme="light"] .ja-table td{border-bottom-color:rgba(17,26,19,.08)}
+    .ja-table th{font-weight:600;background:rgba(255,255,255,.06);white-space:nowrap}
+    [data-theme="light"] .ja-table th{background:#EDF2EC}
+    .ja-table tr:last-child td{border-bottom:none}
+
+    .ja-typing{display:inline-flex;align-items:center;gap:4px;padding:4px 2px}
+    .ja-typing span{
+      width:6px;height:6px;border-radius:50%;background:#A8E038;opacity:.4;
+      animation:jaBounce 1.2s infinite ease-in-out;
+    }
+    [data-theme="light"] .ja-typing span{background:#1F6B2E}
+    .ja-typing span:nth-child(2){animation-delay:.16s}
+    .ja-typing span:nth-child(3){animation-delay:.32s}
+    @keyframes jaBounce{0%,80%,100%{transform:scale(.75);opacity:.35}40%{transform:scale(1.1);opacity:1}}
+
     .ja-links{display:flex;flex-direction:column;gap:6px;margin-top:8px}
     .ja-link{
       display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -1079,62 +1190,102 @@ export function mountJasiriAssistant(opts){
     }
     [data-theme="light"] .ja-link{background:#EDF5EB;border-color:rgba(31,107,46,.24);color:#1F6B2E}
     .ja-link:hover{border-color:#A8E038}
-    .ja-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+
+    .ja-chips{
+      display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 10px;
+    }
     .ja-chip{
-      font-size:11px;padding:5px 10px;border-radius:999px;cursor:pointer;
-      background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);color:inherit;opacity:.85;
+      font-family:inherit;font-size:11px;font-weight:500;padding:5px 10px;border-radius:999px;cursor:pointer;
+      background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);color:inherit;opacity:.86;
+      transition:all .15s ease;
     }
-    [data-theme="light"] .ja-chip{background:#F4F7F3;border-color:rgba(17,26,19,.12)}
-    .ja-chip:hover{opacity:1;border-color:#A8E038}
+    [data-theme="light"] .ja-chip{background:#F5F8F4;border-color:rgba(17,26,19,.12)}
+    .ja-chip:hover{opacity:1;border-color:#A8E038;background:rgba(168,224,56,.10)}
+    [data-theme="light"] .ja-chip:hover{border-color:#1F6B2E;background:#EAF4E7}
+
+    .ja-composer{
+      padding:10px 12px 11px;border-top:1px solid rgba(255,255,255,.07);
+      background:rgba(0,0,0,.18);
+    }
+    [data-theme="light"] .ja-composer{border-top-color:rgba(17,26,19,.08);background:#FAFBF9}
     .ja-form{
-      display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(255,255,255,.08);
+      display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 12px;border-radius:13px;
+      background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.12);
+      transition:border-color .15s ease,box-shadow .15s ease;
     }
-    [data-theme="light"] .ja-form{border-top-color:rgba(17,26,19,.08)}
+    [data-theme="light"] .ja-form{background:#FFFFFF;border-color:rgba(17,26,19,.14)}
+    .ja-form:focus-within{border-color:#A8E038;box-shadow:0 0 0 3px rgba(168,224,56,.14)}
+    [data-theme="light"] .ja-form:focus-within{border-color:#1F6B2E;box-shadow:0 0 0 3px rgba(31,107,46,.10)}
     .ja-input{
-      flex:1;min-width:0;padding:9px 11px;border-radius:9px;font-size:12.5px;outline:none;
-      background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:inherit;
+      flex:1;min-width:0;max-height:110px;resize:none;border:none;outline:none;padding:6px 0;
+      background:transparent;color:inherit;font-family:inherit;font-size:12.5px;line-height:1.45;
     }
-    [data-theme="light"] .ja-input{background:#F6F9F5;border-color:rgba(17,26,19,.14)}
-    .ja-input:focus{border-color:#A8E038}
     .ja-send{
-      width:36px;height:36px;border-radius:9px;border:none;cursor:pointer;flex-shrink:0;
-      background:#A8E038;color:#061205;display:grid;place-items:center;font-size:12px;
+      width:34px;height:34px;border-radius:9px;border:none;cursor:pointer;flex-shrink:0;
+      background:linear-gradient(135deg,#B4EC3C,#4FD15E);color:#061205;display:grid;place-items:center;font-size:12px;
+      transition:transform .15s ease,opacity .15s ease,box-shadow .15s ease;
     }
-    .ja-send:disabled{opacity:.5;cursor:not-allowed}
+    .ja-send:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 12px rgba(168,224,56,.34)}
+    .ja-send:disabled{opacity:.42;cursor:not-allowed}
+    .ja-hint{font-size:9.5px;opacity:.45;text-align:center;margin-top:6px}
+
     @media (max-width:520px){
-      .ja-fab span{display:none}
-      .ja-fab{padding:0;width:48px;height:48px;justify-content:center;right:14px;bottom:14px}
-      .ja-panel{right:12px;bottom:70px}
+      .ja-fab-label,.ja-fab-dot{display:none}
+      .ja-fab{padding:0;width:50px;height:50px;justify-content:center;right:14px;bottom:14px}
+      .ja-panel,.ja-panel.expanded{right:10px;bottom:72px;width:calc(100vw - 20px);height:min(78vh,620px)}
+      .ja-expand-btn{display:none}
     }
   `;
   document.head.appendChild(style);
+
+  // Smart quick prompts tailored to the active hub
+  const defaultChips = currentPage.includes('eph') || currentPage.includes('purchase')
+    ? ['PO & supplier summary', 'Draft supplier follow-up', 'Any open POs?', 'Reorder best practices']
+    : currentPage.includes('efh') || currentPage.includes('invoice')
+    ? ['Finance & invoice summary', 'Draft payment reminder', 'Check pending approvals', 'Cashflow checklist']
+    : currentPage.includes('erh') || currentPage.includes('warehouse') || currentPage.includes('store')
+    ? ['Inventory summary', 'How do I set reorder points?', 'Pending transfer orders', 'Stock audit checklist']
+    : ['Operations overview', 'Open POs & suppliers', 'Pending approvals', 'Draft supplier email'];
+
+  const welcomeHTML = `
+    <div class="ja-welcome">
+      <div class="ja-welcome-title">Jasiri Operations Copilot</div>
+      <div class="ja-welcome-desc">Ask about live portal records (scoped to your permissions), operational workflows, calculations, checklists, or draft supplier &amp; client messages.</div>
+    </div>
+  `;
 
   const root = document.createElement('div');
   root.id = 'jasiriAssistantRoot';
   root.innerHTML = `
     <div class="ja-panel" id="jaPanel" role="dialog" aria-label="Jasiri Assistant">
       <div class="ja-head">
-        <div class="ja-title">
-          <div class="ja-title-ic"><i class="fas fa-wand-magic-sparkles"></i></div>
-          <div>Jasiri Assistant<span class="ja-sub">${endpoint ? 'AI · Connected' : 'Portal Guide'}</span></div>
+        <div class="ja-brand">
+          <div class="ja-avatar"><i class="fas fa-wand-magic-sparkles"></i></div>
+          <div>
+            <div class="ja-name-row">Jasiri Assistant <span class="ja-ctx-pill">${escapeHtml(pageTag)}</span></div>
+            <span class="ja-sub"><span class="ja-sub-dot ${endpoint ? '' : 'off'}"></span>${endpoint ? 'Live AI · Permission-scoped' : 'Portal Guide'}</span>
+          </div>
         </div>
-        <button class="ja-close" id="jaClose" type="button" aria-label="Close assistant"><i class="fas fa-xmark"></i></button>
+        <div class="ja-head-actions">
+          <button class="ja-icon-btn" id="jaClear" type="button" title="New chat" aria-label="New chat"><i class="fas fa-rotate-left"></i></button>
+          <button class="ja-icon-btn ja-expand-btn" id="jaExpand" type="button" title="Expand panel" aria-label="Expand panel"><i class="fas fa-expand"></i></button>
+          <button class="ja-icon-btn" id="jaClose" type="button" title="Close" aria-label="Close assistant"><i class="fas fa-xmark"></i></button>
+        </div>
       </div>
-      <div class="ja-msgs" id="jaMsgs">
-        <div class="ja-msg bot">Hi! I'm the <strong>Jasiri Assistant</strong>. Ask me where to find any hub, tool, or workflow in the portal.</div>
+      <div class="ja-msgs" id="jaMsgs">${welcomeHTML}</div>
+      <div class="ja-chips" id="jaChips">${defaultChips.map(c => `<button class="ja-chip" type="button">${escapeHtml(c)}</button>`).join('')}</div>
+      <div class="ja-composer">
+        <form class="ja-form" id="jaForm">
+          <textarea class="ja-input" id="jaInput" rows="1" placeholder="Ask anything operational…" autocomplete="off"></textarea>
+          <button class="ja-send" id="jaSend" type="submit" aria-label="Send"><i class="fas fa-arrow-up"></i></button>
+        </form>
+        <div class="ja-hint">Enter to send · Shift+Enter for new line</div>
       </div>
-      <div class="ja-chips" id="jaChips">
-        <button class="ja-chip" type="button">Where do I raise a PO?</button>
-        <button class="ja-chip" type="button">Open Finance Hub</button>
-        <button class="ja-chip" type="button">Show all hubs &amp; tools</button>
-      </div>
-      <form class="ja-form" id="jaForm">
-        <input class="ja-input" id="jaInput" type="text" placeholder="Ask Jasiri Assistant…" autocomplete="off">
-        <button class="ja-send" id="jaSend" type="submit" aria-label="Send"><i class="fas fa-paper-plane"></i></button>
-      </form>
     </div>
     <button class="ja-fab" id="jaFab" type="button" aria-label="Open Jasiri Assistant">
-      <i class="fas fa-wand-magic-sparkles"></i><span>Jasiri Assistant</span>
+      <span class="ja-fab-ic"><i class="fas fa-wand-magic-sparkles"></i></span>
+      <span class="ja-fab-label">Jasiri AI</span>
+      ${endpoint ? '<span class="ja-fab-dot" aria-hidden="true"></span>' : ''}
     </button>
   `;
   document.body.appendChild(root);
@@ -1142,18 +1293,107 @@ export function mountJasiriAssistant(opts){
   const panel = document.getElementById('jaPanel');
   const fab = document.getElementById('jaFab');
   const closeBtn = document.getElementById('jaClose');
+  const expandBtn = document.getElementById('jaExpand');
+  const clearBtn = document.getElementById('jaClear');
   const msgs = document.getElementById('jaMsgs');
   const chips = document.getElementById('jaChips');
   const form = document.getElementById('jaForm');
   const input = document.getElementById('jaInput');
   const sendBtn = document.getElementById('jaSend');
 
-  function appendMsg(role, text, links){
-    const div = document.createElement('div');
-    div.className = 'ja-msg ' + role;
-    const safe = escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-    div.innerHTML = safe;
-    if (Array.isArray(links) && links.length){
+  let history = [];
+
+  function nowTime(){
+    try { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+    catch { return ''; }
+  }
+
+  function formatInline(s){
+    let out = escapeHtml(s);
+    // Markdown links [Label](page.html)
+    out = out.replace(/\[([^\]]+)\]\(([a-z0-9\-_/.]+\.html)\)/gi, '<a class="ja-inline-link" href="$2">$1 <i class="fas fa-arrow-up-right-from-square" style="font-size:8.5px"></i></a>');
+    // Inline backtick .html references turned into clickable pills
+    out = out.replace(/`([a-z0-9\-_]+\.html)`/gi, '<a class="ja-inline-link" href="$1">$1 <i class="fas fa-arrow-right" style="font-size:8.5px"></i></a>');
+    // Remaining inline code
+    out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+    // Bold & italic
+    out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    out = out.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+    return out;
+  }
+
+  function renderRichText(text){
+    const lines = String(text || '').replace(/\r/g, '').split('\n');
+    let html = '';
+    let i = 0;
+
+    while (i < lines.length){
+      const line = lines[i];
+
+      // Markdown table block
+      if (/^\|.+\|$/.test(line.trim()) && i + 1 < lines.length && /^\|[\s\-:|]+\|$/.test(lines[i + 1].trim())){
+        const headers = line.trim().slice(1, -1).split('|').map(c => c.trim());
+        i += 2;
+        const rows = [];
+        while (i < lines.length && /^\|.+\|$/.test(lines[i].trim())){
+          rows.push(lines[i].trim().slice(1, -1).split('|').map(c => c.trim()));
+          i++;
+        }
+        html += `<div class="ja-table-wrap"><table class="ja-table"><thead><tr>${headers.map(h => `<th>${formatInline(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${formatInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+        continue;
+      }
+
+      // Headings
+      if (/^#{1,4}\s+/.test(line)){
+        html += `<h4>${formatInline(line.replace(/^#{1,4}\s+/, ''))}</h4>`;
+        i++; continue;
+      }
+
+      // Unordered list
+      if (/^[-*•]\s+/.test(line.trim())){
+        html += '<ul>';
+        while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())){
+          html += `<li>${formatInline(lines[i].trim().replace(/^[-*•]\s+/, ''))}</li>`;
+          i++;
+        }
+        html += '</ul>';
+        continue;
+      }
+
+      // Ordered list
+      if (/^\d+\.\s+/.test(line.trim())){
+        html += '<ol>';
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())){
+          html += `<li>${formatInline(lines[i].trim().replace(/^\d+\.\s+/, ''))}</li>`;
+          i++;
+        }
+        html += '</ol>';
+        continue;
+      }
+
+      if (!line.trim()){ i++; continue; }
+
+      html += `<p>${formatInline(line)}</p>`;
+      i++;
+    }
+    return html || `<p>${formatInline(text)}</p>`;
+  }
+
+  function appendMsg(role, text, links, isTyping){
+    const row = document.createElement('div');
+    row.className = 'ja-row ' + role;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'ja-msg';
+    if (isTyping){
+      bubble.innerHTML = '<div class="ja-typing" aria-label="Thinking"><span></span><span></span><span></span></div>';
+    } else if (role === 'bot'){
+      bubble.innerHTML = renderRichText(text);
+    } else {
+      bubble.innerHTML = escapeHtml(text).replace(/\n/g, '<br>');
+    }
+
+    if (!isTyping && Array.isArray(links) && links.length){
       const wrap = document.createElement('div');
       wrap.className = 'ja-links';
       links.forEach(l => {
@@ -1163,21 +1403,55 @@ export function mountJasiriAssistant(opts){
         a.innerHTML = `<span>${escapeHtml(l.label)}</span><i class="fas fa-arrow-right" style="font-size:10px"></i>`;
         wrap.appendChild(a);
       });
-      div.appendChild(wrap);
+      bubble.appendChild(wrap);
     }
-    msgs.appendChild(div);
+
+    row.appendChild(bubble);
+
+    if (!isTyping){
+      const meta = document.createElement('div');
+      meta.className = 'ja-meta';
+      meta.innerHTML = `<span>${nowTime()}</span>`;
+      if (role === 'bot'){
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'ja-copy';
+        copyBtn.innerHTML = '<i class="far fa-copy"></i> Copy';
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard?.writeText(text || '').then(() => {
+            copyBtn.classList.add('copied');
+            copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied';
+            setTimeout(() => {
+              copyBtn.classList.remove('copied');
+              copyBtn.innerHTML = '<i class="far fa-copy"></i> Copy';
+            }, 1500);
+          }).catch(() => {});
+        });
+        meta.appendChild(copyBtn);
+      }
+      row.appendChild(meta);
+    }
+
+    msgs.appendChild(row);
     msgs.scrollTop = msgs.scrollHeight;
-    return div;
+    return row;
+  }
+
+  function autoResize(){
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 110) + 'px';
   }
 
   async function ask(text){
     const clean = (text || '').trim();
     if (!clean) return;
+    chips.style.display = 'none';
     appendMsg('user', clean);
     input.value = '';
+    autoResize();
     sendBtn.disabled = true;
 
-    const thinking = appendMsg('bot', 'Thinking…');
+    const typing = appendMsg('bot', '', [], true);
     try {
       if (endpoint){
         const headers = { 'Content-Type': 'application/json' };
@@ -1191,18 +1465,26 @@ export function mountJasiriAssistant(opts){
         const res = await fetch(endpoint, {
           method: 'POST',
           headers,
-          body: JSON.stringify({ message: clean, page: currentPage, role: userRole })
+          body: JSON.stringify({
+            message: clean,
+            page: currentPage,
+            role: userRole,
+            history: history.slice(-6)
+          })
         });
         const data = await res.json();
-        thinking.remove();
-        appendMsg('bot', data.reply || 'I could not generate a response right now.', data.links || []);
+        typing.remove();
+        const replyText = data.reply || 'I could not generate a response right now.';
+        appendMsg('bot', replyText, data.links || []);
+        history.push({ role: 'user', text: clean }, { role: 'model', text: replyText });
+        if (history.length > 12) history = history.slice(-12);
       } else {
         const local = _localAssistantReply(clean);
-        thinking.remove();
+        typing.remove();
         appendMsg('bot', local.text, local.links);
       }
     } catch (err) {
-      thinking.remove();
+      typing.remove();
       const fallback = _localAssistantReply(clean);
       appendMsg('bot', fallback.text, fallback.links);
     } finally {
@@ -1213,9 +1495,27 @@ export function mountJasiriAssistant(opts){
 
   addListener(fab, 'click', () => {
     const open = panel.classList.toggle('open');
-    if (open) setTimeout(() => input.focus(), 120);
+    if (open) setTimeout(() => input.focus(), 140);
   });
   addListener(closeBtn, 'click', () => panel.classList.remove('open'));
+  addListener(expandBtn, 'click', () => {
+    const ex = panel.classList.toggle('expanded');
+    expandBtn.innerHTML = `<i class="fas ${ex ? 'fa-compress' : 'fa-expand'}"></i>`;
+    expandBtn.title = ex ? 'Compact panel' : 'Expand panel';
+  });
+  addListener(clearBtn, 'click', () => {
+    history = [];
+    msgs.innerHTML = welcomeHTML;
+    chips.style.display = 'flex';
+    input.focus();
+  });
+  addListener(input, 'input', autoResize);
+  addListener(input, 'keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      if (!sendBtn.disabled) ask(input.value);
+    }
+  });
   addListener(form, 'submit', e => { e.preventDefault(); ask(input.value); });
   addListener(chips, 'click', e => {
     const btn = e.target.closest('.ja-chip');
