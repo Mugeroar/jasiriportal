@@ -1180,9 +1180,16 @@ export function mountJasiriAssistant(opts){
     const thinking = appendMsg('bot', 'Thinking…');
     try {
       if (endpoint){
+        const headers = { 'Content-Type': 'application/json' };
+        try {
+          if (_currentUser && typeof _currentUser.getIdToken === 'function'){
+            const idToken = await _currentUser.getIdToken();
+            if (idToken) headers['Authorization'] = 'Bearer ' + idToken;
+          }
+        } catch(e){}
         const res = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({ message: clean, page: currentPage, role: userRole })
         });
         const data = await res.json();
