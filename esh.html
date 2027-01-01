@@ -386,6 +386,92 @@
   }
   @media(max-width:520px){.kpis{grid-template-columns:1fr}}
 
+
+  /* ── TOPBAR INNER CONTROLS (matches core.js renderTopbar) ── */
+  .mobile-menu-btn{
+    display:none;width:34px;height:34px;border-radius:9px;
+    border:1px solid var(--line);background:transparent;color:var(--text);
+    align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;
+  }
+  .tb-search{
+    display:flex;align-items:center;gap:9px;
+    flex:1;max-width:340px;height:36px;padding:0 10px 0 12px;
+    border-radius:10px;background:var(--surface-2);border:1px solid var(--line);
+    transition:border-color .15s ease,box-shadow .15s ease;
+  }
+  .tb-search:focus-within{border-color:var(--line-strong);box-shadow:0 0 0 3px var(--lime-soft)}
+  .tb-search i{font-size:12px;color:var(--subtle);flex-shrink:0}
+  .tb-search input{
+    flex:1;min-width:0;border:none;outline:none;background:transparent;
+    font-size:12.5px;color:var(--text);
+  }
+  .tb-search input::placeholder{color:var(--subtle)}
+  .kbd-hint{
+    font-size:10px!important;font-weight:600;color:var(--subtle)!important;
+    opacity:1!important;border-color:var(--line)!important;
+    background:var(--surface);padding:2px 6px;border-radius:5px;white-space:nowrap;flex-shrink:0;
+  }
+  .tb-right{
+    margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0;
+  }
+  .tb-clock{
+    font-size:11.5px;font-weight:600;color:var(--muted);
+    font-variant-numeric:tabular-nums;padding:0 6px;white-space:nowrap;
+  }
+  .theme-toggle,.tb-icon-btn,.tb-signout{
+    position:relative;width:34px;height:34px;border-radius:9px;
+    border:1px solid var(--line);background:var(--surface-2);color:var(--muted);
+    display:inline-flex;align-items:center;justify-content:center;
+    cursor:pointer;font-size:13px;flex-shrink:0;transition:all .15s ease;
+  }
+  .theme-toggle:hover,.tb-icon-btn:hover,.tb-signout:hover{
+    color:var(--text);border-color:var(--line-strong);background:var(--surface-hover);
+  }
+  .tb-icon-btn .badge{
+    position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;
+    border-radius:999px;background:#EF4444;color:#fff;font-size:9.5px;font-weight:700;
+    border:none;line-height:16px;text-align:center;
+  }
+  .tb-user{
+    display:flex;align-items:center;gap:9px;padding:3px 10px 3px 4px;
+    border-radius:999px;border:1px solid var(--line);background:var(--surface-2);
+    flex-shrink:0;
+  }
+  .tb-avatar{
+    width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(135deg,#1F6B2E,#2E8B42);color:#fff;
+    font-size:11px;font-weight:700;flex-shrink:0;
+  }
+  .tb-user-meta{display:flex;flex-direction:column;line-height:1.15}
+  .tb-user-meta b{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap}
+  .tb-user-meta span{font-size:10px;color:var(--subtle);white-space:nowrap}
+
+  /* ── THEME-AWARE ACTIVITY CARDS ── */
+  .act-card{
+    padding:10px 12px;border-radius:11px;
+    background:var(--surface-2);border:1px solid var(--line);
+    margin-bottom:7px;transition:border-color .15s ease;
+  }
+  .act-card:last-child{margin-bottom:0}
+  .act-card:hover{border-color:var(--line-strong)}
+  .act-when{font-size:10px;color:var(--subtle);letter-spacing:.25px;margin-bottom:3px}
+  .act-main{font-size:12px;color:var(--text);font-weight:500;line-height:1.42}
+  .act-main b{color:var(--green);font-weight:600}
+  .act-by{font-size:10.5px;color:var(--muted);margin-top:2px}
+
+  /* ── TOOLBAR LABEL POLISH ── */
+  .toolbar label{
+    font-size:10px;font-weight:700;letter-spacing:.7px;
+    text-transform:uppercase;color:var(--subtle);
+  }
+  :root{--border-subtle:var(--line)}
+
+  @media(max-width:860px){
+    .mobile-menu-btn{display:inline-flex}
+    .tb-clock,.tb-user-meta,.kbd-hint{display:none}
+    .tb-search{max-width:none}
+  }
+
 </style>
 </head>
 <body>
@@ -1076,10 +1162,10 @@ function renderActivity(){
     const action = a.action || 'updated';
     const detail = a.detail || '';
     const by = a.byEmail || '';
-    return '<div style="padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)">' +
-      '<div style="font-size:10px;color:rgba(244,241,234,.4);letter-spacing:.3px;margin-bottom:3px">' + escapeHtml(when) + '</div>' +
-      '<div style="font-size:11.5px;color:#fff;font-weight:500;line-height:1.4"><b style="color:var(--green);font-weight:600">' + escapeHtml(action) + '</b>' + (detail ? ' — ' + escapeHtml(detail) : '') + '</div>' +
-      (by ? '<div style="font-size:10px;color:rgba(244,241,234,.5);margin-top:2px">by ' + escapeHtml(by) + '</div>' : '') +
+    return '<div class="act-card">' +
+      '<div class="act-when">' + escapeHtml(when) + '</div>' +
+      '<div class="act-main"><b>' + escapeHtml(action) + '</b>' + (detail ? ' — ' + escapeHtml(detail) : '') + '</div>' +
+      (by ? '<div class="act-by">by ' + escapeHtml(by) + '</div>' : '') +
     '</div>';
   }).join('');
 }
