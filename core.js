@@ -941,7 +941,7 @@ export function renderSidebarNav(activeModule){
 /* ---------- JASIRI ASSISTANT (Floating AI Portal Guide) ---------- */
 // Set this URL after deploying jasiri-assistant-worker.js to Cloudflare Workers.
 // Leave empty to use built-in instant navigation/help replies with zero API calls.
-export const ASSISTANT_ENDPOINT = 'https://icy-meadow-715f.info-iammugera.workers.dev';
+export const ASSISTANT_ENDPOINT = '';
 
 const ASSISTANT_DIRECTORY = [
   { name: 'Dashboard', href: 'dashboard.html', desc: 'Personal home, pinned favorites, notices & system status', tags: ['home', 'overview', 'start', 'main'] },
@@ -1182,11 +1182,12 @@ export function mountJasiriAssistant(opts){
       if (endpoint){
         const headers = { 'Content-Type': 'application/json' };
         try {
-          if (_currentUser && typeof _currentUser.getIdToken === 'function'){
-            const idToken = await _currentUser.getIdToken();
+          const fbUser = _currentUser || (typeof auth !== 'undefined' && auth && auth.currentUser) || null;
+          if (fbUser && typeof fbUser.getIdToken === 'function'){
+            const idToken = await fbUser.getIdToken();
             if (idToken) headers['Authorization'] = 'Bearer ' + idToken;
           }
-        } catch(e){}
+        } catch(e){ console.warn('Jasiri Assistant token error:', e); }
         const res = await fetch(endpoint, {
           method: 'POST',
           headers,
