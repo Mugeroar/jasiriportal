@@ -1521,4 +1521,33 @@ export function mountJasiriAssistant(opts){
     const btn = e.target.closest('.ja-chip');
     if (btn) ask(btn.textContent);
   });
+
+  // Expose lightweight controller so Copilot-first pages (e.g. dashboard.html) can drive this panel directly
+  window.__jasiriAssistant = {
+    open(){
+      panel.classList.add('open');
+      setTimeout(() => input.focus(), 140);
+    },
+    close(){
+      panel.classList.remove('open');
+    },
+    toggle(){
+      const isOpen = panel.classList.toggle('open');
+      if (isOpen) setTimeout(() => input.focus(), 140);
+      return isOpen;
+    },
+    ask(text){
+      const q = (text || '').trim();
+      panel.classList.add('open');
+      if (q) ask(q);
+      else setTimeout(() => input.focus(), 140);
+    },
+    clear(){
+      history = [];
+      msgs.innerHTML = welcomeHTML;
+      chips.style.display = 'flex';
+      input.focus();
+    },
+    hasEndpoint: !!endpoint
+  };
 }
