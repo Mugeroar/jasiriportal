@@ -894,6 +894,78 @@
     font-weight: 550;
   }
   .bot-body a.inline-hub:hover { filter: brightness(1.06); }
+  .bot-body h3.bot-h { font-size: 16px; font-weight: 650; letter-spacing: -0.015em; margin: 16px 0 8px; color: var(--text-primary); }
+  .bot-body h4.bot-h { font-size: 14.5px; font-weight: 650; letter-spacing: -0.01em; margin: 14px 0 6px; color: var(--text-primary); }
+  .bot-body h3.bot-h:first-child, .bot-body h4.bot-h:first-child { margin-top: 0; }
+  .bot-body hr.bot-hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .bot-body blockquote.bot-quote {
+    border-left: 3px solid var(--border-accent);
+    padding: 6px 12px;
+    margin: 10px 0;
+    color: var(--text-secondary);
+    background: var(--bg-subtle);
+    border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  }
+  .bot-body pre.bot-pre {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    margin: 10px 0;
+    overflow-x: auto;
+    font-family: ui-monospace, 'SFMono-Regular', monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .bot-body pre.bot-pre code { border: none; background: transparent; padding: 0; }
+  .bot-body em { font-style: italic; color: var(--text-secondary); }
+  .bot-math-block {
+    margin: 10px 0 12px;
+    padding: 13px 16px;
+    border-radius: var(--r-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    overflow-x: auto;
+  }
+  .bot-math-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    font-size: 0.94em;
+    vertical-align: middle;
+  }
+  .math-frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 3px;
+    font-size: 0.9em;
+    line-height: 1.25;
+  }
+  .math-frac > .math-num {
+    border-bottom: 1.5px solid currentColor;
+    padding: 0 5px 2px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .math-frac > .math-den {
+    padding: 2px 5px 0;
+    text-align: center;
+    white-space: nowrap;
+  }
 
   .bot-table-wrap {
     overflow-x: auto;
@@ -1752,47 +1824,148 @@ function dockComposer(inChat){
   }
 }
 
+function formatLatex(expr){
+  let s = String(expr || '').trim();
+  // Unwrap \text{...} recursively
+  let prev;
+  do {
+    prev = s;
+    s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    s = s.replace(/\\mathrm\{([^{}]*)\}/g, '$1');
+    s = s.replace(/\\textbf\{([^{}]*)\}/g, '<strong>$1</strong>');
+  } while (s !== prev);
+  // Common LaTeX symbols & delimiters
+  s = s.replace(/\\left\s*\(/g, '(').replace(/\\right\s*\)/g, ')');
+  s = s.replace(/\\left\s*\[/g, '[').replace(/\\right\s*\]/g, ']');
+  s = s.replace(/\\%/g, '%').replace(/\\&amp;/g, '&amp;').replace(/\\,/g, ' ').replace(/\\;/g, ' ');
+  s = s.replace(/\\times/g, '×').replace(/\\cdot/g, '·').replace(/\\div/g, '÷');
+  s = s.replace(/\\approx/g, '≈').replace(/\\pm/g, '±').replace(/\\leq/g, '≤').replace(/\\geq/g, '≥').replace(/\\neq/g, '≠');
+  // Replace \frac{num}{den} (handles already-unwrapped text)
+  do {
+    prev = s;
+    s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
+      '<span class="math-frac"><span class="math-num">$1</span><span class="math-den">$2</span></span>');
+  } while (s !== prev);
+  // Simple superscripts/subscripts
+  s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>');
+  return s.trim();
+}
+
+function formatInline(raw){
+  // Extract inline code and inline math first so emphasis never breaks them
+  const stash = [];
+  const hold = html => {
+    const token = `\u0000STASH${stash.length}\u0000`;
+    stash.push(html);
+    return token;
+  };
+  let s = raw;
+  s = s.replace(/`([^`]+)`/g, (_, c) => hold(`<code>${c}</code>`));
+  // Inline $...$ math (skip currency like $100 or $5,000 by requiring a LaTeX command or operator)
+  s = s.replace(/\$([^$\n]+)\$/g, (match, expr) => {
+    if (/\\|[_^{}]|=|\*/.test(expr)){
+      return hold(`<span class="bot-math-inline">${formatLatex(expr)}</span>`);
+    }
+    return match;
+  });
+  // Markdown links to portal html pages
+  s = s.replace(/\[([^\]]+)\]\(([a-z0-9\-]+\.html)\)/gi, '<a class="inline-hub" href="$2">$1</a>');
+  // Bold + italic, bold, italic, strikethrough
+  s = s.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[\s(\[>])\*([^\s*](?:[^*]*?[^\s*])?)\*(?=[\s.,;:!?)\]<]|$)/g, '$1<em>$2</em>');
+  s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  return s.replace(/\u0000STASH(\d+)\u0000/g, (_, i) => stash[Number(i)]);
+}
+
 function renderMarkdown(md){
-  let text = esc(md || '');
+  let text = esc(md || '').replace(/\r\n/g, '\n');
+
+  // Stash fenced code blocks & display math blocks ($$...$$) before line splitting
+  const blocks = [];
+  const holdBlock = html => {
+    const tok = `\u0000BLK${blocks.length}\u0000`;
+    blocks.push(html);
+    return `\n${tok}\n`;
+  };
+  text = text.replace(/```[a-z0-9_-]*\n([\s\S]*?)```/gi, (_, code) =>
+    holdBlock(`<pre class="bot-pre"><code>${code.trim()}</code></pre>`)
+  );
+  text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) =>
+    holdBlock(`<div class="bot-math-block">${formatLatex(expr)}</div>`)
+  );
+
   // Tables
-  text = text.replace(/((?:^\|.+\|\r?\n?)+)/gm, block => {
-    const rows = block.trim().split(/\r?\n/).filter(r => r.trim().startsWith('|'));
+  text = text.replace(/((?:^\|.+\|\n?)+)/gm, block => {
+    const rows = block.trim().split('\n').filter(r => r.trim().startsWith('|'));
     if (rows.length < 2) return block;
     const isSep = /^\|[\s:\-|]+\|$/.test(rows[1].trim());
     const parseRow = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
     const head = isSep ? parseRow(rows[0]) : null;
     const bodyRows = (isSep ? rows.slice(2) : rows).map(parseRow);
     let h = '<div class="bot-table-wrap"><table class="bot-table">';
-    if (head) h += '<thead><tr>' + head.map(c => `<th>${c}</th>`).join('') + '</tr></thead>';
-    h += '<tbody>' + bodyRows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
-    return h;
+    if (head) h += '<thead><tr>' + head.map(c => `<th>${formatInline(c)}</th>`).join('') + '</tr></thead>';
+    h += '<tbody>' + bodyRows.map(r => '<tr>' + r.map(c => `<td>${formatInline(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+    return holdBlock(h);
   });
-  // Inline code, bold, links to portal html pages
-  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
-  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  text = text.replace(/\[([^\]]+)\]\(([a-z0-9\-]+\.html)\)/gi, '<a class="inline-hub" href="$2">$1</a>');
-  // Lists & paragraphs
+
   const lines = text.split('\n');
-  let out = [], inUl = false, inOl = false;
+  let out = [], inUl = false, inOl = false, olCounter = 0;
   const closeLists = () => {
     if (inUl){ out.push('</ul>'); inUl = false; }
     if (inOl){ out.push('</ol>'); inOl = false; }
   };
+
   for (const raw of lines){
     const l = raw.trim();
     if (!l){ closeLists(); continue; }
-    if (l.startsWith('<div class="bot-table-wrap">')){ closeLists(); out.push(l); continue; }
+    const blk = l.match(/^\u0000BLK(\d+)\u0000$/);
+    if (blk){
+      closeLists();
+      out.push(blocks[Number(blk[1])]);
+      continue;
+    }
+    if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(l)){
+      closeLists();
+      olCounter = 0;
+      out.push('<hr class="bot-hr">');
+      continue;
+    }
+    const hMatch = l.match(/^(#{1,4})\s+(.+)/);
+    if (hMatch){
+      closeLists();
+      olCounter = 0;
+      const tag = hMatch[1].length <= 2 ? 'h3' : 'h4';
+      out.push(`<${tag} class="bot-h">${formatInline(hMatch[2])}</${tag}>`);
+      continue;
+    }
+    const qMatch = l.match(/^&gt;\s?(.*)/);
+    if (qMatch){
+      closeLists();
+      out.push(`<blockquote class="bot-quote">${formatInline(qMatch[1])}</blockquote>`);
+      continue;
+    }
     const ul = l.match(/^[-*]\s+(.+)/);
-    const ol = l.match(/^\d+\.\s+(.+)/);
+    const ol = l.match(/^(\d+)\.\s+(.+)/);
     if (ul){
       if (!inUl){ closeLists(); out.push('<ul>'); inUl = true; }
-      out.push(`<li>${ul[1]}</li>`);
+      out.push(`<li>${formatInline(ul[1])}</li>`);
     } else if (ol){
-      if (!inOl){ closeLists(); out.push('<ol>'); inOl = true; }
-      out.push(`<li>${ol[1]}</li>`);
+      if (!inOl){
+        closeLists();
+        const explicitStart = parseInt(ol[1], 10);
+        // Continue numbering if the model accidentally restarted at 1. after a formula block
+        const startNum = (explicitStart === 1 && olCounter > 0) ? olCounter + 1 : explicitStart;
+        olCounter = startNum;
+        out.push(startNum > 1 ? `<ol start="${startNum}">` : '<ol>');
+        inOl = true;
+      } else {
+        olCounter += 1;
+      }
+      out.push(`<li>${formatInline(ol[2])}</li>`);
     } else {
       closeLists();
-      out.push(`<p>${l}</p>`);
+      out.push(`<p>${formatInline(l)}</p>`);
     }
   }
   closeLists();
